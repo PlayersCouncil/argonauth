@@ -4,6 +4,23 @@
 set -eu
 cd /srv/app
 
+# Given a command, run that instead of serving:
+#   docker compose run --rm argonauth python manage.py migrate
+if [ $# -gt 0 ]; then
+    exec "$@"
+fi
+
+# docker/static and docker/secrets on the host. On Linux they must belong to
+# this container's user; Docker Desktop (Windows, macOS) does not care.
+for dir in /srv/static /srv/secrets; do
+    if ! [ -w "$dir" ]; then
+        name=$(basename "$dir")
+        echo "entrypoint: cannot write to $dir. On the host, in the docker folder, run:" >&2
+        echo "entrypoint:     mkdir -p $name && sudo chown $(id -u):$(id -g) $name" >&2
+        exit 1
+    fi
+done
+
 if [ "${ARGONAUTH_AUTO_MIGRATE:-0}" = "1" ]; then
     echo "entrypoint: ARGONAUTH_AUTO_MIGRATE=1, applying migrations"
     python manage.py migrate --noinput
@@ -16,7 +33,22 @@ else
     }
 fi
 
-# Static files into the folder host nginx serves (a mounted volume)
+# The token signing key lives in the mounted secrets folder (docker/secrets).
+# Locally it is made on first start. On the droplet making it is a deliberate
+# step: it must be backed up, and it must never be silently replaced.
+if [ "${ARGONAUTH_DEBUG:-0}" = "1" ]; then
+    python manage.py generate_signing_key --if-missing
+elif ! [ -s "${ARGONAUTH_SIGNING_KEY_FILE:-/srv/secrets/oidc_signing_key.pem}" ]; then
+    echo "entrypoint: there is no token signing key. Create it once (README, 'First Start On The Droplet'):" >&2
+    echo "entrypoint:     docker compose run --rm argonauth python manage.py generate_signing_key" >&2
+    exit 1
+fi
+
+if [ "${ARGONAUTH_SEED_DEV:-0}" = "1" ]; then
+    python manage.py seed_dev
+fi
+
+# Static files into the folder host nginx serves (docker/static on the host)
 python manage.py collectstatic --noinput --clear >/dev/null
 
 # --forwarded-allow-ips: the port is published on 127.0.0.1 only, so host nginx is the only client
@@ -25,4 +57,5 @@ exec gunicorn argonauth.wsgi \
     --workers 1 --threads 4 \
     --worker-tmp-dir /tmp \
     --access-logfile - \
+    --no-control-socket \
     --forwarded-allow-ips '*'

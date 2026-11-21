@@ -28,3 +28,95 @@ def verify_latest(client):
     url = verification_link()
     response = client.post(url)  # allauth confirms on POST
     assert response.status_code == 302, response.status_code
+
+
+# --- People ------------------------------------------------------------------
+
+def make_user(username="frodo", display_name="Frodo Baggins", language="en", **extra):
+    from allauth.account.models import EmailAddress
+
+    from accounts.models import User
+
+    email = f"{username}@example.com"
+    user = User.objects.create_user(
+        username=username, email=email, password=PASSWORD, display_name=display_name, language=language, **extra
+    )
+    EmailAddress.objects.create(user=user, email=email, verified=True, primary=True)
+    return user
+
+
+# --- An app signing someone in ------------------------------------------------
+
+import base64  # noqa: E402
+import hashlib  # noqa: E402
+import secrets  # noqa: E402
+from urllib.parse import parse_qs, urlsplit  # noqa: E402
+
+REDIRECT = "https://app.example/callback"
+
+
+def make_client(client_id="gemp", system="gemp", visible=None, secret="s3cret", redirect=REDIRECT):
+    from oidc.clients import save_client
+
+    if visible is None:
+        visible = {"gemp": "all"}
+    client, _ = save_client(
+        client_id=client_id, name=client_id.title(), redirect_uris=[redirect], system=system,
+        visible=visible, secret=secret,
+    )
+    return client
+
+
+def basic(client_id="gemp", secret="s3cret"):
+    return "Basic " + base64.b64encode(f"{client_id}:{secret}".encode()).decode()
+
+
+def pkce():
+    verifier = secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    return verifier, challenge
+
+
+def authorize(browser, client_id="gemp", scope="openid profile email links", redirect=REDIRECT, **overrides):
+    """The browser's trip to the authorization endpoint. Returns (response, verifier)."""
+    verifier, challenge = pkce()
+    params = {
+        "response_type": "code", "client_id": client_id, "redirect_uri": redirect, "scope": scope,
+        "state": "st4te", "code_challenge": challenge, "code_challenge_method": "S256",
+    }
+    params.update(overrides)
+    params = {k: v for k, v in params.items() if v is not None}
+    return browser.get("/identity/o/authorize", params), verifier
+
+
+def code_from(response):
+    assert response.status_code == 302, (response.status_code, response.content[:300])
+    query = parse_qs(urlsplit(response["Location"]).query)
+    assert "code" in query, response["Location"]
+    assert query["state"] == ["st4te"]
+    return query["code"][0]
+
+
+def redeem(app, code, verifier, client_id="gemp", secret="s3cret", redirect=REDIRECT, **overrides):
+    data = {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect, "code_verifier": verifier}
+    data.update(overrides)
+    data = {k: v for k, v in data.items() if v is not None}
+    return app.post("/identity/o/api/token", data, HTTP_AUTHORIZATION=basic(client_id, secret))
+
+
+def sign_in_app(user, client_id="gemp", scope="openid profile email links"):
+    """The whole flow for `user`. Returns the token endpoint's JSON."""
+    from django.test import Client as Browser
+
+    browser = Browser()
+    browser.force_login(user)
+    response, verifier = authorize(browser, client_id=client_id, scope=scope)
+    token_response = redeem(Browser(), code_from(response), verifier, client_id=client_id)
+    assert token_response.status_code == 200, token_response.content
+    return token_response.json()
+
+
+def userinfo(access_token):
+    from django.test import Client as Browser
+
+    return Browser().get("/identity/o/api/userinfo", HTTP_AUTHORIZATION=f"Bearer {access_token}")

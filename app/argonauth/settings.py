@@ -64,6 +64,10 @@ INSTALLED_APPS = [
     "allauth.socialaccount",
     "allauth.socialaccount.providers.discord",
     "allauth.socialaccount.providers.google",
+    # The part that makes this a sign-in provider for other apps
+    "allauth.idp.oidc",
+    "oidc",
+    "links",
 ]
 
 MIDDLEWARE = [
@@ -167,6 +171,31 @@ for _provider, _extra in {"discord": {}, "google": {"SCOPE": ["profile", "email"
             "APPS": [{"client_id": _id, "secret": env_required(f"{_provider.upper()}_CLIENT_SECRET")}],
             **_extra,
         }
+
+# --- Sign-in provider (OIDC) -------------------------------------------------
+# What is switched off is switched off in oidc/urls.py (no route exists) and
+# asserted by tests/test_switched_off.py. These settings are the second lock.
+IDP_OIDC_ADAPTER = "oidc.adapter.ArgonauthOIDCAdapter"
+IDP_OIDC_DCR_ENABLED = False
+IDP_OIDC_CIMD_ENABLED = False
+IDP_OIDC_INTROSPECTION_ENABLED = False
+# Apps read userinfo (and may call the Link API) straight after login, then
+# keep their own session and never call back. Ten minutes covers that.
+IDP_OIDC_ACCESS_TOKEN_EXPIRES_IN = 600
+IDP_OIDC_ACCESS_TOKEN_FORMAT = "opaque"
+# The key that signs ID tokens. A file in the mounted secrets folder, made once
+# by `manage.py generate_signing_key` and backed up by hand. Empty here means
+# no key yet: the container entrypoint refuses to serve until there is one.
+SIGNING_KEY_FILE = Path(env("ARGONAUTH_SIGNING_KEY_FILE", "/srv/secrets/oidc_signing_key.pem"))
+IDP_OIDC_PRIVATE_KEY = SIGNING_KEY_FILE.read_text() if SIGNING_KEY_FILE.is_file() else ""
+
+# --- Link API (mellon-plan 02) -----------------------------------------------
+# (limit, period in seconds)
+LINK_API_RATE_LIMITS = {
+    "auth_per_ip": (60, 60),      # client-secret checks from one address
+    "per_client": (300, 60),      # all calls by one app
+    "per_user": (20, 3600),       # link assertions for one person by one app
+}
 
 # --- Sessions and cookies ----------------------------------------------------
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60

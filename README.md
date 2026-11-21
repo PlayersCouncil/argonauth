@@ -5,9 +5,11 @@ A small Django + django-allauth site, served at `auth.lotrtcgpc.net`.
 
 - What it is and why: `migration/mellon-plan/` (the specs, kept outside this repo).
 
-**Status: milestone 0 (skeleton).** Sign-up, email verification, sign-in and a profile page
-work, on a placeholder skin. It is not yet a sign-in provider for other apps (milestone 1),
-the pages are not designed (milestone 2), and it is not hardened or deployable (3 and 4).
+**Status: milestone 1 (the contract).** It signs people in and is a working sign-in provider
+for other apps: the claims, the `links` scope and the Link API of `mellon-plan/02` are built
+and tested. App integrators start at [`docs/INTEGRATING.md`](docs/INTEGRATING.md). The pages
+are still a placeholder skin (milestone 2), and it is not yet hardened or ready for a
+droplet (3 and 4).
 
 ## Run It Locally
 
@@ -29,14 +31,21 @@ the `docker` folder:
 
 Sign up, open Mailpit, follow the verification link, sign in.
 
-An admin login for http://localhost:1630/admin:
+The admin is at http://localhost:1630/admin: sign in as `admin` / `argonauth-dev-password`.
 
-    docker exec -it argonauth python manage.py createsuperuser
-
-The database lives in `docker/database/` and the collected CSS/JS in `docker/static/`: plain
-folders, bind-mounted into the containers and ignored by git, so they survive rebuilds and
+The database lives in `docker/database/`, the collected CSS/JS in `docker/static/` and the
+token signing key in `docker/secrets/`: plain folders, bind-mounted into the containers and ignored by git, so they survive rebuilds and
 can be looked at or copied from the host. To start over with an empty database, stop the
 stack (`docker compose down`) and delete `docker/database/`.
+
+On Linux, two of those folders must belong to the container's user before the first start
+(`mkdir -p static secrets && sudo chown 10001:10001 static secrets`); if they do not, the
+container stops and prints that command. Docker Desktop on Windows needs nothing.
+
+The local stack seeds itself with test people, links and app registrations at every start;
+they are listed in [`docs/INTEGRATING.md`](docs/INTEGRATING.md), along with the reference
+client (`python client/reference_client.py`, then http://localhost:1632) that signs in
+against it.
 
 To try Discord or Google locally, fill in their IDs and secrets in `docker/.env`; the
 callback URLs to register are listed there.
@@ -75,6 +84,9 @@ with the pages in milestone 2.
 |---|---|
 | `app/argonauth/settings.py` | Every behaviour choice. One module for all environments; what differs comes from the environment, and unsafe combinations refuse to start |
 | `app/accounts/` | The account: permanent random ID, username, display name, language |
+| `app/oidc/` | The sign-in provider: the endpoints that exist (listed by hand), the claims, client registration |
+| `app/links/` | Linked old accounts: the rules, the Link API, the audit log |
+| `client/reference_client.py` | A complete app integration in one file |
 | `app/templates/`, `app/static/` | Every page is ours; allauth's are overridden |
 | `docker/docker-compose.yml` | `argonauth` + `argonauth_db` (+ Mailpit locally), published on 127.0.0.1 only |
 | `docker/.env.*.example` | The settings for each place it runs |
@@ -91,14 +103,49 @@ hashed result. After editing a `.in` file:
     pip-compile --generate-hashes --allow-unsafe -o requirements.txt requirements.in
     pip-compile --generate-hashes --allow-unsafe -o requirements-dev.txt requirements-dev.in
 
-## Database Migrations
+## Registering An App
 
-Locally they are applied at container start (`ARGONAUTH_AUTO_MIGRATE=1` in
-`.env.local.example`). On the droplet they are never applied silently: the container refuses to start
-if the database is behind the code, and says so in its log. The upgrade step will be in the
-deploy runbook (milestone 4):
+Apps that may sign people in are created and changed by one command and nothing else; the
+admin can look but not touch. Every client gets the same single flow and exact redirect
+addresses.
 
-    cd /srv/argonauth/docker && docker compose run --rm argonauth python manage.py migrate
+    docker exec argonauth python manage.py client save gemp --name "Gemp" --system gemp --visible gemp --redirect-uri https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/callback
+    docker exec argonauth python manage.py client list
+    docker exec argonauth python manage.py client rotate-secret gemp
+
+`save` prints the secret once, when the client is first created; it is stored hashed.
+Running `save` again replaces the settings and keeps the secret. `--system` is the system
+the app may assert links for; `--visible` (repeatable, `gemp` or `gemp:primary`) is whose
+links it is shown.
+
+## First Start On The Droplet
+
+Not a full runbook yet (milestone 4 adds nginx, cron, backups and the launch checklist).
+These are the steps the container itself insists on, each a deliberate act:
+
+    cd /srv/argonauth/docker
+    cp .env.prod.example .env && chmod 600 .env && nano .env
+    mkdir -p database static secrets && chown 10001:10001 static secrets && chmod 700 secrets
+    docker compose build
+    docker compose run --rm argonauth python manage.py migrate
+    docker compose run --rm argonauth python manage.py createcachetable
+    docker compose run --rm argonauth python manage.py generate_signing_key
+    docker compose up -d
+
+`generate_signing_key` writes `secrets/oidc_signing_key.pem` and refuses to overwrite one.
+Back that file up somewhere that is not the droplet: replacing it breaks every app's logins.
+
+## Upgrading
+
+Locally, database migrations are applied at container start (`ARGONAUTH_AUTO_MIGRATE=1` in
+`.env.local.example`). On the droplet they are never applied silently: the container refuses
+to start if the database is behind the code, and says so in its log.
+
+    cd /srv/argonauth/docker
+    git pull
+    docker compose build
+    docker compose run --rm argonauth python manage.py migrate
+    docker compose up -d
 
 ## Deploying, Scheduled Jobs, Backups
 

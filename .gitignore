@@ -6,6 +6,7 @@ migration/
 # Runtime data: the droplet's bind mounts beside the compose file
 /docker/database/
 /docker/static/
+/docker/secrets/
 # Python
 __pycache__/
 *.pyc

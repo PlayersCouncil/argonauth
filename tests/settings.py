@@ -18,3 +18,8 @@ EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 # Fast hashing; the real hasher list is asserted in test_settings.py
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# A throwaway signing key per test run
+from oidc.keys import new_signing_key_pem  # noqa: E402
+
+IDP_OIDC_PRIVATE_KEY = new_signing_key_pem()

@@ -14,6 +14,7 @@
 #
 #   database/   MariaDB's data directory
 #   static/     collected CSS/JS: written by the app at start, served by host nginx
+#   secrets/    the token signing key, made once and backed up by hand
 #
 # Everything is published on 127.0.0.1 only; on the droplet host nginx is in front.
 
@@ -43,6 +44,7 @@ services:
       ARGONAUTH_SECRET_KEY: ${ARGONAUTH_SECRET_KEY:-}
       ARGONAUTH_AUTO_MIGRATE: ${ARGONAUTH_AUTO_MIGRATE:-}
       ARGONAUTH_SERVE_STATIC: ${ARGONAUTH_SERVE_STATIC:-}
+      ARGONAUTH_SEED_DEV: ${ARGONAUTH_SEED_DEV:-}
       # Written once in .env as MariaDB's own variables, handed to the app under its names
       ARGONAUTH_DB_HOST: argonauth_db
       ARGONAUTH_DB_NAME: ${MARIADB_DATABASE:-}
@@ -65,7 +67,12 @@ services:
         target: /srv/static
         bind:
           create_host_path: true
-    # Hardening: nothing in the container can be written except /tmp and the static folder
+      - type: bind
+        source: ./secrets
+        target: /srv/secrets
+        bind:
+          create_host_path: true
+    # Hardening: nothing in the container can be written except /tmp and the two folders above
     user: "10001:10001"
     read_only: true
     tmpfs:

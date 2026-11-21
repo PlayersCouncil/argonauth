@@ -8,6 +8,9 @@ urlpatterns = [
     path("", views.profile, name="profile"),
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
+    # Discovery document, signing keys, authorize/token/userinfo/logout: listed by hand
+    path("", include("oidc.urls")),
+    path("", include("links.urls")),
     path("i18n/", include("django.conf.urls.i18n")),
 ]
 
