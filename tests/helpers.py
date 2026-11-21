@@ -120,3 +120,17 @@ def userinfo(access_token):
     from django.test import Client as Browser
 
     return Browser().get("/identity/o/api/userinfo", HTTP_AUTHORIZATION=f"Bearer {access_token}")
+
+
+# --- A social login, through the stand-in provider -----------------------------
+
+def dummy_login(browser, uid, email, verified=True, process="login", next_url=None):
+    """Sign in at the pretend provider as (uid, email). Returns Argonauth's response to it."""
+    data = {"process": process}
+    if next_url:
+        data["next"] = next_url
+    response = browser.post("/accounts/dummy/login/", data)
+    assert response.status_code == 302, response.status_code
+    return browser.post(
+        response["Location"], {"id": uid, "email": email, "email_verified": "on" if verified else ""}
+    )

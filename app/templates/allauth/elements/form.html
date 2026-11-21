@@ -1,0 +1,20 @@
+{% load allauth %}
+<form method="{{ attrs.method }}"
+      {% if attrs.action %}action="{{ attrs.action }}"{% endif %}
+      {% if attrs.id %}id="{{ attrs.id }}"{% endif %}
+      {% if "sessions" in attrs.tags %}class="wide"{% endif %}
+      novalidate>
+    {% if attrs.form.non_field_errors %}
+        <ul class="errorlist nonfield" role="alert">
+            {% for error in attrs.form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+    {% slot body %}
+    {% endslot %}
+    {% if slots.actions %}
+        <div class="actions">
+            {% slot actions %}
+            {% endslot %}
+        </div>
+    {% endif %}
+</form>

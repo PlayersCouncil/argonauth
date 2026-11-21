@@ -1,0 +1,52 @@
+{% extends "allauth/layouts/entrance.html" %}
+{% load i18n allauth socialaccount %}
+{% block head_title %}{% blocktranslate with provider=pending.provider %}Connect {{ provider }}{% endblocktranslate %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "You Already Have An Account" %}</h1>
+    <p>
+        {% blocktranslate with provider=pending.provider email=pending.email %}There's an Argonauth account with <strong>{{ email }}</strong>. Show it's yours and {{ provider }} will be connected to it, so you can sign in either way from now on.{% endblocktranslate %}
+    </p>
+
+    {% if code_pending %}
+        <form method="post" novalidate id="connect-code-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="code">
+            {% element fields form=code_form %}
+            {% endelement %}
+            <div class="actions">
+                <button type="submit" class="button prominent">{% blocktranslate with provider=pending.provider %}Connect {{ provider }}{% endblocktranslate %}</button>
+            </div>
+        </form>
+        <p class="or">{% trans "or" %}</p>
+    {% endif %}
+
+    {% if has_password %}
+        <form method="post" novalidate id="connect-password-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="password">
+            {% if password_form.non_field_errors %}
+                <ul class="errorlist nonfield" role="alert">{% for error in password_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+            {% endif %}
+            {% element fields form=password_form %}
+            {% endelement %}
+            <div class="actions">
+                <button type="submit" class="button{% if code_pending %} secondary{% else %} prominent{% endif %}">{% blocktranslate with provider=pending.provider %}Connect {{ provider }}{% endblocktranslate %}</button>
+            </div>
+        </form>
+    {% endif %}
+
+    <hr>
+    <form method="post" id="connect-other-form">
+        {% csrf_token %}
+        <div class="button-group vertical">
+            <button type="submit" name="action" value="send_code" class="button secondary">
+                {% if code_pending %}{% trans "Email me a new code" %}{% else %}{% trans "Email me a code instead" %}{% endif %}
+            </button>
+            {% for name, provider_id in other_logins %}
+                <a class="button secondary" href="{% provider_login_url provider_id process='login' %}">{% blocktranslate with other=name provider=pending.provider %}Sign in with {{ other }} to connect {{ provider }}{% endblocktranslate %}</a>
+            {% endfor %}
+            <button type="submit" name="action" value="cancel" class="button link">{% trans "Cancel, and don't connect anything" %}</button>
+        </div>
+    </form>
+    <p class="dim small">{% trans "This page stops working after five minutes." %}</p>
+{% endblock content %}

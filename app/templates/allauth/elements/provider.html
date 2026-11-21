@@ -1,0 +1,4 @@
+{% load i18n %}
+<li>
+    <a href="{{ attrs.href }}" data-provider="{{ attrs.provider_id }}">{% blocktranslate with name=attrs.name %}Continue with {{ name }}{% endblocktranslate %}</a>
+</li>

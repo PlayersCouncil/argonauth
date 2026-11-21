@@ -58,12 +58,15 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.humanize",
     "accounts",
     "allauth",
     "allauth.account",
     "allauth.socialaccount",
     "allauth.socialaccount.providers.discord",
     "allauth.socialaccount.providers.google",
+    "allauth.mfa",
+    "allauth.usersessions",
     # The part that makes this a sign-in provider for other apps
     "allauth.idp.oidc",
     "oidc",
@@ -77,9 +80,12 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.middleware.AccountLanguageMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    # Keeps the "Where you're signed in" list current
+    "allauth.usersessions.middleware.UserSessionsMiddleware",
 ]
 
 ROOT_URLCONF = "argonauth.urls"
@@ -97,6 +103,7 @@ TEMPLATES = [
                 "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "accounts.context.argonauth",
             ],
         },
     },
@@ -149,6 +156,9 @@ AUTH_PASSWORD_VALIDATORS = [
 ACCOUNT_LOGIN_METHODS = {"username", "email"}
 ACCOUNT_SIGNUP_FIELDS = ["username*", "email*", "password1*", "password2*"]
 ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.SignupExtras"
+ACCOUNT_FORMS = {"login": "accounts.allauth_forms.LoginForm"}
+# Always the 30-day sliding session below; no "remember me" box to think about
+ACCOUNT_SESSION_REMEMBER = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_USERNAME_MIN_LENGTH = 3
 ACCOUNT_USERNAME_VALIDATORS = "accounts.validators.username_validators"
@@ -156,10 +166,21 @@ ACCOUNT_PRESERVE_USERNAME_CASING = True
 ACCOUNT_EMAIL_NOTIFICATIONS = True
 ACCOUNT_REAUTHENTICATION_REQUIRED = True
 ACCOUNT_EMAIL_SUBJECT_PREFIX = "[Argonauth] "
+# A field people never see; a filled one gets the normal "check your email" page
+ACCOUNT_SIGNUP_FORM_HONEYPOT_FIELD = "website"
+# After signing out people land on the sign-in page, not on a redirect to it
+ACCOUNT_LOGOUT_ON_GET = False
 LOGIN_REDIRECT_URL = "/"
-ACCOUNT_LOGOUT_REDIRECT_URL = "/"
+ACCOUNT_LOGOUT_REDIRECT_URL = "/accounts/login/"
+
+# Two-step sign-in: an authenticator app plus recovery codes. No passkeys yet.
+MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
+MFA_TOTP_ISSUER = "Argonauth"
+MFA_RECOVERY_CODE_COUNT = 10
+USERSESSIONS_TRACK_ACTIVITY = True
 
 # Social logins are methods attached to an account, never the account.
+SOCIALACCOUNT_ADAPTER = "accounts.connect_existing.SocialAccountAdapter"
 SOCIALACCOUNT_AUTO_SIGNUP = False
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
 # A provider appears on the sign-in page only once its client id is set.
@@ -189,6 +210,15 @@ IDP_OIDC_ACCESS_TOKEN_FORMAT = "opaque"
 SIGNING_KEY_FILE = Path(env("ARGONAUTH_SIGNING_KEY_FILE", "/srv/secrets/oidc_signing_key.pem"))
 IDP_OIDC_PRIVATE_KEY = SIGNING_KEY_FILE.read_text() if SIGNING_KEY_FILE.is_file() else ""
 
+# --- Linked Accounts screen ---------------------------------------------------
+# Where "Connect it" sends a person for each system: that app's own link page,
+# since only the app can check its own passwords. Blank until the app has one.
+LINK_CONNECT_URLS = {
+    system: env(f"ARGONAUTH_LINK_URL_{system.upper()}", "") for system in ("gemp", "wiki", "forum")
+}
+# Shown even with nothing linked and nowhere to connect yet
+LINK_ROWS_ALWAYS_SHOWN = ["gemp"]
+
 # --- Link API (mellon-plan 02) -----------------------------------------------
 # (limit, period in seconds)
 LINK_API_RATE_LIMITS = {
@@ -196,6 +226,15 @@ LINK_API_RATE_LIMITS = {
     "per_client": (300, 60),      # all calls by one app
     "per_user": (20, 3600),       # link assertions for one person by one app
 }
+
+# A stand-in provider with a form instead of a real service, so the social
+# flows (sign-up, connect, "you already have an account") can be walked through
+# and browser-tested without Discord or Google credentials. Local only.
+if env_bool("ARGONAUTH_DUMMY_PROVIDER"):
+    if not DEBUG:
+        raise ImproperlyConfigured("ARGONAUTH_DUMMY_PROVIDER is for local development only")
+    INSTALLED_APPS.append("allauth.socialaccount.providers.dummy")
+    SOCIALACCOUNT_PROVIDERS["dummy"] = {}
 
 # --- Sessions and cookies ----------------------------------------------------
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60

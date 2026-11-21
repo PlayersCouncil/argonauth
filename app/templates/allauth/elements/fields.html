@@ -1,0 +1,5 @@
+{# Every form field on every page is drawn here, once. #}
+{% for field in attrs.form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in attrs.form.visible_fields %}
+    {% include "allauth/snippets/field.html" with field=field %}
+{% endfor %}

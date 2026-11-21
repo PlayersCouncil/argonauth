@@ -124,6 +124,10 @@ post-logout address>`. Argonauth asks the person to confirm.
 For Gemp, the wiki and the forum: telling Argonauth "this person just proved they own this
 account of mine". Red Book does not use it.
 
+**Gemp: report every account you create for a signed-in Argonauth person**, with proof
+`created` (Ketura, 2026-11-20). Gemp alone creates Gemp accounts, with its own checks;
+Argonauth only records whose they are. Any limit on how many a person may create is Gemp's.
+
     POST http://localhost:1630/api/v1/links
     Authorization: Basic base64(client_id:client_secret)      which app is speaking
     X-Argonauth-User-Token: <the person's access token>       which person, proving they are present
@@ -177,12 +181,10 @@ Limits: 300 calls a minute per client, 20 assertions an hour per person per clie
 
 ## Not Built Yet
 
-- Users cannot see their links in Argonauth (the Linked Accounts screen is milestone 2), and
-  nothing there sends them to your link page yet.
+- The Linked Accounts screen sends people to your app's link page once Argonauth is told
+  where it is (`ARGONAUTH_LINK_URL_GEMP` and friends in `docker/.env`). Until then it tells
+  them to start from inside your app.
 - Admins cannot link or unlink (milestone 3). Until then a link, once made, stays.
 - Changing which link is primary.
 - TLHH and CobraCards claims (the legacy verifier). The seeded `tlhh` and `cc` links are
   there so Red Book can build its claims-from-links path now.
-- The limit of three Gemp accounts *created* per Argonauth account (D8) is not enforced
-  by Argonauth. Whether it should be is an open question for Ketura.
-- The pages are a placeholder skin. Do not screenshot them.

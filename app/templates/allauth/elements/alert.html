@@ -1,0 +1,2 @@
+{% load allauth %}
+<p class="alert{% for tag in attrs.tags %} {{ tag }}{% endfor %}" role="status">{% slot message %}{% endslot %}</p>

@@ -1,0 +1,7 @@
+{% extends "allauth/layouts/base.html" %}
+{% load i18n %}
+{% block head_title %}{% trans "Too many tries" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Too many tries" %}</h1>
+    <p>{% trans "That's more attempts than we allow in a short time. Wait a few minutes, then try again." %}</p>
+{% endblock content %}

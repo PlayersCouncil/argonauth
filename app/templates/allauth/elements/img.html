@@ -1,0 +1,1 @@
+<img src="{{ attrs.src }}" {% if attrs.alt %}alt="{{ attrs.alt }}"{% else %}alt=""{% endif %} {% if "qr" in attrs.tags or "mfa" in attrs.tags %}class="qr"{% endif %}>

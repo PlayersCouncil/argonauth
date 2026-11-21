@@ -1,0 +1,12 @@
+{% extends "allauth/layouts/base.html" %}
+{# Signing in, signing up, recovering: the form between the two pillars. #}
+{% block shell %}
+    <div class="gate">
+        <div class="pillar pillar-left" aria-hidden="true"></div>
+        <main class="gate-way">
+            {% include "allauth/snippets/messages.html" %}
+            {% block content %}{% endblock content %}
+        </main>
+        <div class="pillar pillar-right" aria-hidden="true"></div>
+    </div>
+{% endblock shell %}

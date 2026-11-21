@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Placeholder mark until the PC has a logo: two pillars, a way between -->
+  <rect width="32" height="32" rx="5" fill="#14110c"/>
+  <path d="M5 6h9v3h-1.5v17H14v2H5v-2h1.500V9H5z M18 6h9v3h-1.5v17H27v2h-9v-2h1.500V9H18z" fill="#d8b24a"/>
+</svg>

@@ -1,0 +1,35 @@
+{% extends "allauth/layouts/manage.html" %}
+{% load i18n %}
+{% block head_title %}{% trans "Linked Accounts" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Linked Accounts" %}</h1>
+    <p>{% trans "Older accounts you've shown are yours. Only you and Player's Council admins can see this list." %}</p>
+    <p class="dim">{% trans "A link can't be removed here. If one is wrong, ask an admin." %}</p>
+    <ul class="systems">
+        {% for row in rows %}
+            <li class="system" data-system="{{ row.system.key }}">
+                <h2>{{ row.system.label }}</h2>
+                <div>
+                    {% if row.links %}
+                        <ul class="accounts">
+                            {% for link in row.links %}
+                                <li>
+                                    <span class="account-name">{{ link.external_name }}</span>
+                                    {% if link.is_primary and row.links|length > 1 %}<span class="badge primary">{% trans "Primary" %}</span>{% endif %}
+                                    <span class="dim small">{{ link.proof_description }}, {{ link.linked_at|date:"j F Y" }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="dim">{{ row.empty_text }}</p>
+                    {% endif %}
+                    {% if row.connect_url and row.can_add %}
+                        <a class="button secondary" href="{{ row.connect_url }}">{% if row.links %}{% trans "Connect Another" %}{% else %}{% trans "Connect It" %}{% endif %}</a>
+                    {% elif row.can_add and row.unavailable_text %}
+                        <p class="dim small">{{ row.unavailable_text }}</p>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% endblock content %}
