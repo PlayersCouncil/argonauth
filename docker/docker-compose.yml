@@ -1,13 +1,19 @@
 # Argonauth: one compose file for every place it runs. What differs between
 # places comes from docker/.env, copied from one of the examples beside this file:
 #
-#   .env.local.example   a dev box (Docker on Windows included): throwaway
-#                        secrets, named volumes, Mailpit
-#   .env.prod.example    the droplet: real secrets, bind mounts under this folder
+#   .env.local.example   a dev box (Docker on Windows included): throwaway secrets, Mailpit
+#   .env.prod.example    the droplet: real secrets
 #
 # Then, from this folder, the same command everywhere:
 #
 #   docker compose up --build
+#
+# Data lives in folders beside this file, bind-mounted as in the other PC
+# projects, so it can be inspected and backed up from the host and survives
+# any rebuild:
+#
+#   database/   MariaDB's data directory
+#   static/     collected CSS/JS: written by the app at start, served by host nginx
 #
 # Everything is published on 127.0.0.1 only; on the droplet host nginx is in front.
 
@@ -54,8 +60,11 @@ services:
     ports:
       - "127.0.0.1:${ARGONAUTH_PORT}:8000"
     volumes:
-      # Collected CSS/JS: written by the app at start, served by host nginx
-      - ${ARGONAUTH_STATIC_VOLUME}:/srv/static
+      - type: bind
+        source: ./static
+        target: /srv/static
+        bind:
+          create_host_path: true
     # Hardening: nothing in the container can be written except /tmp and the static folder
     user: "10001:10001"
     read_only: true
@@ -82,7 +91,11 @@ services:
     ports:
       - "127.0.0.1:${ARGONAUTH_DB_PORT}:3306"   # DBeaver (on the droplet, through an SSH tunnel)
     volumes:
-      - ${ARGONAUTH_DB_VOLUME}:/var/lib/mysql
+      - type: bind
+        source: ./database
+        target: /var/lib/mysql
+        bind:
+          create_host_path: true
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
@@ -100,9 +113,3 @@ services:
     ports:
       - "127.0.0.1:${ARGONAUTH_MAIL_PORT:-1631}:8025"
     logging: *logging
-
-# Used when .env names them (local). On the droplet .env points at folders
-# instead and these stay unused.
-volumes:
-  argonauth_static:
-  argonauth_db_data:

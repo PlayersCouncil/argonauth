@@ -33,9 +33,10 @@ An admin login for http://localhost:1630/admin:
 
     docker exec -it argonauth python manage.py createsuperuser
 
-Start over with an empty database:
-
-    docker compose down -v
+The database lives in `docker/database/` and the collected CSS/JS in `docker/static/`: plain
+folders, bind-mounted into the containers and ignored by git, so they survive rebuilds and
+can be looked at or copied from the host. To start over with an empty database, stop the
+stack (`docker compose down`) and delete `docker/database/`.
 
 To try Discord or Google locally, fill in their IDs and secrets in `docker/.env`; the
 callback URLs to register are listed there.
@@ -47,8 +48,8 @@ callback URLs to register are listed there.
 
 | Example | For | Differences |
 |---|---|---|
-| `.env.local.example` | A dev box | Throwaway secrets, debug on, named volumes, Mailpit, migrations applied at start |
-| `.env.prod.example` | The droplet | Blanks to fill in, folders beside the compose file, no Mailpit, migrations by hand |
+| `.env.local.example` | A dev box | Throwaway secrets, debug on, Mailpit, migrations applied at start |
+| `.env.prod.example` | The droplet | Blanks to fill in, no Mailpit, migrations by hand |
 
 A setting the app reads must appear in three places: both examples, and the `environment:`
 list of the `argonauth` service. That list is deliberate: each container gets only the
