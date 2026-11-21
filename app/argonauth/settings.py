@@ -1,7 +1,7 @@
 """Argonauth settings.
 
 One module for every environment; everything that differs comes from the
-environment (see .env.example). There is no separate production module to
+environment (see docker/.env.*.example). There is no separate production module to
 drift out of step. With DEBUG off, a missing or unsafe value stops the app
 from starting instead of falling back to something convenient.
 """

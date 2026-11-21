@@ -11,15 +11,21 @@ the pages are not designed (milestone 2), and it is not hardened or deployable (
 
 ## Run It Locally
 
-Needs Docker with Compose 2.24 or newer. No `.env` is needed.
+Needs Docker with Compose. Once, to choose the local settings:
 
-    docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+    cd docker
+    copy .env.local.example .env
+
+(`cp` on Linux and macOS.) From then on, every start and rebuild is the same command, from
+the `docker` folder:
+
+    docker compose up --build
 
 | Address | What |
 |---|---|
 | http://localhost:1630 | Argonauth |
 | http://localhost:1631 | Mailpit: every email the site sends lands here |
-| `localhost:3310` | MariaDB (`argonauth` / `local-only`) |
+| `localhost:3310` | MariaDB (`argonauth` / `local-only`, `root` / `local-only-root`) |
 
 Sign up, open Mailpit, follow the verification link, sign in.
 
@@ -29,11 +35,24 @@ An admin login for http://localhost:1630/admin:
 
 Start over with an empty database:
 
-    docker compose -f docker-compose.yml -f docker-compose.local.yml down -v
+    docker compose down -v
 
-To try Discord or Google locally, put `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` (and the
-Google pair) in a `.env` beside the compose files; callback URLs are in `.env.example`, with
-`http://localhost:1630` in place of the production address.
+To try Discord or Google locally, fill in their IDs and secrets in `docker/.env`; the
+callback URLs to register are listed there.
+
+### One Compose File, Several `.env` Examples
+
+`docker/docker-compose.yml` is the only compose file. Where it is running is decided by
+`docker/.env`, which is never committed and is copied from one of:
+
+| Example | For | Differences |
+|---|---|---|
+| `.env.local.example` | A dev box | Throwaway secrets, debug on, named volumes, Mailpit, migrations applied at start |
+| `.env.prod.example` | The droplet | Blanks to fill in, folders beside the compose file, no Mailpit, migrations by hand |
+
+A setting the app reads must appear in three places: both examples, and the `environment:`
+list of the `argonauth` service. That list is deliberate: each container gets only the
+settings it needs, so the app never holds the database root password.
 
 ## Tests
 
@@ -56,9 +75,10 @@ with the pages in milestone 2.
 | `app/argonauth/settings.py` | Every behaviour choice. One module for all environments; what differs comes from the environment, and unsafe combinations refuse to start |
 | `app/accounts/` | The account: permanent random ID, username, display name, language |
 | `app/templates/`, `app/static/` | Every page is ours; allauth's are overridden |
-| `docker-compose.yml` | The droplet's shape: `argonauth` + `argonauth_db`, published on 127.0.0.1 only |
-| `docker-compose.local.yml` | Local overrides: throwaway secrets, named volumes, Mailpit |
+| `docker/docker-compose.yml` | `argonauth` + `argonauth_db` (+ Mailpit locally), published on 127.0.0.1 only |
+| `docker/.env.*.example` | The settings for each place it runs |
 | `docker/entrypoint.sh` | Container start |
+| `Dockerfile` | The image. At the repo root because the build needs `app/` and `requirements.txt` |
 | `tests/` | `pytest` |
 | `.github/workflows/ci.yml` | Tests + dependency audit on every push and weekly |
 
@@ -72,12 +92,12 @@ hashed result. After editing a `.in` file:
 
 ## Database Migrations
 
-Locally they are applied at container start (`ARGONAUTH_AUTO_MIGRATE=1` in the local
-override). On the droplet they are never applied silently: the container refuses to start
+Locally they are applied at container start (`ARGONAUTH_AUTO_MIGRATE=1` in
+`.env.local.example`). On the droplet they are never applied silently: the container refuses to start
 if the database is behind the code, and says so in its log. The upgrade step will be in the
 deploy runbook (milestone 4):
 
-    docker compose run --rm argonauth python manage.py migrate
+    cd /srv/argonauth/docker && docker compose run --rm argonauth python manage.py migrate
 
 ## Deploying, Scheduled Jobs, Backups
 

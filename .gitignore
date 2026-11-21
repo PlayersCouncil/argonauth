@@ -3,10 +3,9 @@
 secrets/
 # Gemp player export used by the reserved-names import: real data, never committed
 migration/
-# Runtime data (local runs outside Docker, droplet bind mounts)
-data/
-database/
-static-root/
+# Runtime data: the droplet's bind mounts beside the compose file
+/docker/database/
+/docker/static/
 # Python
 __pycache__/
 *.pyc
