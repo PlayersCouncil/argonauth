@@ -1,7 +1,11 @@
 from django import forms
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
+
 from .models import User
+from .reserved import check_username_available, hold_previous_username, next_username_change
 
 
 class SignupExtras(forms.Form):
@@ -28,12 +32,41 @@ class ProfileForm(forms.ModelForm):
             "language": _("For this site and for emails from it. Other Council sites are told your choice."),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._previous_username = self.instance.username
+        wait_until = next_username_change(self.instance)
+        if wait_until:
+            self.fields["username"].help_text = _(
+                "You changed this recently. You can change it again on %(date)s."
+            ) % {"date": date_format(wait_until, "j F Y")}
+
+    def _username_changed(self, username):
+        # A change of capitals only (frodo -> Frodo) is not a new name
+        return username.lower() != self._previous_username.lower()
+
     def clean_username(self):
         username = self.cleaned_data["username"]
-        # Unique ignoring case on every database, not only where the collation does it
-        if User.objects.filter(username__iexact=username).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError(User._meta.get_field("username").error_messages["unique"])
+        if self._username_changed(username):
+            wait_until = next_username_change(self.instance)
+            if wait_until:
+                raise forms.ValidationError(
+                    _("You changed your username recently. You can change it again on %(date)s.")
+                    % {"date": date_format(wait_until, "j F Y")}
+                )
+        check_username_available(username, self.instance)
         return username
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        changed = self._username_changed(user.username)
+        if changed:
+            user.username_changed_at = timezone.now()
+        if commit:
+            user.save()
+            if changed:
+                hold_previous_username(user, self._previous_username)
+        return user
 
 
 class ConnectPasswordForm(forms.Form):

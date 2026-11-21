@@ -5,11 +5,11 @@ A small Django + django-allauth site, served at `auth.lotrtcgpc.net`.
 
 - What it is and why: `migration/mellon-plan/` (the specs, kept outside this repo).
 
-**Status: milestone 2 (the pages).** It signs people in, is a working sign-in provider for
-other apps (`mellon-plan/02`: claims, the `links` scope, the Link API), and every page is in
-the Council's colours with browser tests over every flow. App integrators start at
-[`docs/INTEGRATING.md`](docs/INTEGRATING.md). Hardening (milestone 3) and the deploy kit
-(milestone 4) are not done: it is not ready for a droplet.
+**Status: milestone 3 (hardened).** It signs people in, is a working sign-in provider for
+other apps (`mellon-plan/02`: claims, the `links` scope, the Link API), every page is in the
+Council's colours with browser tests over every flow, and the hardening in `mellon-plan/01`
+is in place. App integrators start at [`docs/INTEGRATING.md`](docs/INTEGRATING.md). The
+deploy kit (milestone 4: nginx, cron, backups, runbook) is not done.
 
 ## Run It Locally
 
@@ -32,6 +32,10 @@ the `docker` folder:
 Sign up, open Mailpit, follow the verification link, sign in.
 
 The admin is at http://localhost:1630/admin: sign in as `admin` / `argonauth-dev-password`.
+Staff must use two-factor sign-in, so it then asks for a code. Either add the dev secret
+`ARGONAUTHDEVADMINSECRETAAAAAAAAA` to an authenticator app once, or ask for the current code:
+
+    docker exec argonauth python manage.py dev_admin_code
 
 The database lives in `docker/database/`, the collected CSS/JS in `docker/static/` and the
 token signing key in `docker/secrets/`: plain folders, bind-mounted into the containers and ignored by git, so they survive rebuilds and
@@ -137,6 +141,23 @@ addresses.
 Running `save` again replaces the settings and keeps the secret. `--system` is the system
 the app may assert links for; `--visible` (repeatable, `gemp` or `gemp:primary`) is whose
 links it is shown.
+
+## Admin Tasks
+
+All of these are also reachable from the droplet as `docker exec argonauth python manage.py ...`.
+
+| Task | How |
+|---|---|
+| Find a person, disable an account | Admin, Users. Unticking "Active" stops every future sign-in everywhere |
+| Link an old account on an admin's say-so | Admin, Links, Add. Recorded with proof "admin" and the admin's name |
+| Unlink | Admin, Links, open the link, Delete. A reason is required and recorded. Tell the app's admins too: the app keeps its own note |
+| See who tried to claim what | Admin, Link events. Filter outcome "conflict" for accounts two people have claimed |
+| Reserve Gemp's player names | `manage.py import_reserved_names --gemp /path/to/player.csv` (an `id,name` export with a header). Safe to repeat |
+| Remove someone's data on request | `manage.py erase_account <ID, username or email>`. Keeps a disabled shell with the ID and links |
+| Clear out never-verified sign-ups | `manage.py prune_unverified` (run daily by cron once milestone 4 lands) |
+| Register or change an app | `manage.py client ...`, below |
+
+Staff accounts cannot open the admin until they have switched on two-factor sign-in.
 
 ## First Start On The Droplet
 

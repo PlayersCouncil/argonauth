@@ -21,7 +21,7 @@ class Result:
 def record(action, outcome, *, actor="", user=None, system="", external_id="", external_name="", proof="", ip=""):
     LinkEvent.objects.create(
         action=action, outcome=outcome, actor=actor[:120], user=user, system=system,
-        external_id=external_id[:64], external_name=external_name[:100], proof=proof[:16], ip=ip[:45],
+        external_id=external_id[:64], external_name=external_name[:100], proof=proof[:100], ip=ip[:45],
     )
 
 

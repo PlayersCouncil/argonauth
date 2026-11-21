@@ -4,13 +4,19 @@ Refuses to run unless ARGONAUTH_LOCAL is on. Safe to re-run."""
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
+from django.core.management import call_command
+
 from allauth.account.models import EmailAddress
+from allauth.mfa.totp.internal.auth import TOTP
+from allauth.mfa.utils import is_mfa_enabled
 
 from accounts.models import User
 from links.services import create_link
 from oidc.clients import save_client
 
 PASSWORD = "argonauth-dev-password"
+# The dev admin's authenticator secret. Add it to an authenticator app, or use `manage.py dev_admin_code`.
+DEV_ADMIN_TOTP_SECRET = "ARGONAUTHDEVADMINSECRETAAAAAAAAA"
 
 # username, display name, staff, [(system, external id, external name, proof)]
 PEOPLE = [
@@ -60,6 +66,13 @@ class Command(BaseCommand):
                     user=user, system=system, external_id=external_id, external_name=name,
                     proof=proof, linked_by="seed_dev", by_admin=True,
                 )
+        # Staff must have two-factor to use the admin, so the dev admin gets a known secret.
+        # `manage.py dev_admin_code` prints the current code for it.
+        admin = User.objects.get(username="admin")
+        if not is_mfa_enabled(admin):
+            TOTP.activate(admin, DEV_ADMIN_TOTP_SECRET)
+        call_command("import_reserved_names", stdout=self.stdout)
+
         for client_id, name, secret, redirects, post_logout, system, visible in CLIENTS:
             save_client(
                 client_id=client_id, name=name, secret=secret, redirect_uris=redirects,

@@ -1,0 +1,41 @@
+from django.db import transaction
+from django.utils import timezone
+
+from allauth.account.models import EmailAddress
+from allauth.mfa.models import Authenticator
+from allauth.socialaccount.models import SocialAccount
+from allauth.usersessions.models import UserSession
+
+from .models import ReservedName
+
+
+@transaction.atomic
+def erase(user):
+    """Remove everything personal from an account and leave a disabled shell.
+
+    Kept: the permanent ID and the account's links, so that nobody else can
+    later claim the old accounts it had proven were its own, and so apps can
+    recognise the ID as belonging to nobody any more.
+    """
+    from django.contrib.sessions.models import Session
+
+    for session in UserSession.objects.filter(user=user):
+        Session.objects.filter(session_key=session.session_key).delete()
+    UserSession.objects.filter(user=user).delete()
+    EmailAddress.objects.filter(user=user).delete()
+    SocialAccount.objects.filter(user=user).delete()
+    Authenticator.objects.filter(user=user).delete()
+    ReservedName.objects.filter(held_for=user).delete()
+    from allauth.idp.oidc.models import Token
+
+    Token.objects.filter(user=user).delete()
+
+    user.username = f"erased-{user.pk.hex[:20]}"
+    user.display_name = "(erased)"
+    user.email = ""
+    user.set_unusable_password()
+    user.is_active = user.is_staff = user.is_superuser = False
+    user.erased_at = timezone.now()
+    user.save()
+    user.groups.clear()
+    user.user_permissions.clear()

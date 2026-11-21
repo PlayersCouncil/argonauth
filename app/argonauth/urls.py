@@ -2,7 +2,13 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
+from allauth.account.decorators import secure_admin_login
+
 from accounts import views
+
+# The admin signs in through the ordinary sign-in page, so its rate limits and
+# the two-factor step apply; Django's own admin login form is never shown.
+admin.site.login = secure_admin_login(admin.site.login)
 
 urlpatterns = [
     path("", views.profile, name="profile"),

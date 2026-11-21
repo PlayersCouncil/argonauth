@@ -25,7 +25,7 @@ at every start):
 | Frodo Baggins | `frodo` or `frodo@example.com` | Gemp `900001` "Frodo" (primary, password), Gemp `900002` "Underhill" (created), TLHH `881` (email), CobraCards `42` (password) |
 | Samwise | `sam` | Gemp `900003` "SamGamgee" (session) |
 | Peregrin Took | `pippin` | None: the "do you already play here?" case |
-| Admin | `admin` | None. Staff; can open `/admin` |
+| Admin | `admin` | None. Staff; `/admin` also asks for a two-factor code: `docker exec argonauth python manage.py dev_admin_code` |
 
 Every password is `argonauth-dev-password`. Mail goes to Mailpit at http://localhost:1631.
 
@@ -184,7 +184,8 @@ Limits: 300 calls a minute per client, 20 assertions an hour per person per clie
 - The Linked Accounts screen sends people to your app's link page once Argonauth is told
   where it is (`ARGONAUTH_LINK_URL_GEMP` and friends in `docker/.env`). Until then it tells
   them to start from inside your app.
-- Admins cannot link or unlink (milestone 3). Until then a link, once made, stays.
+- Unlinking is an admin's act in Argonauth, with a reason. Argonauth does not tell your app:
+  if your app caches links (Gemp's `player_argonauth`), its admins need to clear the same one.
 - Changing which link is primary.
 - TLHH and CobraCards claims (the legacy verifier). The seeded `tlhh` and `cc` links are
   there so Red Book can build its claims-from-links path now.

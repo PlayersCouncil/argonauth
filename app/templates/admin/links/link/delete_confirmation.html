@@ -1,0 +1,20 @@
+{% extends "admin/delete_confirmation.html" %}
+{% load i18n %}
+{% block content %}
+    <p>Unlink <strong>{{ object }}</strong> from <strong>{{ object.user }}</strong>?</p>
+    <p>The old account becomes free to be linked by someone else. The app itself (Gemp, the wiki)
+       keeps its own note of this link: tell its admins, or the two will disagree.</p>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="post" value="yes">
+        {% if reason_missing %}<p class="errornote">Give a reason.</p>{% endif %}
+        <p>
+            <label for="unlink-reason"><strong>Reason (required; recorded in the link log):</strong></label><br>
+            <input type="text" id="unlink-reason" name="reason" size="80" maxlength="100" required>
+        </p>
+        <div class="submit-row">
+            <input type="submit" value="Unlink">
+            <a href="../" class="button cancel-link">{% translate "No, take me back" %}</a>
+        </div>
+    </form>
+{% endblock content %}

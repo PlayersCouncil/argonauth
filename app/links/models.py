@@ -73,7 +73,8 @@ class LinkEvent(models.Model):
     system = models.CharField(max_length=16, blank=True)
     external_id = models.CharField(max_length=64, blank=True)
     external_name = models.CharField(max_length=100, blank=True)
-    proof = models.CharField(max_length=16, blank=True)
+    # The proof asserted; for an admin's unlink, the reason given
+    proof = models.CharField(max_length=100, blank=True)
     ip = models.CharField(max_length=45, blank=True)
 
     class Meta:

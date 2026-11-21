@@ -1,51 +1,134 @@
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
+from django.http import QueryDict
+from django.shortcuts import redirect
 
+from . import services
 from .models import ClientProfile, Link, LinkEvent
+from .systems import ADMIN
+
+
+class ReadOnly(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class AdminLinkForm(forms.ModelForm):
+    """An admin vouching that an old account is this person's (proof: admin)."""
+
+    class Meta:
+        model = Link
+        fields = ["user", "system", "external_id", "external_name"]
+        help_texts = {
+            "external_id": "The old account's own permanent ID (Gemp: player.id). Never its name.",
+            "external_name": "Its name there, as people know it.",
+        }
 
 
 @admin.register(Link)
 class LinkAdmin(admin.ModelAdmin):
-    # Read-only for now: admin linking and unlinking (with a reason, logged) is milestone 3
+    """Links are made by apps through the Link API. Here an admin can make one
+    on their own authority, or remove one with a reason (decision D7: users
+    cannot unlink). A link is never edited: unlink and link again."""
+
     list_display = ("system", "external_name", "external_id", "user", "proof", "is_primary", "linked_at", "linked_by")
     list_filter = ("system", "proof")
-    search_fields = ("external_name", "external_id", "user__username", "user__email")
-
-    def has_add_permission(self, request):
-        return False
+    search_fields = ("external_name", "external_id", "user__username", "user__email", "user__id")
+    form = AdminLinkForm
+    autocomplete_fields = ["user"]
+    actions = None  # no bulk delete: every unlink carries its own reason
+    delete_confirmation_template = "admin/links/link/delete_confirmation.html"
 
     def has_change_permission(self, request, obj=None):
         return False
 
-    def has_delete_permission(self, request, obj=None):
-        return False
+    def _actor(self, request):
+        return f"admin:{request.user.username}"
+
+    def save_model(self, request, obj, form, change):
+        result = services.create_link(
+            user=obj.user, system=obj.system, external_id=obj.external_id, external_name=obj.external_name,
+            proof=ADMIN, linked_by=self._actor(request), by_admin=True,
+        )
+        services.record(
+            "admin", result.outcome, actor=self._actor(request), user=obj.user, system=obj.system,
+            external_id=obj.external_id, external_name=obj.external_name, proof=ADMIN,
+        )
+        if result.outcome == services.CREATED:
+            obj.pk = result.link.pk
+            return
+        obj.pk = result.link.pk if result.link else None
+        level, text = {
+            services.EXISTS: (messages.WARNING, "That account was already linked to this person; nothing changed."),
+            services.CONFLICT: (
+                messages.ERROR,
+                f"NOT linked: that account already belongs to {result.link.user if result.link else 'someone else'}. "
+                "Unlink it there first.",
+            ),
+            services.OVER_LIMIT: (messages.ERROR, "NOT linked: this person already has the most links allowed for that system."),
+        }[result.outcome]
+        self.message_user(request, text, level)
+
+    def log_addition(self, request, obj, message):
+        if obj.pk:
+            return super().log_addition(request, obj, message)
+
+    def response_add(self, request, obj, post_url_continue=None):
+        if not obj.pk:
+            return redirect("admin:links_link_changelist")
+        return super().response_add(request, obj, post_url_continue)
+
+    def delete_view(self, request, object_id, extra_context=None):
+        if request.method == "POST" and not request.POST.get("reason", "").strip():
+            # Show the confirmation again, asking for the reason. The admin treats any
+            # non-empty POST as "confirmed", so the POST data has to go, not just the method.
+            request.method = "GET"
+            request.POST = QueryDict()
+            extra_context = {**(extra_context or {}), "reason_missing": True}
+        return super().delete_view(request, object_id, extra_context)
+
+    def response_delete(self, request, obj_display, obj_id):
+        super().response_delete(request, obj_display, obj_id)  # for its "deleted" message
+        # Back to the list (the admin would go to its front page, as links cannot be edited)
+        return redirect("admin:links_link_changelist")
+
+    def delete_model(self, request, obj):
+        services.record(
+            "admin", "unlinked", actor=self._actor(request), user=obj.user, system=obj.system,
+            external_id=obj.external_id, external_name=obj.external_name,
+            proof=request.POST.get("reason", "").strip()[:100],
+        )
+        was_primary, user, system = obj.is_primary, obj.user, obj.system
+        super().delete_model(request, obj)
+        if was_primary:
+            # The oldest remaining link in that system becomes the primary
+            heir = Link.objects.filter(user=user, system=system).order_by("linked_at", "pk").first()
+            if heir:
+                heir.is_primary = True
+                heir.save(update_fields=["is_primary"])
 
 
 @admin.register(LinkEvent)
-class LinkEventAdmin(admin.ModelAdmin):
-    list_display = ("at", "action", "outcome", "actor", "user", "system", "external_name", "external_id", "ip")
+class LinkEventAdmin(ReadOnly):
+    """Every attempt to make, look up or remove a link. Filter by outcome
+    "conflict" to see accounts that two people have tried to claim."""
+
+    list_display = ("at", "action", "outcome", "actor", "user", "system", "external_name", "external_id", "detail", "ip")
     list_filter = ("action", "outcome", "system")
     search_fields = ("external_name", "external_id", "actor", "user__username")
 
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
+    @admin.display(description="Proof / reason")
+    def detail(self, obj):
+        return obj.proof
 
 
 @admin.register(ClientProfile)
-class ClientProfileAdmin(admin.ModelAdmin):
+class ClientProfileAdmin(ReadOnly):
     # Clients are made and changed by `manage.py client` only
     list_display = ("client", "system", "visible_systems")
-
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False

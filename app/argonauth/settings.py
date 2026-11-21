@@ -10,6 +10,7 @@ unsafe value stops the app from starting instead of falling back to
 something convenient.
 """
 import os
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -85,6 +86,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "argonauth.middleware.SecurityHeadersMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -92,6 +94,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.middleware.AccountLanguageMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "argonauth.middleware.StaffTwoFactorMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     # Keeps the "Where you're signed in" list current
@@ -140,6 +143,10 @@ else:
         }
     }
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# models.W036: "MariaDB does not support unique constraints with conditions",
+# about allauth's two email rules. They are enforced another way there:
+# accounts/migrations/0003_email_rules_on_mariadb.py, tested in tests/test_email_rules.py.
+SILENCED_SYSTEM_CHECKS = ["models.W036"]
 
 # Rate limits and other short-lived state live in a table: no Redis to patch.
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "argonauth_cache"}}
@@ -203,6 +210,13 @@ ACCOUNT_SESSION_REMEMBER = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_USERNAME_MIN_LENGTH = 3
 ACCOUNT_USERNAME_VALIDATORS = "accounts.validators.username_validators"
+ACCOUNT_ADAPTER = "accounts.adapter.AccountAdapter"
+# Reserved names (mellon-plan 02). Whole names are rows in ReservedName,
+# loaded by `manage.py import_reserved_names`; prefixes are checked here.
+RESERVED_USERNAME_PREFIXES = ("archive_",)
+RESERVED_USERNAMES = ("admin", "administrator", "moderator", "librarian", "playerscouncil", "decipher", "argonauth", "root", "support")
+# One username change per period, and the old name is kept for its previous owner that long
+USERNAME_CHANGE_COOLDOWN = timedelta(days=30)
 ACCOUNT_PRESERVE_USERNAME_CASING = True
 ACCOUNT_EMAIL_NOTIFICATIONS = True
 ACCOUNT_REAUTHENTICATION_REQUIRED = True
