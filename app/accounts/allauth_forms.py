@@ -1,11 +1,55 @@
 """Subclasses of allauth's own forms. Kept apart from forms.py, which allauth
 imports while its own forms module is still loading (ACCOUNT_SIGNUP_FORM_CLASS)."""
+import time
+
+from django import forms
+from django.conf import settings
+from django.core import signing
 from django.utils.translation import gettext_lazy as _
 
+from allauth.account.adapter import get_adapter
 from allauth.account.forms import LoginForm as AllauthLoginForm
+from allauth.account.forms import SignupForm as AllauthSignupForm
 
 
 class LoginForm(AllauthLoginForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["login"].label = _("Username or email")
+
+
+
+_stamp = signing.TimestampSigner(salt="argonauth.signup.rendered")
+
+
+class SignupForm(AllauthSignupForm):
+    """Sign-up, refusing forms that come back faster than a person could fill them.
+
+    The form carries a signed note of when it was drawn. One returned sooner
+    than SIGNUP_MIN_SECONDS later, or with the note missing, forged or stale,
+    is treated exactly like a filled honeypot: the sender sees the normal
+    "check your email" page, and nothing is created or sent.
+    """
+
+    rendered = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["rendered"].initial = _stamp.sign("signup")
+
+    def _came_back_too_fast(self):
+        minimum = settings.SIGNUP_MIN_SECONDS
+        if not minimum:
+            return False
+        value = self.cleaned_data.get("rendered") or ""
+        try:
+            _stamp.unsign(value, max_age=settings.SIGNUP_MAX_SECONDS)
+        except signing.BadSignature:  # missing, forged, or older than the maximum
+            return True
+        drawn_at = signing.b62_decode(value.rsplit(":", 2)[1])
+        return time.time() - drawn_at < minimum
+
+    def try_save(self, request):
+        if self._came_back_too_fast():
+            return None, get_adapter().respond_email_verification_sent(request, None)
+        return super().try_save(request)

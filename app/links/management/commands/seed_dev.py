@@ -1,6 +1,6 @@
 """Local development data: people, links and app registrations with known
 secrets, so the Gemp and Red Book integrations have something to sign in to.
-Refuses to run unless ARGONAUTH_DEBUG is on. Safe to re-run."""
+Refuses to run unless ARGONAUTH_LOCAL is on. Safe to re-run."""
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
@@ -40,10 +40,10 @@ CLIENTS = [
 
 
 class Command(BaseCommand):
-    help = "Create local development users, links and clients (DEBUG only)"
+    help = "Create local development users, links and clients (local mode only)"
 
     def handle(self, *args, **options):
-        if not settings.DEBUG:
+        if not settings.LOCAL:
             raise CommandError("seed_dev is for local development: it creates accounts with published passwords.")
         for username, display_name, staff, links in PEOPLE:
             email = f"{username}@example.com"

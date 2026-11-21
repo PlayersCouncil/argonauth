@@ -45,9 +45,32 @@ jobs:
       - name: Dependency audit
         run: pip-audit --require-hashes -r requirements.txt
 
+  # Browser tests against the real Docker stack, built from this commit.
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Start the local stack
+        working-directory: docker
+        run: |
+          cp .env.local.example .env
+          mkdir -p static secrets && sudo chown 10001:10001 static secrets
+          docker compose up -d --build
+          for i in $(seq 1 60); do curl -fsS http://localhost:1630/accounts/login/ >/dev/null && exit 0; sleep 2; done
+          docker compose logs; exit 1
+      - run: pip install pytest pytest-playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest e2e -p no:django
+      - if: failure()
+        working-directory: docker
+        run: docker compose logs argonauth
+
   # A scheduled failure has no pull request to turn red, so it opens an issue.
   report:
-    needs: test
+    needs: [test, e2e]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     steps:

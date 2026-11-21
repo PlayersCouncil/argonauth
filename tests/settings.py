@@ -6,7 +6,7 @@ tests against MariaDB, which is what production uses.
 """
 import os
 
-os.environ.setdefault("ARGONAUTH_DEBUG", "1")
+os.environ.setdefault("ARGONAUTH_LOCAL", "1")
 os.environ.setdefault("ARGONAUTH_SITE_URL", "http://testserver")
 os.environ.setdefault("ARGONAUTH_SECRET_KEY", "test-only")
 os.environ.setdefault("ARGONAUTH_DB_ENGINE", "sqlite")
@@ -18,6 +18,9 @@ EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 # Fast hashing; the real hasher list is asserted in test_settings.py
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Tests post forms instantly; the timing rule has tests of its own (test_signup_timing.py)
+SIGNUP_MIN_SECONDS = 0
 
 # A throwaway signing key per test run
 from oidc.keys import new_signing_key_pem  # noqa: E402

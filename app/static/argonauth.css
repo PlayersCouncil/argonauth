@@ -249,17 +249,15 @@ button:hover, .button:hover { background: var(--gold-hi); border-color: var(--go
 
 /* ---------- other login methods ---------- */
 .providers { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .6rem; max-width: var(--measure); }
-.providers a {
-  display: block;
-  padding: .55rem 1rem;
+.providers form { margin: 0; max-width: none; }
+.providers button {
+  width: 100%;
+  font-weight: 400;
   color: var(--text);
   background: var(--panel);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  text-decoration: none;
-  text-align: center;
+  border-color: var(--line-strong);
 }
-.providers a:hover { border-color: var(--gold); color: var(--gold-hi); background: var(--hover); }
+.providers button:hover { border-color: var(--gold); color: var(--gold-hi); background: var(--hover); }
 .or { display: flex; align-items: center; gap: .9rem; margin: 1.75rem 0 0; color: var(--text-faint); font-size: var(--t-small); max-width: var(--measure); }
 .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line-strong); }
 

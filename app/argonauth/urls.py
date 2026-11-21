@@ -18,6 +18,9 @@ urlpatterns = [
 ]
 
 if settings.SERVE_STATIC:
-    from django.contrib.staticfiles.urls import staticfiles_urlpatterns
+    # Local only (settings refuse it elsewhere): no nginx on a dev box, so the
+    # collected files are served from here. On the droplet nginx serves them.
+    from django.urls import re_path
+    from django.views.static import serve
 
-    urlpatterns += staticfiles_urlpatterns()
+    urlpatterns.append(re_path(r"^static/(?P<path>.*)$", serve, {"document_root": settings.STATIC_ROOT}))

@@ -1,4 +1,8 @@
 {% load i18n %}
+{# A form, not a link: the click goes straight to the provider, with no "continue?" page in between #}
 <li>
-    <a href="{{ attrs.href }}" data-provider="{{ attrs.provider_id }}">{% blocktranslate with name=attrs.name %}Continue with {{ name }}{% endblocktranslate %}</a>
+    <form method="post" action="{{ attrs.href }}">
+        {% csrf_token %}
+        <button type="submit" data-provider="{{ attrs.provider_id }}">{% blocktranslate with name=attrs.name %}Continue with {{ name }}{% endblocktranslate %}</button>
+    </form>
 </li>

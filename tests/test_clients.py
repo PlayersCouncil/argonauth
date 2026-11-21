@@ -64,15 +64,15 @@ def test_unknown_visible_system_is_refused():
         run("client", "save", "x", "--name", "X", "--redirect-uri", "https://a.example/cb", "--visible", "myspace")
 
 
-def test_seed_dev_refuses_outside_debug(settings):
-    settings.DEBUG = False
+def test_seed_dev_refuses_outside_local_mode(settings):
+    settings.LOCAL = False
     with pytest.raises(CommandError):
         run("seed_dev")
     assert not User.objects.exists()
 
 
 def test_seed_dev_is_repeatable(settings):
-    settings.DEBUG = True
+    settings.LOCAL = True
     run("seed_dev")
     counts = (User.objects.count(), Link.objects.count(), Client.objects.count())
     run("seed_dev")

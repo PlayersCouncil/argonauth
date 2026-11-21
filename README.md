@@ -5,11 +5,11 @@ A small Django + django-allauth site, served at `auth.lotrtcgpc.net`.
 
 - What it is and why: `migration/mellon-plan/` (the specs, kept outside this repo).
 
-**Status: milestone 1 (the contract).** It signs people in and is a working sign-in provider
-for other apps: the claims, the `links` scope and the Link API of `mellon-plan/02` are built
-and tested. App integrators start at [`docs/INTEGRATING.md`](docs/INTEGRATING.md). The pages
-are still a placeholder skin (milestone 2), and it is not yet hardened or ready for a
-droplet (3 and 4).
+**Status: milestone 2 (the pages).** It signs people in, is a working sign-in provider for
+other apps (`mellon-plan/02`: claims, the `links` scope, the Link API), and every page is in
+the Council's colours with browser tests over every flow. App integrators start at
+[`docs/INTEGRATING.md`](docs/INTEGRATING.md). Hardening (milestone 3) and the deploy kit
+(milestone 4) are not done: it is not ready for a droplet.
 
 ## Run It Locally
 
@@ -66,17 +66,36 @@ settings it needs, so the app never holds the database root password.
 
 ## Tests
 
+Two suites.
+
+**Unit and flow tests** need no browser and no running stack:
+
     pip install --require-hashes -r requirements-dev.txt
     python -m pytest
 
-Runs on SQLite by default so it works anywhere. To run against MariaDB, as CI does, with the
-local stack up:
+They run on SQLite by default so they work anywhere. To run them against MariaDB, as CI
+does, with the local stack up:
 
     ARGONAUTH_DB_ENGINE=mariadb ARGONAUTH_DB_HOST=127.0.0.1 ARGONAUTH_DB_PORT=3310 \
     ARGONAUTH_DB_USER=root ARGONAUTH_DB_PASSWORD=local-only-root python -m pytest
 
-(PowerShell: set each with `$env:NAME = "value"` first.) Browser tests (Playwright) arrive
-with the pages in milestone 2.
+(PowerShell: set each with `$env:NAME = "value"` first.)
+
+**Browser tests** (Playwright) drive a real browser through every page and workflow against
+the running local stack: sign-up and verification (reading the emails from Mailpit),
+sign-in, password reset, profile, email addresses, two-factor, sessions, linked accounts,
+social sign-up and connecting, the "you already have an account" flow, and an app signing
+in through the reference client.
+
+    python -m playwright install chromium        (once)
+    cd docker && docker compose up --build       (leave running, in another terminal)
+    python -m pytest e2e
+
+Each test makes its own person with a random name, so the suite can be run repeatedly
+against the same database. `--headed` shows the browser; `--slowmo 400` slows it to
+watchable speed. The local `.env` multiplies the per-address rate limits (the suite signs
+in hundreds of times a minute from one address) and adds a pretend social provider,
+"Dummy", which shows a form in place of Discord: fill in any ID and email.
 
 ## Layout
 
@@ -92,7 +111,8 @@ with the pages in milestone 2.
 | `docker/.env.*.example` | The settings for each place it runs |
 | `docker/entrypoint.sh` | Container start |
 | `Dockerfile` | The image. At the repo root because the build needs `app/` and `requirements.txt` |
-| `tests/` | `pytest` |
+| `tests/` | Unit and flow tests |
+| `e2e/` | Browser tests |
 | `.github/workflows/ci.yml` | Tests + dependency audit on every push and weekly |
 
 ## Dependencies

@@ -1,4 +1,6 @@
-{% load i18n %}{% autoescape off %}{% blocktranslate %}Someone signed in with {{ provider }} using this email address and asked to connect it to your Argonauth account.
+{% extends "account/email/base_message.txt" %}
+{% load i18n %}
+{% block content %}{% autoescape off %}{% blocktranslate %}Someone signed in with {{ provider }} using this email address and asked to connect it to your Argonauth account.
 
 If that was you, enter this code on the page you have open:
 
@@ -6,7 +8,4 @@ If that was you, enter this code on the page you have open:
 
 It works for 15 minutes.
 
-If it wasn't you, ignore this email. Nothing has been connected, and nothing will be without the code.{% endblocktranslate %}
-
-Argonauth, the Player's Council account
-{% endautoescape %}
+If it wasn't you, ignore this email. Nothing has been connected, and nothing will be without the code.{% endblocktranslate %}{% endautoescape %}{% endblock content %}

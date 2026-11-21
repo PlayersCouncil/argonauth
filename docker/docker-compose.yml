@@ -39,7 +39,9 @@ services:
     # never sees the database root password. A new setting must be added here
     # as well as to the .env examples.
     environment:
+      ARGONAUTH_LOCAL: ${ARGONAUTH_LOCAL:-}
       ARGONAUTH_DEBUG: ${ARGONAUTH_DEBUG:-}
+      ARGONAUTH_RATE_LIMIT_SCALE: ${ARGONAUTH_RATE_LIMIT_SCALE:-}
       ARGONAUTH_SITE_URL: ${ARGONAUTH_SITE_URL:-}
       ARGONAUTH_SECRET_KEY: ${ARGONAUTH_SECRET_KEY:-}
       ARGONAUTH_AUTO_MIGRATE: ${ARGONAUTH_AUTO_MIGRATE:-}

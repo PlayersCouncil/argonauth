@@ -83,6 +83,18 @@ def test_sign_up_with_a_registered_email_reveals_nothing(client):
     assert User.objects.count() == 1
 
 
+def test_the_owner_of_a_registered_email_is_told_someone_tried(client):
+    from django.core.cache import cache
+
+    sign_up(client)
+    client.logout()
+    cache.clear()  # past the one-email-per-address-every-three-minutes limit
+    mail.outbox.clear()
+    sign_up(client, username="Sam", email="frodo@example.com")
+    assert len(mail.outbox) == 1 and mail.outbox[0].to == ["frodo@example.com"]
+    assert "already" in mail.outbox[0].subject.lower()
+
+
 def _signed_in(client, **kwargs):
     sign_up(client, **kwargs)
     verify_latest(client)
@@ -120,3 +132,13 @@ def test_profile_refuses_usernames_outside_the_rules(client):
     response = client.post("/", {"username": "no spaces", "display_name": "x", "language": "en"})
     assert response.status_code == 200
     assert User.objects.get().username == "Frodo"
+
+
+def test_emails_are_signed_by_argonauth_not_by_a_hostname(client, settings):
+    sign_up(client)
+    body = mail.outbox[0].body
+    assert "Hello from" not in body and "Thank you for using" not in body
+    assert "Argonauth, your Player's Council account" in body
+    assert body.rstrip().endswith("Argonauth, your Player's Council account\n" + settings.SITE_URL)
+    assert mail.outbox[0].subject.startswith("[Argonauth] ")
+    assert mail.outbox[0].from_email == "Argonauth <accounts@lotrtcgpc.net>"

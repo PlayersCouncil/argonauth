@@ -36,7 +36,7 @@ fi
 # The token signing key lives in the mounted secrets folder (docker/secrets).
 # Locally it is made on first start. On the droplet making it is a deliberate
 # step: it must be backed up, and it must never be silently replaced.
-if [ "${ARGONAUTH_DEBUG:-0}" = "1" ]; then
+if [ "${ARGONAUTH_LOCAL:-0}" = "1" ]; then
     python manage.py generate_signing_key --if-missing
 elif ! [ -s "${ARGONAUTH_SIGNING_KEY_FILE:-/srv/secrets/oidc_signing_key.pem}" ]; then
     echo "entrypoint: there is no token signing key. Create it once (README, 'First Start On The Droplet'):" >&2

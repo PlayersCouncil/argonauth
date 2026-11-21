@@ -1,9 +1,13 @@
 """Argonauth settings.
 
 One module for every environment; everything that differs comes from the
-environment (see docker/.env.*.example). There is no separate production module to
-drift out of step. With DEBUG off, a missing or unsafe value stops the app
-from starting instead of falling back to something convenient.
+environment (see docker/.env.*.example). There is no separate production
+module to drift out of step.
+
+ARGONAUTH_LOCAL=1 marks a development machine: plain http, throwaway secrets
+and the local-only conveniences below are allowed. Without it, a missing or
+unsafe value stops the app from starting instead of falling back to
+something convenient.
 """
 import os
 from pathlib import Path
@@ -33,7 +37,13 @@ def env_required(name):
     return value
 
 
+LOCAL = env_bool("ARGONAUTH_LOCAL")
+
+# Django's own debug mode: tracebacks and technical 404 pages in the browser.
+# Off even locally, so that what is seen locally is what users will see.
 DEBUG = env_bool("ARGONAUTH_DEBUG")
+if DEBUG and not LOCAL:
+    raise ImproperlyConfigured("ARGONAUTH_DEBUG is for local development only (it needs ARGONAUTH_LOCAL=1)")
 
 # The one address this site answers at, e.g. https://auth.lotrtcgpc.net.
 # It is also the token issuer, so it is a constant, never read from a request.
@@ -42,13 +52,13 @@ _site = urlsplit(SITE_URL)
 if _site.scheme not in ("http", "https") or not _site.hostname or _site.path:
     raise ImproperlyConfigured("ARGONAUTH_SITE_URL must look like https://host[:port]")
 HTTPS = _site.scheme == "https"
-if not DEBUG and not HTTPS:
-    raise ImproperlyConfigured("ARGONAUTH_SITE_URL must be https when ARGONAUTH_DEBUG is off")
+if not LOCAL and not HTTPS:
+    raise ImproperlyConfigured("ARGONAUTH_SITE_URL must be https unless ARGONAUTH_LOCAL=1")
 ALLOWED_HOSTS = [_site.hostname]
 CSRF_TRUSTED_ORIGINS = [SITE_URL]
 
 SECRET_KEY = env_required("ARGONAUTH_SECRET_KEY")
-if not DEBUG and len(SECRET_KEY) < 50:
+if not LOCAL and len(SECRET_KEY) < 50:
     raise ImproperlyConfigured("ARGONAUTH_SECRET_KEY must be at least 50 characters")
 
 INSTALLED_APPS = [
@@ -111,9 +121,9 @@ TEMPLATES = [
 
 # --- Database ----------------------------------------------------------------
 # MariaDB everywhere it runs for real. SQLite exists only so the unit tests can
-# run on a machine with no database server; it is refused outside DEBUG.
+# run on a machine with no database server; it is refused outside local mode.
 if env("ARGONAUTH_DB_ENGINE", "mariadb") == "sqlite":
-    if not DEBUG:
+    if not LOCAL:
         raise ImproperlyConfigured("SQLite is for tests only")
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": env("ARGONAUTH_DB_NAME", ":memory:")}}
 else:
@@ -156,7 +166,38 @@ AUTH_PASSWORD_VALIDATORS = [
 ACCOUNT_LOGIN_METHODS = {"username", "email"}
 ACCOUNT_SIGNUP_FIELDS = ["username*", "email*", "password1*", "password2*"]
 ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.SignupExtras"
-ACCOUNT_FORMS = {"login": "accounts.allauth_forms.LoginForm"}
+ACCOUNT_FORMS = {"login": "accounts.allauth_forms.LoginForm", "signup": "accounts.allauth_forms.SignupForm"}
+# Rate limits, stated here so that an allauth upgrade cannot change them
+# quietly. "ip" limits are scaled by ARGONAUTH_RATE_LIMIT_SCALE, which exists
+# for one reason: the browser tests sign up and sign in hundreds of times a
+# minute from a single address. Local only; per-account limits never scale.
+RATE_LIMIT_SCALE = int(env("ARGONAUTH_RATE_LIMIT_SCALE", "1"))
+if RATE_LIMIT_SCALE != 1 and not LOCAL:
+    raise ImproperlyConfigured("ARGONAUTH_RATE_LIMIT_SCALE is for local development only")
+
+
+def _ip(count, period):
+    return f"{count * RATE_LIMIT_SCALE}/{period}/ip"
+
+
+ACCOUNT_RATE_LIMITS = {
+    "signup": _ip(10, "m"),
+    "login": _ip(30, "m"),
+    # Wrong passwords: per address, and five per account every five minutes
+    "login_failed": f"{_ip(10, 'm')},5/300s/key",
+    "reset_password": f"{_ip(10, 'm')},3/m/key",
+    "reset_password_from_key": _ip(20, "m"),
+    "reauthenticate": "10/m/user",
+    "change_password": "5/m/user",
+    "manage_email": "10/m/user",
+    # One verification email per address every three minutes
+    "confirm_email": "1/180s/key",
+}
+
+# A sign-up form sent back sooner than this after it was drawn is a bot's.
+# It gets the normal "check your email" page and nothing else happens.
+SIGNUP_MIN_SECONDS = 2
+SIGNUP_MAX_SECONDS = 6 * 60 * 60
 # Always the 30-day sliding session below; no "remember me" box to think about
 ACCOUNT_SESSION_REMEMBER = True
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
@@ -222,7 +263,7 @@ LINK_ROWS_ALWAYS_SHOWN = ["gemp"]
 # --- Link API (mellon-plan 02) -----------------------------------------------
 # (limit, period in seconds)
 LINK_API_RATE_LIMITS = {
-    "auth_per_ip": (60, 60),      # client-secret checks from one address
+    "auth_per_ip": (60 * RATE_LIMIT_SCALE, 60),  # client-secret checks from one address
     "per_client": (300, 60),      # all calls by one app
     "per_user": (20, 3600),       # link assertions for one person by one app
 }
@@ -231,7 +272,7 @@ LINK_API_RATE_LIMITS = {
 # flows (sign-up, connect, "you already have an account") can be walked through
 # and browser-tested without Discord or Google credentials. Local only.
 if env_bool("ARGONAUTH_DUMMY_PROVIDER"):
-    if not DEBUG:
+    if not LOCAL:
         raise ImproperlyConfigured("ARGONAUTH_DUMMY_PROVIDER is for local development only")
     INSTALLED_APPS.append("allauth.socialaccount.providers.dummy")
     SOCIALACCOUNT_PROVIDERS["dummy"] = {}
@@ -259,7 +300,7 @@ EMAIL_HOST = env_required("ARGONAUTH_EMAIL_HOST")
 EMAIL_PORT = int(env("ARGONAUTH_EMAIL_PORT", "587"))
 EMAIL_HOST_USER = env("ARGONAUTH_EMAIL_USER", "")
 EMAIL_HOST_PASSWORD = env("ARGONAUTH_EMAIL_PASSWORD", "")
-EMAIL_USE_TLS = env_bool("ARGONAUTH_EMAIL_TLS", default=not DEBUG)
+EMAIL_USE_TLS = env_bool("ARGONAUTH_EMAIL_TLS", default=not LOCAL)
 EMAIL_TIMEOUT = 15
 DEFAULT_FROM_EMAIL = env("ARGONAUTH_EMAIL_FROM", "Argonauth <accounts@lotrtcgpc.net>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
@@ -280,12 +321,12 @@ TIME_ZONE = "UTC"
 
 # --- Static files ------------------------------------------------------------
 # Collected into a folder that host nginx serves. On a dev box with no nginx,
-# ARGONAUTH_SERVE_STATIC lets Django serve them; refused when DEBUG is off.
+# ARGONAUTH_SERVE_STATIC lets Django serve them; refused outside local mode.
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = env("ARGONAUTH_STATIC_ROOT", "/srv/static")
 SERVE_STATIC = env_bool("ARGONAUTH_SERVE_STATIC")
-if SERVE_STATIC and not DEBUG:
+if SERVE_STATIC and not LOCAL:
     raise ImproperlyConfigured("ARGONAUTH_SERVE_STATIC is for local development only")
 
 LOGGING = {

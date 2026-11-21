@@ -96,7 +96,9 @@ def connect_existing_view(request):
             with translation.override(user.language):
                 send_mail(
                     settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _("Your code to connect %(provider)s") % pending,
-                    render_to_string("account/email/connect_existing_code.txt", {"code": code, **pending}),
+                    render_to_string(
+                        "account/email/connect_existing_code.txt", {"code": code, **pending}, request=request
+                    ),
                     None,
                     [pending["email"]],
                 )

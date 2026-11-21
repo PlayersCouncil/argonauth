@@ -42,6 +42,9 @@ def test_production_shape_loads_with_exactly_one_allowed_host():
         {"ARGONAUTH_EMAIL_HOST": ""},
         {"ARGONAUTH_DB_ENGINE": "sqlite"},
         {"ARGONAUTH_SERVE_STATIC": "1"},
+        {"ARGONAUTH_DEBUG": "1"},
+        {"ARGONAUTH_DUMMY_PROVIDER": "1"},
+        {"ARGONAUTH_RATE_LIMIT_SCALE": "30"},
         {"DISCORD_CLIENT_ID": "id-without-secret"},
     ],
 )
