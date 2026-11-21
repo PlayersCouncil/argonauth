@@ -1,0 +1,59 @@
+# Tests and a dependency vulnerability audit: on every push and pull request,
+# and weekly so a newly published advisory is noticed without anyone pushing.
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 9 * * 1"   # Mondays 09:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: ci-root
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      ARGONAUTH_DB_ENGINE: mariadb
+      ARGONAUTH_DB_HOST: 127.0.0.1
+      ARGONAUTH_DB_USER: root
+      ARGONAUTH_DB_PASSWORD: ci-root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmariadb-dev pkg-config
+      - run: pip install --require-hashes -r requirements-dev.txt
+      - name: Migrations are up to date with the models
+        run: python app/manage.py makemigrations --check --dry-run --settings=tests.settings
+        env:
+          PYTHONPATH: .
+      - run: python -m pytest -q
+      - name: Dependency audit
+        run: pip-audit --require-hashes -r requirements.txt
+
+  # A scheduled failure has no pull request to turn red, so it opens an issue.
+  report:
+    needs: test
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: >
+          gh issue create --repo "$GITHUB_REPOSITORY"
+          --title "Weekly CI failed: tests or dependency audit"
+          --body "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}

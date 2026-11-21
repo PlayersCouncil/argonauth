@@ -1,0 +1,228 @@
+"""Argonauth settings.
+
+One module for every environment; everything that differs comes from the
+environment (see .env.example). There is no separate production module to
+drift out of step. With DEBUG off, a missing or unsafe value stops the app
+from starting instead of falling back to something convenient.
+"""
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from django.core.exceptions import ImproperlyConfigured
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def env(name, default=None):
+    value = os.environ.get(name, "")
+    return value if value != "" else default
+
+
+def env_bool(name, default=False):
+    value = env(name)
+    if value is None:
+        return default
+    return value.lower() in ("1", "true", "yes", "on")
+
+
+def env_required(name):
+    value = env(name)
+    if value is None:
+        raise ImproperlyConfigured(f"{name} must be set")
+    return value
+
+
+DEBUG = env_bool("ARGONAUTH_DEBUG")
+
+# The one address this site answers at, e.g. https://auth.lotrtcgpc.net.
+# It is also the token issuer, so it is a constant, never read from a request.
+SITE_URL = env_required("ARGONAUTH_SITE_URL").rstrip("/")
+_site = urlsplit(SITE_URL)
+if _site.scheme not in ("http", "https") or not _site.hostname or _site.path:
+    raise ImproperlyConfigured("ARGONAUTH_SITE_URL must look like https://host[:port]")
+HTTPS = _site.scheme == "https"
+if not DEBUG and not HTTPS:
+    raise ImproperlyConfigured("ARGONAUTH_SITE_URL must be https when ARGONAUTH_DEBUG is off")
+ALLOWED_HOSTS = [_site.hostname]
+CSRF_TRUSTED_ORIGINS = [SITE_URL]
+
+SECRET_KEY = env_required("ARGONAUTH_SECRET_KEY")
+if not DEBUG and len(SECRET_KEY) < 50:
+    raise ImproperlyConfigured("ARGONAUTH_SECRET_KEY must be at least 50 characters")
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "accounts",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.discord",
+    "allauth.socialaccount.providers.google",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
+]
+
+ROOT_URLCONF = "argonauth.urls"
+WSGI_APPLICATION = "argonauth.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        # Our templates win over allauth's: this is the whole re-skinning mechanism
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.template.context_processors.i18n",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+# --- Database ----------------------------------------------------------------
+# MariaDB everywhere it runs for real. SQLite exists only so the unit tests can
+# run on a machine with no database server; it is refused outside DEBUG.
+if env("ARGONAUTH_DB_ENGINE", "mariadb") == "sqlite":
+    if not DEBUG:
+        raise ImproperlyConfigured("SQLite is for tests only")
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": env("ARGONAUTH_DB_NAME", ":memory:")}}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.mysql",
+            "HOST": env("ARGONAUTH_DB_HOST", "argonauth_db"),
+            "PORT": env("ARGONAUTH_DB_PORT", "3306"),
+            "NAME": env("ARGONAUTH_DB_NAME", "argonauth"),
+            "USER": env("ARGONAUTH_DB_USER", "argonauth"),
+            "PASSWORD": env_required("ARGONAUTH_DB_PASSWORD"),
+            "CONN_MAX_AGE": 60,
+            "OPTIONS": {"charset": "utf8mb4"},
+        }
+    }
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Rate limits and other short-lived state live in a table: no Redis to patch.
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "argonauth_cache"}}
+
+# --- Accounts ----------------------------------------------------------------
+AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "allauth.account.auth_backends.AuthenticationBackend",
+]
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        "OPTIONS": {"user_attributes": ("username", "email", "display_name")},
+    },
+]
+
+ACCOUNT_LOGIN_METHODS = {"username", "email"}
+ACCOUNT_SIGNUP_FIELDS = ["username*", "email*", "password1*", "password2*"]
+ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.SignupExtras"
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+ACCOUNT_USERNAME_MIN_LENGTH = 3
+ACCOUNT_USERNAME_VALIDATORS = "accounts.validators.username_validators"
+ACCOUNT_PRESERVE_USERNAME_CASING = True
+ACCOUNT_EMAIL_NOTIFICATIONS = True
+ACCOUNT_REAUTHENTICATION_REQUIRED = True
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "[Argonauth] "
+LOGIN_REDIRECT_URL = "/"
+ACCOUNT_LOGOUT_REDIRECT_URL = "/"
+
+# Social logins are methods attached to an account, never the account.
+SOCIALACCOUNT_AUTO_SIGNUP = False
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
+# A provider appears on the sign-in page only once its client id is set.
+SOCIALACCOUNT_PROVIDERS = {}
+for _provider, _extra in {"discord": {}, "google": {"SCOPE": ["profile", "email"]}}.items():
+    _id = env(f"{_provider.upper()}_CLIENT_ID")
+    if _id:
+        SOCIALACCOUNT_PROVIDERS[_provider] = {
+            "APPS": [{"client_id": _id, "secret": env_required(f"{_provider.upper()}_CLIENT_SECRET")}],
+            **_extra,
+        }
+
+# --- Sessions and cookies ----------------------------------------------------
+SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
+SESSION_SAVE_EVERY_REQUEST = True  # sliding: 30 days from last use
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = HTTPS
+CSRF_COOKIE_SECURE = HTTPS
+X_FRAME_OPTIONS = "DENY"
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+if HTTPS:
+    # Host nginx terminates TLS and is the only thing that can reach the
+    # container (published on 127.0.0.1), so its header is trusted.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60
+
+# --- Email -------------------------------------------------------------------
+EMAIL_HOST = env_required("ARGONAUTH_EMAIL_HOST")
+EMAIL_PORT = int(env("ARGONAUTH_EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("ARGONAUTH_EMAIL_USER", "")
+EMAIL_HOST_PASSWORD = env("ARGONAUTH_EMAIL_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("ARGONAUTH_EMAIL_TLS", default=not DEBUG)
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = env("ARGONAUTH_EMAIL_FROM", "Argonauth <accounts@lotrtcgpc.net>")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
+# --- Languages ---------------------------------------------------------------
+LANGUAGE_CODE = "en"
+LANGUAGES = [
+    ("en", "English"),
+    ("fr", "Français"),
+    ("cs", "Čeština"),
+    ("pl", "Polski"),
+    ("pt-br", "Português (Brasil)"),
+]
+LOCALE_PATHS = [BASE_DIR / "locale"]
+USE_I18N = True
+USE_TZ = True
+TIME_ZONE = "UTC"
+
+# --- Static files ------------------------------------------------------------
+# Collected into a folder that host nginx serves. On a dev box with no nginx,
+# ARGONAUTH_SERVE_STATIC lets Django serve them; refused when DEBUG is off.
+STATIC_URL = "/static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = env("ARGONAUTH_STATIC_ROOT", "/srv/static")
+SERVE_STATIC = env_bool("ARGONAUTH_SERVE_STATIC")
+if SERVE_STATIC and not DEBUG:
+    raise ImproperlyConfigured("ARGONAUTH_SERVE_STATIC is for local development only")
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+}

@@ -1,0 +1,5 @@
+*
+!requirements.txt
+!app/
+!docker/entrypoint.sh
+**/__pycache__

@@ -1,0 +1,12 @@
+{% extends "allauth/layouts/base.html" %}
+{% load i18n %}
+{% block head_title %}{% trans "Profile" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Profile" %}</h1>
+    <p class="helptext">{% trans "Account ID (never changes):" %} <code>{{ user.id }}</code></p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">{% trans "Save" %}</button>
+    </form>
+{% endblock content %}

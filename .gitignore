@@ -1,0 +1,19 @@
+# Secrets and per-machine settings
+.env
+secrets/
+# Gemp player export used by the reserved-names import: real data, never committed
+migration/
+# Runtime data (local runs outside Docker, droplet bind mounts)
+data/
+database/
+static-root/
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# Playwright
+test-results/
+playwright-report/
+# Bundles used to move commits between workspaces
+*.bundle

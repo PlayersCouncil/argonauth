@@ -1,0 +1,7 @@
+# Test and audit tooling. Never installed in the runtime image.
+-c requirements.txt
+pytest
+pytest-django
+pytest-playwright
+pip-audit
+pip-tools

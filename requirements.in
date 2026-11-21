@@ -1,0 +1,6 @@
+# Runtime dependencies. Adding one needs a reason written here.
+Django>=5.2,<5.3                 # LTS line only
+django-allauth[idp-oidc,socialaccount,mfa]==65.22.1
+gunicorn
+mysqlclient                      # Django's officially supported MariaDB driver
+argon2-cffi                      # Django's recommended password hasher

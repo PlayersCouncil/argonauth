@@ -1,0 +1,7 @@
+# Normalise line endings so Windows and Linux checkouts agree on what changed.
+* text=auto
+# Read inside Linux containers: must be LF even in a Windows working tree.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.py text eol=lf
+*.bundle binary

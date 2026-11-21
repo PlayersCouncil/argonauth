@@ -1,0 +1,34 @@
+/* Placeholder skin for milestones 0-1: the palette of files.lotrtcgpc.net on a
+   bare layout. The real page design is milestone 2. */
+:root {
+  --bg: #1c1912; --bg-deep: #14110c; --panel: #201c14; --hover: #2b2519;
+  --line: #332c1f; --line-strong: #5a4a32; --brown: #7a6446;
+  --text: #f3ead6; --text-dim: #a99a7c; --text-faint: #75684f;
+  --gold: #d8b24a; --gold-hi: #ffe9a8; --amber: #b97712;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); }
+a { color: var(--gold); }
+a:hover { color: var(--gold-hi); }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 14px; min-height: 48px;
+  background: var(--bg-deep); border-bottom: 1px solid var(--line-strong); box-shadow: inset 0 -1px 0 rgba(216,178,74,.15); }
+.brand { font: 700 16px Georgia, "Times New Roman", serif; color: var(--gold); letter-spacing: .02em; text-decoration: none; margin-right: auto; }
+.top a { text-decoration: none; }
+.top form { display: flex; gap: 4px; }
+main { max-width: 34rem; margin: 2rem auto; padding: 1.5rem 2rem 2rem; background: var(--panel);
+  border: 1px solid var(--line-strong); border-radius: 6px; }
+h1 { margin-top: 0; font: 700 1.5rem Georgia, "Times New Roman", serif; color: var(--gold); }
+input[type=text], input[type=email], input[type=password], select {
+  width: 100%; padding: .45rem .6rem; margin: .2rem 0 .1rem; font: inherit; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line-strong); border-radius: 5px; }
+.top select { width: auto; margin: 0; padding: .2rem .4rem; font-size: .85rem; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 1px solid var(--gold); outline-offset: 1px; }
+button { font: inherit; padding: .45rem 1rem; color: var(--bg-deep); background: var(--gold); border: 0; border-radius: 5px; cursor: pointer; }
+button:hover { background: var(--gold-hi); }
+.top button { padding: .2rem .6rem; font-size: .85rem; }
+.messages { list-style: none; margin: 0 0 1rem; padding: .6rem 1rem; background: var(--hover); border-left: 2px solid var(--gold); }
+.helptext, .dim { font-size: .85rem; color: var(--text-dim); }
+.errorlist { color: #e08a6a; padding-left: 1.2rem; }
+code { color: var(--text-dim); }

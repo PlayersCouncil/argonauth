@@ -1,0 +1,20 @@
+"""Settings for the test suite: the real settings module, loaded with a test environment.
+
+Defaults to SQLite so the suite runs anywhere. CI (and anyone who sets
+ARGONAUTH_DB_ENGINE=mariadb with the ARGONAUTH_DB_* variables) runs the same
+tests against MariaDB, which is what production uses.
+"""
+import os
+
+os.environ.setdefault("ARGONAUTH_DEBUG", "1")
+os.environ.setdefault("ARGONAUTH_SITE_URL", "http://testserver")
+os.environ.setdefault("ARGONAUTH_SECRET_KEY", "test-only")
+os.environ.setdefault("ARGONAUTH_DB_ENGINE", "sqlite")
+os.environ.setdefault("ARGONAUTH_EMAIL_HOST", "unused")
+
+from argonauth.settings import *  # noqa: E402,F401,F403
+
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+# Fast hashing; the real hasher list is asserted in test_settings.py
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
