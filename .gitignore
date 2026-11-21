@@ -17,3 +17,4 @@ test-results/
 playwright-report/
 # Bundles used to move commits between workspaces
 *.bundle
+/backups/

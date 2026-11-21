@@ -373,3 +373,83 @@ def test_a_pruned_name_and_address_can_be_registered_again(client):
     mail.outbox.clear()
     assert sign_up(Browser(), username="Frodo", email="frodo@example.com").status_code == 302
     assert User.objects.count() == 1 and len(mail.outbox) == 1
+
+
+# --- Who is asking -----------------------------------------------------------
+
+def test_behind_nginx_each_visitor_has_their_own_rate_limit_bucket(settings):
+    """On the droplet all requests come from host nginx; the visitor is in X-Real-IP."""
+    settings.ALLAUTH_TRUSTED_CLIENT_IP_HEADER = "X-Real-IP"
+    settings.ACCOUNT_RATE_LIMITS = {"login": "3/m/ip"}
+    make_user()
+
+    def attempt(ip, **extra):
+        return Browser().post(
+            "/accounts/login/", {"login": "frodo", "password": "wrong"}, HTTP_X_REAL_IP=ip, **extra
+        ).status_code
+
+    assert [attempt("203.0.113.1") for _ in range(5)] == [200, 200, 200, 429, 429]
+    # A different visitor is unaffected...
+    assert attempt("203.0.113.2") == 200
+    # ...and the first cannot escape by claiming to be forwarded from elsewhere
+    assert attempt("203.0.113.1", HTTP_X_FORWARDED_FOR="198.51.100.9") == 429
+
+
+def test_without_a_proxy_the_header_is_not_believed(settings):
+    assert not hasattr(settings, "ALLAUTH_TRUSTED_CLIENT_IP_HEADER") or settings.LOCAL is False
+    settings.ACCOUNT_RATE_LIMITS = {"login": "3/m/ip"}
+    make_user()
+    statuses = [
+        Browser().post("/accounts/login/", {"login": "frodo", "password": "wrong"}, HTTP_X_REAL_IP=f"203.0.113.{n}").status_code
+        for n in range(5)
+    ]
+    assert statuses == [200, 200, 200, 429, 429]  # pretending to be five visitors does not help
+
+
+def test_production_settings_trust_x_real_ip():
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    env = {
+        "PATH": os.environ["PATH"], "DJANGO_SETTINGS_MODULE": "argonauth.settings",
+        "ARGONAUTH_SITE_URL": "https://auth.lotrtcgpc.net", "ARGONAUTH_SECRET_KEY": "x" * 64,
+        "ARGONAUTH_DB_PASSWORD": "pw", "ARGONAUTH_EMAIL_HOST": "smtp.example.com",
+    }
+    code = "import django; from django.conf import settings as s; django.setup(); print(s.ALLAUTH_TRUSTED_CLIENT_IP_HEADER)"
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=Path(__file__).resolve().parent.parent / "app", env=env,
+        capture_output=True, text=True,
+    )
+    assert result.stdout.strip() == "X-Real-IP", result.stderr
+
+
+# --- The first admin ---------------------------------------------------------
+
+def test_create_admin_makes_an_account_that_can_sign_in_but_not_yet_open_the_admin():
+    run("create_admin", "ketura", "Ketura@Example.com", "--password", PASSWORD)
+    user = User.objects.get(username="ketura")
+    assert user.is_staff and user.is_superuser
+    assert user.emailaddress_set.filter(email="ketura@example.com", verified=True, primary=True).exists()
+    browser = signed_in(user)
+    assert browser.get("/").status_code == 200
+    assert browser.get("/admin/")["Location"] == "/accounts/2fa/"
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("ab", "a@example.com"),                 # username too short
+        ("has space", "a@example.com"),
+        ("ketura", "a@example.com", "short"),    # password too short
+        ("frodo", "new@example.com"),            # username taken
+        ("ketura", "frodo@example.com"),         # address taken
+    ],
+)
+def test_create_admin_applies_the_same_rules_as_everyone(args):
+    make_user("frodo")
+    username, email, *rest = args
+    with pytest.raises(CommandError):
+        run("create_admin", username, email, "--password", rest[0] if rest else PASSWORD)
+    assert not User.objects.filter(is_staff=True).exists()

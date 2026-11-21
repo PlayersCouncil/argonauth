@@ -1,6 +1,6 @@
 #!/bin/sh
 # Container start. Nothing is done to the database unless asked for:
-# on the droplet, migrations are a deliberate step (see README, "Upgrading").
+# on the droplet, migrations are a deliberate step (deploy/README.md, "Upgrading").
 set -eu
 cd /srv/app
 
@@ -28,7 +28,7 @@ if [ "${ARGONAUTH_AUTO_MIGRATE:-0}" = "1" ]; then
 else
     # Fails loudly, and stops the container, if the database is behind the code
     python manage.py migrate --check --noinput || {
-        echo "entrypoint: the database has unapplied migrations. Run them (README, 'Upgrading') and start again." >&2
+        echo "entrypoint: the database has unapplied migrations. Run them (deploy/README.md, 'Upgrading') and start again." >&2
         exit 1
     }
 fi
@@ -39,7 +39,7 @@ fi
 if [ "${ARGONAUTH_LOCAL:-0}" = "1" ]; then
     python manage.py generate_signing_key --if-missing
 elif ! [ -s "${ARGONAUTH_SIGNING_KEY_FILE:-/srv/secrets/oidc_signing_key.pem}" ]; then
-    echo "entrypoint: there is no token signing key. Create it once (README, 'First Start On The Droplet'):" >&2
+    echo "entrypoint: there is no token signing key. Create it once (deploy/README.md, 'First Start'):" >&2
     echo "entrypoint:     docker compose run --rm argonauth python manage.py generate_signing_key" >&2
     exit 1
 fi

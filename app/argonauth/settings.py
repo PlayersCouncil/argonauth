@@ -291,6 +291,15 @@ if env_bool("ARGONAUTH_DUMMY_PROVIDER"):
     INSTALLED_APPS.append("allauth.socialaccount.providers.dummy")
     SOCIALACCOUNT_PROVIDERS["dummy"] = {}
 
+# --- Who is asking -------------------------------------------------------------
+# Per-address rate limits and the sessions list need the visitor's address. On
+# the droplet every request arrives from host nginx, which sets X-Real-IP from
+# the connection itself (snippets/proxy.conf) and is the only thing that can
+# reach the container. Without this, every visitor would share one address and
+# one rate-limit bucket. Locally there is no proxy, so the header is not trusted.
+if not LOCAL:
+    ALLAUTH_TRUSTED_CLIENT_IP_HEADER = "X-Real-IP"
+
 # --- Sessions and cookies ----------------------------------------------------
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True  # sliding: 30 days from last use

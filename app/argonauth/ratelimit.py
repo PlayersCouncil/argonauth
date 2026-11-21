@@ -7,8 +7,10 @@ from django.core.cache import cache
 
 
 def client_ip(request):
-    # Host nginx sets X-Real-IP from the connection; nothing else can reach the app
-    return request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "")
+    """The visitor's address, by the same rule allauth uses (settings: "Who is asking")."""
+    from allauth.account.adapter import get_adapter
+
+    return get_adapter(request).get_client_ip(request)
 
 
 def allow(scope, key, limit, period):

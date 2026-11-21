@@ -5,11 +5,12 @@ A small Django + django-allauth site, served at `auth.lotrtcgpc.net`.
 
 - What it is and why: `migration/mellon-plan/` (the specs, kept outside this repo).
 
-**Status: milestone 3 (hardened).** It signs people in, is a working sign-in provider for
-other apps (`mellon-plan/02`: claims, the `links` scope, the Link API), every page is in the
-Council's colours with browser tests over every flow, and the hardening in `mellon-plan/01`
-is in place. App integrators start at [`docs/INTEGRATING.md`](docs/INTEGRATING.md). The
-deploy kit (milestone 4: nginx, cron, backups, runbook) is not done.
+**Status: all four build milestones done; not yet deployed.** It signs people in, is a
+working sign-in provider for other apps (`mellon-plan/02`: claims, the `links` scope, the
+Link API), every page is in the Council's colours with browser tests over every flow, the
+hardening in `mellon-plan/01` is in place, and `deploy/` holds the droplet runbook. App
+integrators start at [`docs/INTEGRATING.md`](docs/INTEGRATING.md). Still to come: the legacy
+verifier for TLHH and CobraCards claims, Facebook, and translations of our own wording.
 
 ## Run It Locally
 
@@ -117,6 +118,7 @@ in hundreds of times a minute from one address) and adds a pretend social provid
 | `Dockerfile` | The image. At the repo root because the build needs `app/` and `requirements.txt` |
 | `tests/` | Unit and flow tests |
 | `e2e/` | Browser tests |
+| `deploy/` | The droplet: nginx site file, cron installer, backup and restore, the runbook |
 | `.github/workflows/ci.yml` | Tests + dependency audit on every push and weekly |
 
 ## Dependencies
@@ -154,43 +156,20 @@ All of these are also reachable from the droplet as `docker exec argonauth pytho
 | See who tried to claim what | Admin, Link events. Filter outcome "conflict" for accounts two people have claimed |
 | Reserve Gemp's player names | `manage.py import_reserved_names --gemp /path/to/player.csv` (an `id,name` export with a header). Safe to repeat |
 | Remove someone's data on request | `manage.py erase_account <ID, username or email>`. Keeps a disabled shell with the ID and links |
-| Clear out never-verified sign-ups | `manage.py prune_unverified` (run daily by cron once milestone 4 lands) |
+| Clear out never-verified sign-ups | `manage.py prune_unverified` (daily, by cron: `deploy/README.md`) |
+| Make another admin | `manage.py create_admin <username> <email>` (run with `docker exec -it`; it asks for a password) |
 | Register or change an app | `manage.py client ...`, below |
 
 Staff accounts cannot open the admin until they have switched on two-factor sign-in.
 
-## First Start On The Droplet
+## Deploying
 
-Not a full runbook yet (milestone 4 adds nginx, cron, backups and the launch checklist).
-These are the steps the container itself insists on, each a deliberate act:
+[`deploy/README.md`](deploy/README.md) is the runbook for the droplet: first start, nginx,
+the scheduled jobs and the script that installs them, backups and restoring, upgrading,
+reaching the database with DBeaver over SSH, the launch checklist, and a plain list of what
+was and was not tested.
 
-    cd /srv/argonauth/docker
-    cp .env.prod.example .env && chmod 600 .env && nano .env
-    mkdir -p database static secrets && chown 10001:10001 static secrets && chmod 700 secrets
-    docker compose build
-    docker compose run --rm argonauth python manage.py migrate
-    docker compose run --rm argonauth python manage.py createcachetable
-    docker compose run --rm argonauth python manage.py generate_signing_key
-    docker compose up -d
-
-`generate_signing_key` writes `secrets/oidc_signing_key.pem` and refuses to overwrite one.
-Back that file up somewhere that is not the droplet: replacing it breaks every app's logins.
-
-## Upgrading
-
-Locally, database migrations are applied at container start (`ARGONAUTH_AUTO_MIGRATE=1` in
-`.env.local.example`). On the droplet they are never applied silently: the container refuses
-to start if the database is behind the code, and says so in its log.
-
-    cd /srv/argonauth/docker
-    git pull
-    docker compose build
-    docker compose run --rm argonauth python manage.py migrate
-    docker compose up -d
-
-## Deploying, Scheduled Jobs, Backups
-
-Not written yet (milestone 4). They will live in `deploy/` with their own README: an install
-script that puts the host cron entries in place and reports what it installed, the backup
-script, the nginx site file and the upgrade runbook. Until that exists, nothing here should
-be run on a droplet.
+Two things worth knowing before reading it. Locally, database migrations are applied at
+container start (`ARGONAUTH_AUTO_MIGRATE=1` in `.env.local.example`) and the signing key is
+made by itself; on the droplet neither happens silently. The container refuses to start
+with unapplied migrations or without a key, and its log gives the command to run.
