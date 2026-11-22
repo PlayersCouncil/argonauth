@@ -100,7 +100,9 @@ Each test makes its own person with a random name, so the suite can be run repea
 against the same database. `--headed` shows the browser; `--slowmo 400` slows it to
 watchable speed. The local `.env` multiplies the per-address rate limits (the suite signs
 in hundreds of times a minute from one address) and adds a pretend social provider,
-"Dummy", which shows a form in place of Discord: fill in any ID and email.
+"Dummy", which shows a username-and-password page in place of Discord. Any username works
+and the password is not checked; the username `frodo` arrives as `frodo@example.com`, which
+is how to see the "you already have an account" page.
 
 ## Layout
 

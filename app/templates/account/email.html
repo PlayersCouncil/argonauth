@@ -1,0 +1,76 @@
+{% extends "account/base_manage_email.html" %}
+{% load i18n allauth %}
+{% block head_title %}{% trans "Email Addresses" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Email Addresses" %}</h1>
+    <p>{% trans "Your primary address is where we write to you, and how you recover this account. Any verified address can be used to sign in." %}</p>
+    <div class="table-wrap">
+        <table class="rows">
+            <thead>
+                <tr>
+                    <th>{% trans "Address" %}</th>
+                    <th>{% trans "Status" %}</th>
+                    <th><span class="visually-hidden">{% trans "Actions" %}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for address in emailaddresses %}
+                    <tr data-email="{{ address.email }}">
+                        <td>{{ address.email }}</td>
+                        <td>
+                            {% if address.primary %}<span class="badge primary">{% trans "Primary" %}</span>{% endif %}
+                            {% if address.verified %}
+                                <span class="badge verified">{% trans "Verified" %}</span>
+                            {% else %}
+                                <span class="badge unverified warning">{% trans "Unverified" %}</span>
+                            {% endif %}
+                        </td>
+                        <td class="row-actions">
+                            {# Each button is offered only where it does something #}
+                            {% if not address.verified %}
+                                <form method="post" action="{% url 'account_email' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="email" value="{{ address.email }}">
+                                    <button type="submit" name="action_send" class="button secondary small">{% trans "Re-send Verification" %}</button>
+                                </form>
+                            {% endif %}
+                            {% if address.verified and not address.primary %}
+                                <form method="post" action="{% url 'account_email' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="email" value="{{ address.email }}">
+                                    <button type="submit" name="action_primary" class="button secondary small">{% trans "Make Primary" %}</button>
+                                </form>
+                            {% endif %}
+                            {% if not address.primary %}
+                                <form method="post" action="{% url 'account_email' %}"
+                                      data-confirm="{% blocktranslate with email=address.email %}Remove {{ email }} from your account?{% endblocktranslate %}"
+                                      data-confirm-button="{% trans 'Remove' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="email" value="{{ address.email }}">
+                                    <input type="hidden" name="action_remove" value="">
+                                    <button type="submit" class="button danger small">{% trans "Remove" %}</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if can_add_email %}
+        <h2>{% trans "Add Email Address" %}</h2>
+        {% url 'account_email' as action_url %}
+        {% element form form=form method="post" action=action_url tags="email,add" %}
+            {% slot body %}
+                {% csrf_token %}
+                {% element fields form=form %}
+                {% endelement %}
+            {% endslot %}
+            {% slot actions %}
+                {% element button name="action_add" type="submit" %}
+                    {% trans "Add Email" %}
+                {% endelement %}
+            {% endslot %}
+        {% endelement %}
+    {% endif %}
+{% endblock content %}

@@ -150,7 +150,7 @@ def test_no_placeholders_repeat_the_labels(client):
         assert b"placeholder=" not in client.get(path).content
 
 
-# --- Linked Accounts ---------------------------------------------------------
+# --- PC Accounts -------------------------------------------------------------
 
 def _link(user, system, external_id, name, proof="password"):
     return create_link(
@@ -159,56 +159,85 @@ def _link(user, system, external_id, name, proof="password"):
     ).link
 
 
-def test_linked_accounts_empty_state_shows_gemp_and_how_to_link():
+def sections(body):
+    return re.findall(r'<section class="system" data-system="(\w+)">\s*<h2>([^<]+)</h2>', body)
+
+
+def section(body, key):
+    return body.split(f'data-system="{key}"', 1)[1].split("</section>", 1)[0]
+
+
+def test_pc_accounts_has_keturas_five_sections_in_order_and_no_forum():
     body = signed_in_browser().get("/linked/").content.decode()
-    assert "No Gemp account linked." in body
-    assert "Connect Argonauth" in body  # start from inside Gemp
-    for hidden in ("The Last Homely House", "CobraCards", "Wiki", "Forum", "Red Book"):
-        assert hidden not in body
+    assert sections(body) == [
+        ("gemp", "GEMP"), ("wiki", "LOTR-TCG Wiki"), ("redbook", "Red Book"),
+        ("tlhh", "The Last Homely House"), ("cc", "CobraCards"),
+    ]
+    assert "These legacy PC accounts have all been claimed by you." in body
+    assert "can't be removed" not in body
+    assert "<h1>PC Accounts</h1>" in body
 
 
-def test_linked_accounts_connect_button_goes_to_the_apps_own_page(settings):
+def test_pc_accounts_red_book_points_to_red_book_and_has_no_button(settings):
+    settings.REDBOOK_URL = "https://redbook.lotrtcgpc.net"
+    redbook = section(signed_in_browser().get("/linked/").content.decode(), "redbook")
+    assert 'Claim your historical accounts <a href="https://redbook.lotrtcgpc.net">on RedBook</a>.' in redbook
+    assert "Link Account" not in redbook and "<table" not in redbook
+
+
+def test_pc_accounts_link_button_goes_to_the_apps_own_page_or_is_disabled(settings):
     settings.LINK_CONNECT_URLS = {"gemp": "https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/link", "wiki": "", "forum": ""}
     body = signed_in_browser().get("/linked/").content.decode()
-    assert 'href="https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/link"' in body
-    assert "Connect It" in body
+    assert '<a class="button secondary" href="https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/link">Link Account</a>' in section(body, "gemp")
+    for key in ("wiki", "tlhh", "cc"):
+        part = section(body, key)
+        assert re.search(r"<button[^>]*disabled[^>]*>Link Account</button>", part) and "Not available yet." in part
+        assert "None linked." in part
 
 
-def test_linked_accounts_lists_links_with_how_each_was_shown():
+def test_pc_accounts_lists_each_systems_accounts_in_a_table():
     user = make_user()
     _link(user, "gemp", "1", "Frodo")
     _link(user, "gemp", "2", "Underhill", proof="created")
     _link(user, "tlhh", "881", "frodo_b", proof="email")
     body = signed_in_browser(user).get("/linked/").content.decode()
-    assert "Frodo" in body and "Underhill" in body and "frodo_b" in body
-    assert "shown by its password" in body and "created with this account" in body
-    assert "shown by a code sent to its email address" in body
-    assert "The Last Homely House" in body
-    assert body.count('class="badge primary"') == 1  # only where there is more than one to choose between
+    gemp, tlhh = section(body, "gemp"), section(body, "tlhh")
+    assert gemp.count("<tr>") == 3 and "Frodo" in gemp and "Underhill" in gemp  # header + two accounts
+    assert "Password" in gemp and "Created with this account" in gemp
+    assert gemp.count('class="badge primary"') == 1  # only where there is more than one to choose between
+    assert "frodo_b" in tlhh and "Emailed code" in tlhh and 'class="badge primary"' not in tlhh
+    assert "<table" not in section(body, "wiki")
 
 
-def test_linked_accounts_offers_no_way_to_unlink():
+def test_pc_accounts_offers_no_way_to_unlink():
     user = make_user()
     _link(user, "gemp", "1", "Frodo")
     body = signed_in_browser(user).get("/linked/").content.decode().lower()
-    main = body.split("<main", 1)[1]
-    assert "<form" not in main and "unlink" not in main and "remove</button" not in main
+    main = body.split("<main", 1)[1].split("</main>", 1)[0]
+    assert "<form" not in main and "unlink" not in main and "remove" not in main
 
 
-def test_linked_accounts_never_shows_another_persons_links():
+def test_pc_accounts_never_shows_another_persons_links():
     sam = make_user("sam", "Samwise")
     _link(sam, "gemp", "3", "SamGamgee")
     body = signed_in_browser(make_user()).get("/linked/").content.decode()
     assert "SamGamgee" not in body
 
 
-def test_one_per_system_hides_connect_once_linked(settings):
+def test_one_per_system_hides_the_link_button_once_linked(settings):
     settings.LINK_CONNECT_URLS = {"gemp": "", "wiki": "https://wiki.lotrtcgpc.net/link", "forum": ""}
     user = make_user()
     browser = signed_in_browser(user)
     assert "https://wiki.lotrtcgpc.net/link" in browser.get("/linked/").content.decode()
     _link(user, "wiki", "9", "Frodo", proof="session")
-    assert "https://wiki.lotrtcgpc.net/link" not in browser.get("/linked/").content.decode()
+    wiki = section(browser.get("/linked/").content.decode(), "wiki")
+    assert "Link Account" not in wiki and "Frodo" in wiki
+
+
+def test_pc_accounts_comes_second_in_the_menu():
+    body = signed_in_browser().get("/").content.decode()
+    menu = re.findall(r'<li><a href="[^"]+"[^>]*>([^<]+)</a></li>', body.split('class="side"', 1)[1].split("</nav>", 1)[0])
+    assert menu == ["Profile", "PC Accounts", "Email Addresses", "Password", "Connected Logins", "Two-Factor Authentication", "Sessions"]
 
 
 # --- Language ----------------------------------------------------------------

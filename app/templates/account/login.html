@@ -1,11 +1,12 @@
 {% extends "account/base_entrance.html" %}
 {% load i18n allauth %}
 {% block head_title %}{% trans "Sign In" %}{% endblock head_title %}
+{% block tabs %}{% include "allauth/snippets/entrance_tabs.html" with current="login" %}{% endblock tabs %}
 {% block content %}
-    <h1>{% trans "Sign In" %}</h1>
-    <p>{% trans "One account for Gemp, Red Book and the rest of the Player's Council." %}</p>
-    {% url 'account_login' as login_url %}
-    {% element form form=form method="post" action=login_url tags="entrance,login" %}
+    <h1 class="visually-hidden">{% trans "Sign In" %}</h1>
+    <p class="lede">{% trans "One account for Gemp, Red Book and the rest of the Player's Council." %}</p>
+    {% url 'account_login' as login_action %}
+    {% element form form=form method="post" action=login_action tags="entrance,login" %}
         {% slot body %}
             {% csrf_token %}
             {% element fields form=form %}
@@ -21,6 +22,4 @@
     {% if SOCIALACCOUNT_ENABLED %}
         {% include "socialaccount/snippets/login.html" with page_layout="entrance" %}
     {% endif %}
-    <hr>
-    <p>{% trans "New here?" %} <a href="{{ signup_url }}">{% trans "Create an account" %}</a></p>
 {% endblock content %}

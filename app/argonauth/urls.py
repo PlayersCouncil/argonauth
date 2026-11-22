@@ -23,10 +23,28 @@ urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),
 ]
 
+if "allauth.socialaccount.providers.dummy" in settings.INSTALLED_APPS:
+    # Local only (settings refuse the provider elsewhere): our own, simpler stand-in
+    # sign-in page, ahead of allauth's six-field one at the same address.
+    from accounts import dev_provider
+
+    urlpatterns.insert(0, path("accounts/dummy/authenticate/", dev_provider.authenticate))
+
 if settings.SERVE_STATIC:
     # Local only (settings refuse it elsewhere): no nginx on a dev box, so the
     # collected files are served from here. On the droplet nginx serves them.
+    import re
+
     from django.urls import re_path
     from django.views.static import serve
 
-    urlpatterns.append(re_path(r"^static/(?P<path>.*)$", serve, {"document_root": settings.STATIC_ROOT}))
+    _content_named = re.compile(r"\.[0-9a-f]{12}\.[a-z0-9]+$")
+
+    def _static(request, path):
+        response = serve(request, path, document_root=settings.STATIC_ROOT)
+        if _content_named.search(path):
+            # The name changes whenever the contents do, so this copy is good for ever
+            response["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+    urlpatterns.append(re_path(r"^static/(?P<path>.*)$", _static))

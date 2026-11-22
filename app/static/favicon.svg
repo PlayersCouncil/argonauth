@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- Placeholder mark until the PC has a logo: two pillars, a way between -->
+  <!-- Placeholder mark until the PC has a logo: the two pillars, and an A between them -->
   <rect width="32" height="32" rx="5" fill="#14110c"/>
-  <path d="M5 6h9v3h-1.5v17H14v2H5v-2h1.500V9H5z M18 6h9v3h-1.5v17H27v2h-9v-2h1.500V9H18z" fill="#d8b24a"/>
+  <path d="M2 5h7v2.500H8V25h1v2.500H2V25h1V7.500H2z M23 5h7v2.500h-1V25h1v2.500h-7V25h1V7.500h-1z" fill="#d8b24a"/>
+  <text x="16" y="24.500" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="21" fill="#ffe9a8">A</text>
 </svg>

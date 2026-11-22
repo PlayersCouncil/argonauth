@@ -64,7 +64,7 @@ def test_the_link_api_from_an_app(page: Page, base_url, reference_client, member
     expect(page.locator("h2").first).to_have_text("Link API answered HTTP 201")
     assert any(link["id"] == external_id for link in userinfo(page)["links"])
 
-    # Shown on the Linked Accounts screen
+    # Shown on the PC Accounts screen
     page.goto(base_url + "/linked/")
     expect(page.locator(".system[data-system=gemp]")).to_contain_text("E2E " + external_id)
 

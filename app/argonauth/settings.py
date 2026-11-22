@@ -215,6 +215,10 @@ ACCOUNT_ADAPTER = "accounts.adapter.AccountAdapter"
 # loaded by `manage.py import_reserved_names`; prefixes are checked here.
 RESERVED_USERNAME_PREFIXES = ("archive_",)
 RESERVED_USERNAMES = ("admin", "administrator", "moderator", "librarian", "playerscouncil", "decipher", "argonauth", "root", "support")
+# Whether people may change their own username on the profile page. Off by
+# Ketura's direction (2026-11-22): the username is shown, not editable; an admin
+# can change one in the admin. The rules below apply when it is on.
+USERNAME_CHANGES_ALLOWED = False
 # One username change per period, and the old name is kept for its previous owner that long
 USERNAME_CHANGE_COOLDOWN = timedelta(days=30)
 ACCOUNT_PRESERVE_USERNAME_CASING = True
@@ -273,6 +277,8 @@ LINK_CONNECT_URLS = {
 }
 # Shown even with nothing linked and nowhere to connect yet
 LINK_ROWS_ALWAYS_SHOWN = ["gemp"]
+# Where the PC Accounts screen sends people to claim their Red Book history
+REDBOOK_URL = env("ARGONAUTH_REDBOOK_URL", "https://redbook.lotrtcgpc.net")
 
 # --- Link API (mellon-plan 02) -----------------------------------------------
 # (limit, period in seconds)
@@ -346,6 +352,14 @@ TIME_ZONE = "UTC"
 # Collected into a folder that host nginx serves. On a dev box with no nginx,
 # ARGONAUTH_SERVE_STATIC lets Django serve them; refused outside local mode.
 STATIC_URL = "/static/"
+# Each collected file also gets a copy named after its contents
+# (argonauth.3f2a9c1b.css), and pages link to that one. A browser can then keep
+# it for good and never re-ask, which is what stops pages flashing unstyled for
+# a moment; and a changed file has a new name, so nobody is left with a stale one.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},
+}
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = env("ARGONAUTH_STATIC_ROOT", "/srv/static")
 SERVE_STATIC = env_bool("ARGONAUTH_SERVE_STATIC")

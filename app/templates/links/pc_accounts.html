@@ -1,0 +1,51 @@
+{% extends "allauth/layouts/manage.html" %}
+{% load i18n %}
+{% block head_title %}{% trans "PC Accounts" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "PC Accounts" %}</h1>
+    <p>{% trans "These legacy PC accounts have all been claimed by you." %}</p>
+    {% for section in sections %}
+        <section class="system" data-system="{{ section.system.key }}">
+            <h2>{{ section.system.label }}</h2>
+            {% if section.links %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>{% trans "Account" %}</th>
+                                <th>{% trans "Shown to be yours by" %}</th>
+                                <th>{% trans "Linked" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for link in section.links %}
+                                <tr>
+                                    <td>
+                                        <span class="account-name">{{ link.external_name }}</span>
+                                        {% if link.is_primary and section.show_primary %}<span class="badge primary">{% trans "Primary" %}</span>{% endif %}
+                                    </td>
+                                    <td>{{ link.proof_description }}</td>
+                                    <td>{{ link.linked_at|date:"j F Y" }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% elif not section.is_redbook %}
+                <p class="empty">{% trans "None linked." %}</p>
+            {% endif %}
+            {% if section.is_redbook %}
+                <p>{% blocktranslate %}Claim your historical accounts <a href="{{ redbook_url }}">on RedBook</a>.{% endblocktranslate %}</p>
+            {% elif section.can_add %}
+                <p class="system-action">
+                    {% if section.link_url %}
+                        <a class="button secondary" href="{{ section.link_url }}">{% trans "Link Account" %}</a>
+                    {% else %}
+                        <button type="button" class="button secondary" disabled>{% trans "Link Account" %}</button>
+                        <span class="dim small">{% trans "Not available yet." %}</span>
+                    {% endif %}
+                </p>
+            {% endif %}
+        </section>
+    {% endfor %}
+{% endblock content %}

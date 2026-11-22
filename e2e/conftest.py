@@ -154,12 +154,32 @@ def reenter_password(page: Page, password=PASSWORD):
 
 
 def dummy_sign_in(page: Page, uid, email, verified=True):
-    """Fill in the pretend provider's form (after its button has been pressed)."""
+    """Fill in the pretend provider's username-and-password form (after its button has been pressed).
+
+    The page offers only those two fields. The provider's ID for the account, and an
+    address it does not vouch for, are test-only form values added here by hand.
+    """
     expect(page).to_have_url(re.compile(r"/accounts/dummy/authenticate/"))
-    page.fill("#id_id", str(uid))
-    page.fill("#id_email", email)
-    page.set_checked("#id_email_verified", verified)
+    page.fill("#id_username", email)
+    page.fill("#id_password", "anything at all")
+    page.evaluate(
+        """([uid, verified]) => {
+            const form = document.querySelector("main form");
+            const add = (name, value) => { const i = document.createElement("input"); i.type = "hidden"; i.name = name; i.value = value; form.append(i); };
+            add("id", uid);
+            if (!verified) add("unverified", "1");
+        }""",
+        [str(uid), verified],
+    )
     page.locator("main form button[type=submit]").first.click()
+
+
+def confirm_dialog(page: Page, accept=True):
+    """Answer the site's own "are you sure?" dialog. A browser dialog appearing instead fails the test."""
+    dialog = page.locator("#confirm-dialog")
+    expect(dialog).to_be_visible()
+    dialog.locator("[data-confirm-yes]" if accept else "[data-confirm-no]").click()
+    expect(dialog).to_be_hidden()
 
 
 def new_uid():
@@ -205,6 +225,8 @@ def no_console_errors(page: Page):
     errors = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda e: errors.append(str(e)))
+    # The site asks its questions in its own dialog. A native confirm() or alert() is a fault.
+    page.on("dialog", lambda d: (errors.append(f"native browser {d.type}: {d.message}"), d.dismiss()))
     yield
     # A deliberately failed form post is a 4xx the browser reports; those are not page faults
     real = [e for e in errors if "status of 4" not in e]

@@ -1,54 +1,48 @@
 {% extends "socialaccount/base_manage.html" %}
-{% load i18n %}
-{% load allauth %}
-{% block head_title %}
-    {% trans "Connected Logins" %}
-{% endblock head_title %}
+{% load i18n allauth %}
+{% block head_title %}{% trans "Connected Logins" %}{% endblock head_title %}
 {% block content %}
-    {% element h1 %}
-        {% trans "Connected Logins" %}
-    {% endelement %}
-    {% if form.accounts %}
-        {% element p %}
-            {% trans "Other ways you can sign in to this account. They are sign-in methods only: the account, its email and its names stay here." %}
-        {% endelement %}
-        {% url 'socialaccount_connections' as action_url %}
-        {% element form form=form method="post" action=action_url %}
-            {% slot body %}
-                {% csrf_token %}
-                {% for acc in form.fields.account.choices %}
-                    {% with account=acc.0.instance.get_provider_account %}
-                        {% setvar radio_id %}
-                            id_account_{{ account.account.pk }}
-                        {% endsetvar %}
-                        {% setvar tags %}
-                            socialaccount,{{ account.account.provider }}
-                        {% endsetvar %}
-                        {% element field id=radio_id type="radio" name="account" value=account.account.pk %}
-                            {% slot label %}
-                                {{ account }}
-                                {% element badge tags=tags %}
-                                    {{ account.get_brand.name }}
-                                {% endelement %}
-                            {% endslot %}
-                        {% endelement %}
-                    {% endwith %}
-                {% endfor %}
-            {% endslot %}
-            {% slot actions %}
-                {% element button tags="delete,danger" type="submit" %}
-                    {% trans 'Remove' %}
-                {% endelement %}
-            {% endslot %}
-        {% endelement %}
-    {% else %}
-        {% element p %}
-            {% trans "You sign in with your password only. Connect a login below to sign in with that as well." %}
-        {% endelement %}
+    <h1>{% trans "Connected Logins" %}</h1>
+    <p>{% trans "You can use the below accounts to sign in to this Argonauth PC account.  They are used for signing in only; we do not access information on these accounts." %}</p>
+    {% if form.non_field_errors %}
+        <ul class="errorlist nonfield" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
     {% endif %}
-    {% element h2 %}
-        {% trans "Connect Another Login" %}
-    {% endelement %}
+    {% if form.accounts %}
+        <div class="table-wrap">
+            <table class="rows">
+                <thead>
+                    <tr>
+                        <th>{% trans "Service" %}</th>
+                        <th>{% trans "Account" %}</th>
+                        <th>{% trans "Connected" %}</th>
+                        <th><span class="visually-hidden">{% trans "Actions" %}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for acc in form.fields.account.choices %}
+                        {% with account=acc.0.instance %}
+                            <tr data-provider="{{ account.provider }}">
+                                <td>{{ account.get_provider.name }}</td>
+                                <td>{{ account.extra_data.email|default:"" }}</td>
+                                <td>{{ account.date_joined|date:"j F Y" }}</td>
+                                <td class="row-actions">
+                                    <form method="post" action="{% url 'socialaccount_connections' %}"
+                                          data-confirm="{% blocktranslate with name=account.get_provider.name %}Remove {{ name }}? You will no longer be able to sign in with it.{% endblocktranslate %}"
+                                          data-confirm-button="{% trans 'Remove' %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="account" value="{{ account.pk }}">
+                                        <button type="submit" class="button danger small">{% trans "Remove" %}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endwith %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty">{% trans "No third party logins are connected. You sign in with your password." %}</p>
+    {% endif %}
+    <h2>{% trans "Add Third Party Login" %}</h2>
     {% include "socialaccount/snippets/provider_list.html" with process="connect" %}
-    {% include "socialaccount/snippets/login_extra.html" %}
 {% endblock content %}

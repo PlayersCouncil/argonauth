@@ -72,3 +72,24 @@ class ReservedName(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.source})"
+
+
+class AccountEvent(models.Model):
+    """What happened to an account and when: sign-ins and changes. Never edited.
+
+    This is the record the privacy page describes. It exists so that an admin
+    can answer "was that me?" and untangle a disputed or stolen account.
+    Erasing an account deletes its events.
+    """
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="events")
+    at = models.DateTimeField(auto_now_add=True, db_index=True)
+    kind = models.CharField(max_length=40)
+    detail = models.CharField(max_length=255, blank=True)
+    ip = models.CharField(max_length=45, blank=True)
+
+    class Meta:
+        ordering = ["-at", "-pk"]
+
+    def __str__(self):
+        return f"{self.at:%Y-%m-%d %H:%M} {self.kind} {self.detail}"

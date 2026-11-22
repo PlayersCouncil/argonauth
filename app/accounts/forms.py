@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
@@ -35,6 +36,11 @@ class ProfileForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._previous_username = self.instance.username
+        if not settings.USERNAME_CHANGES_ALLOWED:
+            # Shown, not editable: a disabled field ignores whatever is posted for it
+            self.fields["username"].disabled = True
+            self.fields["username"].help_text = _("You sign in with this. It can't be changed here.")
+            return
         wait_until = next_username_change(self.instance)
         if wait_until:
             self.fields["username"].help_text = _(

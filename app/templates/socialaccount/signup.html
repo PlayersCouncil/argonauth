@@ -1,8 +1,8 @@
 {% extends "socialaccount/base_entrance.html" %}
 {% load i18n allauth %}
-{% block head_title %}{% trans "Create An Account" %}{% endblock head_title %}
+{% block head_title %}{% trans "Register" %}{% endblock head_title %}
 {% block content %}
-    <h1>{% trans "Create An Account" %}</h1>
+    <h1>{% trans "Register" %}</h1>
     <p>
         {% blocktranslate with provider_name=account.get_provider.name %}You'll sign in with {{ provider_name }} from now on. Pick the names you'll go by here; both can be changed later.{% endblocktranslate %}
     </p>
@@ -16,7 +16,7 @@
         {% endslot %}
         {% slot actions %}
             {% element button type="submit" tags="prominent,signup" %}
-                {% trans "Create Account" %}
+                {% trans "Register" %}
             {% endelement %}
         {% endslot %}
     {% endelement %}

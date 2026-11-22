@@ -1,5 +1,6 @@
 """Milestone 3: headers, reserved names, username changes, staff, erasure, pruning."""
 import io
+import re
 from datetime import timedelta
 
 import pytest
@@ -117,10 +118,10 @@ def test_sign_up_refuses_reserved_names(client, gemp_names, username):
 def test_sign_up_says_why_a_gemp_name_is_kept(client, gemp_names):
     run("import_reserved_names", "--gemp", str(gemp_names))
     body = sign_up(client, username="BasMelis").content.decode()
-    assert "existing Gemp account" in body and "linked your Gemp account" in body
+    assert "existing GEMP account" in body and "linked your GEMP account" in body
 
 
-def test_only_the_holder_of_the_link_can_take_a_reserved_name(gemp_names):
+def test_only_the_holder_of_the_link_can_take_a_reserved_name(gemp_names, username_changes):
     run("import_reserved_names", "--gemp", str(gemp_names))
     owner, other = make_user("bas_m"), make_user("imposter")
     form = {"display_name": "x", "language": "en", "username": "BasMelis"}
@@ -135,7 +136,7 @@ def test_only_the_holder_of_the_link_can_take_a_reserved_name(gemp_names):
     assert owner.username == "BasMelis"
 
 
-def test_a_link_to_a_different_gemp_account_does_not_unlock_the_name(gemp_names):
+def test_a_link_to_a_different_gemp_account_does_not_unlock_the_name(gemp_names, username_changes):
     run("import_reserved_names", "--gemp", str(gemp_names))
     user = make_user("someone")
     create_link(user=user, system="gemp", external_id="777", external_name="Other", proof="password", linked_by="t")
@@ -144,12 +145,30 @@ def test_a_link_to_a_different_gemp_account_does_not_unlock_the_name(gemp_names)
 
 
 # --- Username changes --------------------------------------------------------
+# Off by default (Ketura, 2026-11-22). The rules for when it is on are still tested.
+
+@pytest.fixture
+def username_changes(settings):
+    settings.USERNAME_CHANGES_ALLOWED = True
+
+
+def test_by_default_the_username_is_shown_but_cannot_be_changed():
+    frodo = make_user("frodo")
+    browser = signed_in(frodo)
+    page = browser.get("/").content.decode()
+    assert re.search(r'<input[^>]*name="username"[^>]*disabled', page)
+    response = browser.post("/", {"display_name": "Mr. Underhill", "language": "en", "username": "underhill"})
+    assert response.status_code == 302
+    frodo.refresh_from_db()
+    assert frodo.username == "frodo" and frodo.display_name == "Mr. Underhill"
+    assert not ReservedName.objects.exists()
+
 
 def change(browser, username):
     return browser.post("/", {"display_name": "x", "language": "en", "username": username})
 
 
-def test_username_change_starts_a_cooldown_and_holds_the_old_name():
+def test_username_change_starts_a_cooldown_and_holds_the_old_name(username_changes):
     frodo = make_user("frodo")
     browser = signed_in(frodo)
     assert change(browser, "underhill").status_code == 302
@@ -166,7 +185,7 @@ def test_username_change_starts_a_cooldown_and_holds_the_old_name():
     assert User.objects.filter(username__iexact="frodo").count() == 0
 
 
-def test_after_the_cooldown_the_name_can_change_again_and_the_old_one_is_free(settings):
+def test_after_the_cooldown_the_name_can_change_again_and_the_old_one_is_free(settings, username_changes):
     frodo = make_user("frodo")
     browser = signed_in(frodo)
     change(browser, "underhill")
@@ -178,7 +197,7 @@ def test_after_the_cooldown_the_name_can_change_again_and_the_old_one_is_free(se
     assert change(signed_in(make_user("sam")), "frodo").status_code == 302
 
 
-def test_changing_only_the_capitals_is_not_a_change():
+def test_changing_only_the_capitals_is_not_a_change(username_changes):
     frodo = make_user("frodo")
     browser = signed_in(frodo)
     assert change(browser, "Frodo").status_code == 302
@@ -188,7 +207,7 @@ def test_changing_only_the_capitals_is_not_a_change():
     assert not ReservedName.objects.exists()
 
 
-def test_saving_the_profile_without_touching_the_username_is_always_allowed():
+def test_saving_the_profile_without_touching_the_username_is_always_allowed(username_changes):
     frodo = make_user("frodo")
     browser = signed_in(frodo)
     change(browser, "underhill")
@@ -196,7 +215,7 @@ def test_saving_the_profile_without_touching_the_username_is_always_allowed():
     assert response.status_code == 302
 
 
-def test_apps_are_told_the_new_username_and_the_same_sub():
+def test_apps_are_told_the_new_username_and_the_same_sub(username_changes):
     make_client()
     frodo = make_user("frodo")
     before = userinfo(sign_in_app(frodo)["access_token"]).json()

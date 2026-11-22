@@ -30,3 +30,6 @@ IDP_OIDC_PRIVATE_KEY = new_signing_key_pem()
 # The stand-in social provider, as the local stack has it
 INSTALLED_APPS.append("allauth.socialaccount.providers.dummy")  # noqa: F405
 SOCIALACCOUNT_PROVIDERS["dummy"] = {}  # noqa: F405
+
+# No collectstatic step in the unit tests, so no manifest of content-named files to look names up in
+STORAGES = {**STORAGES, "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}  # noqa: F405

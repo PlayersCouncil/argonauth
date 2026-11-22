@@ -3,7 +3,7 @@ import time
 
 from playwright.sync_api import Page, expect
 
-from .conftest import PASSWORD, dummy_sign_in, new_uid, reenter_password, sign_in, sign_out, submit
+from .conftest import PASSWORD, confirm_dialog, dummy_sign_in, new_uid, reenter_password, sign_in, sign_out, submit
 
 CONNECT = re.compile(r"/accounts/connect-existing/")
 
@@ -16,7 +16,7 @@ def test_sign_up_through_a_provider_lands_on_our_form(page: Page, base_url, pers
     page.goto(base_url + "/accounts/login/")
     provider_button(page).click()  # straight to the provider: no "continue?" page
     dummy_sign_in(page, new_uid(), person.email)
-    expect(page.locator("h1")).to_have_text("Create An Account")
+    expect(page.locator("h1")).to_have_text("Register")
     expect(page.locator("#id_email")).to_have_value(person.email)
     page.fill("#id_username", person.username)
     page.fill("#id_display_name", person.display_name)
@@ -54,10 +54,14 @@ def test_connect_then_sign_in_with_it_then_disconnect(page: Page, base_url, memb
     uid = new_uid()
     page.get_by_role("link", name="Connected Logins").click()
     expect(page.locator("h1")).to_have_text("Connected Logins")
+    expect(page.locator("main h2")).to_have_text("Add Third Party Login")
+    expect(page.locator("main")).to_contain_text("we do not access information on these accounts")
     provider_button(page).click()
     dummy_sign_in(page, uid, "whatever_" + member.email)
     reenter_password(page)  # connecting a login is a sensitive change
-    expect(page.locator("main .field.choice")).to_have_count(1)
+    rows = page.locator("table.rows tbody tr")
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text("Dummy")
     mail.latest(member.email, "Third-Party Account Connected")
 
     # It now signs in to the same account
@@ -67,11 +71,16 @@ def test_connect_then_sign_in_with_it_then_disconnect(page: Page, base_url, memb
     dummy_sign_in(page, uid, "whatever_" + member.email)
     expect(page.locator(".top-user")).to_have_text(member.display_name)
 
+    # Removing asks first, in the site's own dialog
     page.goto(base_url + "/accounts/3rdparty/")
-    page.locator("main .field.choice input").check()
-    page.get_by_role("button", name="Remove").click()
+    rows.first.get_by_role("button", name="Remove").click()
+    expect(page.locator("#confirm-message")).to_contain_text("Remove Dummy?")
+    confirm_dialog(page, accept=False)
+    expect(rows).to_have_count(1)
+    rows.first.get_by_role("button", name="Remove").click()
+    confirm_dialog(page)
     reenter_password(page)
-    expect(page.locator("main .field.choice")).to_have_count(0)
+    expect(rows).to_have_count(0)
     mail.latest(member.email, "Third-Party Account Disconnected")
 
 
@@ -83,10 +92,10 @@ def test_the_only_way_in_cannot_be_removed(page: Page, base_url, person):
     page.fill("#id_display_name", person.display_name)
     submit(page)
     page.goto(base_url + "/accounts/3rdparty/")
-    page.locator("main .field.choice input").check()
-    page.get_by_role("button", name="Remove").click()
+    page.locator("table.rows").get_by_role("button", name="Remove").click()
+    confirm_dialog(page)
     expect(page.locator(".errorlist")).to_be_visible()
-    expect(page.locator("main .field.choice")).to_have_count(1)
+    expect(page.locator("table.rows tbody tr")).to_have_count(1)
 
 
 # --- "You already have an account" ------------------------------------------------
@@ -142,7 +151,7 @@ def test_matching_email_and_an_emailed_code_connects(page: Page, base_url, membe
     page.locator("#connect-code-form button").click()
     expect(page.locator(".messages")).to_contain_text("Dummy is now connected")
     page.goto(base_url + "/accounts/3rdparty/")
-    expect(page.locator("main .field.choice")).to_have_count(1)
+    expect(page.locator("table.rows tbody tr")).to_have_count(1)
 
 
 def test_cancel_connects_nothing(page: Page, base_url, member):
@@ -151,7 +160,7 @@ def test_cancel_connects_nothing(page: Page, base_url, member):
     expect(page).to_have_url(re.compile(r"/accounts/login/"))
     sign_in(page, base_url, member.username, member.password)
     page.goto(base_url + "/accounts/3rdparty/")
-    expect(page.locator("main .field.choice")).to_have_count(0)
+    expect(page.locator("table.rows tbody tr")).to_have_count(0)
 
 
 def test_an_address_the_provider_does_not_vouch_for_gets_the_ordinary_sign_up_form(page: Page, base_url, member):
@@ -160,5 +169,5 @@ def test_an_address_the_provider_does_not_vouch_for_gets_the_ordinary_sign_up_fo
     provider_button(page).click()
     dummy_sign_in(page, new_uid(), member.email, verified=False)
     expect(page).not_to_have_url(CONNECT)
-    expect(page.locator("h1")).to_have_text("Create An Account")
+    expect(page.locator("h1")).to_have_text("Register")
     expect(page.locator("main")).not_to_contain_text("already")

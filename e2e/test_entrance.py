@@ -8,8 +8,11 @@ from .conftest import PASSWORD, sign_in, sign_out, sign_up, submit
 
 def test_sign_up_verify_sign_in(page: Page, base_url, person, mail):
     page.goto(base_url + "/accounts/login/")
-    page.get_by_role("link", name="Create an account").click()
-    expect(page.locator("h1")).to_have_text("Create An Account")
+    tabs = page.locator("nav.tabs a")
+    expect(tabs).to_have_text(["Sign In", "Register"])
+    expect(page.locator("nav.tabs a[aria-current=page]")).to_have_text("Sign In")
+    tabs.nth(1).click()
+    expect(page.locator("nav.tabs a[aria-current=page]")).to_have_text("Register")
     page.fill("#id_username", person.username)
     page.fill("#id_email", person.email)
     page.fill("#id_display_name", person.display_name)
@@ -61,7 +64,7 @@ def test_sign_up_refuses_bad_usernames_and_short_passwords(page: Page, base_url,
     page.fill("#id_password2", "short")
     time.sleep(2.2)
     submit(page)
-    expect(page.locator("h1")).to_have_text("Create An Account")
+    expect(page.locator("nav.tabs a[aria-current=page]")).to_have_text("Register")
     expect(page.locator(".field.has-error")).to_have_count(2)
     expect(page.locator("main")).to_contain_text("letters, digits, underscore and hyphen")
     expect(page.locator("main")).to_contain_text("at least 12 characters")
@@ -142,8 +145,8 @@ def test_reset_for_an_unknown_address_looks_the_same(page: Page, base_url, mail)
 
 def test_signed_out_visitor_picks_a_language(page: Page, base_url):
     page.goto(base_url + "/accounts/login/")
+    expect(page.locator(".lang button")).to_be_hidden()  # choosing is the action; there is no Change button
     page.select_option("#lang-select", "fr")
-    page.locator(".lang button").click()
     expect(page.locator("html")).to_have_attribute("lang", "fr")
     expect(page).to_have_url(re.compile(r"/accounts/login/"))
     expect(page.locator("main label[for=id_password]")).to_have_text("Mot de passe")

@@ -59,3 +59,45 @@ def test_keyboard_only_sign_in(page: Page, base_url, member):
     page.keyboard.type(member.password)
     page.keyboard.press("Enter")
     expect(page.locator("h1")).to_have_text("Profile")
+
+
+def test_header_and_footer_stay_put_and_only_the_page_scrolls(page: Page, base_url):
+    """Ketura, 2026-11-22: everything is one page; registration is the long one."""
+    page.set_viewport_size({"width": 1920, "height": 700})  # short enough that the form cannot fit
+    page.goto(base_url + "/accounts/signup/")
+    assert page.evaluate("document.documentElement.scrollHeight <= window.innerHeight"), "the window itself scrolls"
+    body = page.locator(".gate-body")
+    assert body.evaluate("el => el.scrollHeight > el.clientHeight"), "nothing to scroll: make the viewport shorter"
+    body.evaluate("el => el.scrollTo(0, el.scrollHeight)")
+    expect(page.locator("header.top")).to_be_in_viewport(ratio=1)
+    expect(page.locator("footer.foot")).to_be_in_viewport(ratio=1)
+    expect(page.locator("nav.tabs")).to_be_in_viewport(ratio=1)
+    expect(page.locator("main form button[type=submit]").first).to_be_in_viewport()
+
+
+def test_header_and_footer_contents_keep_to_the_width_of_the_site(page: Page, base_url, member):
+    page.set_viewport_size({"width": 1920, "height": 1080})
+    site = page.locator(".manage").bounding_box()
+    for selector in (".top .brand", ".top a[href$='/accounts/logout/']", ".foot a"):
+        box = page.locator(selector).bounding_box()
+        assert site["x"] <= box["x"] and box["x"] + box["width"] <= site["x"] + site["width"], selector
+    assert site["x"] > 300  # the gutters either side are real
+
+
+def test_the_four_surfaces_are_four_different_colours(page: Page, base_url, member):
+    def bg(selector):
+        return page.locator(selector).evaluate("el => getComputedStyle(el).backgroundColor")
+
+    colours = [bg("body"), bg("header.top"), bg("main.content"), bg("nav.side")]
+    assert colours[0] == "rgb(0, 0, 0)" and len(set(colours)) == 4, colours
+    assert bg("footer.foot") == colours[1]
+    brightness = [sum(int(n) for n in c[4:-1].split(",")) for c in colours]
+    assert brightness == sorted(brightness), colours  # gutter < header/footer < page < menu
+
+
+def test_nothing_animates_as_a_page_loads(page: Page, base_url, member):
+    durations = page.evaluate(
+        """() => [...document.querySelectorAll("*")].map(el => getComputedStyle(el))
+              .filter(s => s.transitionDuration !== "0s" || s.animationName !== "none").length"""
+    )
+    assert durations == 0

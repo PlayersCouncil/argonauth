@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import ReservedName, User
+from .models import AccountEvent, ReservedName, User
 
 
 @admin.register(User)
@@ -24,3 +24,22 @@ class ReservedNameAdmin(admin.ModelAdmin):
     list_display = ("name", "source", "external_id", "held_for", "expires_at")
     list_filter = ("source",)
     search_fields = ("name",)
+
+
+@admin.register(AccountEvent)
+class AccountEventAdmin(admin.ModelAdmin):
+    """Sign-ins and changes, per account. Read-only."""
+
+    list_display = ("at", "user", "kind", "detail", "ip")
+    list_filter = ("kind",)
+    search_fields = ("user__username", "user__email", "user__id", "detail", "ip")
+    date_hierarchy = "at"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

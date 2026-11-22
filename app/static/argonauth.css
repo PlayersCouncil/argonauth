@@ -1,18 +1,27 @@
-/* Argonauth. Colours from files.lotrtcgpc.net (the PC file index); layout its own.
+/* Argonauth. Colours after files.lotrtcgpc.net (the PC file index); layout its own.
    Hand-written, no build step. One file for every page. */
 
+/* Four surfaces, darkest to brightest (Ketura, 2026-11-22):
+     gutter   black: the space either side of the site
+     bar      the header and footer
+     page     where the content is read
+     menu     the side menu: the brightest
+   Text is checked against bar, page and menu. */
 :root {
-  --bg:          #1c1912;
-  --bg-deep:     #14110c;
-  --panel:       #201c14;
-  --hover:       #2b2519;
-  --sel:         #3a3122;
-  --line:        #332c1f;
-  --line-strong: #5a4a32;
-  --brown:       #7a6446;
+  --gutter:      #000000;
+  --bar:         #16120c;
+  --page:        #241e15;
+  --menu:        #33291b;
+  --menu-hover:  #3f3322;
+  --menu-sel:    #4a3b25;
+  --field:       #14110c;
+  --raised:      #2e2619;
+  --line:        #3d3323;
+  --line-strong: #6a5839;
+  --brown:       #8a7350;
   --text:        #f3ead6;
-  --text-dim:    #a99a7c;
-  --text-faint:  #75684f;
+  --text-dim:    #b8a988;
+  --text-faint:  #8d7f64;
   --gold:        #d8b24a;
   --gold-hi:     #ffe9a8;
   --amber:       #b97712;
@@ -32,6 +41,8 @@
 
   --radius: 5px;
   --measure: 34rem;
+  /* The site is this wide at most; header and footer content line up with it */
+  --site: 62rem;
   color-scheme: dark;
 }
 
@@ -42,9 +53,15 @@ body {
   margin: 0;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background: var(--gutter);
   color: var(--text);
   font: var(--t-base)/1.5 var(--font);
+}
+/* Between header and footer. On a wide screen the header and footer stay put
+   and only this scrolls; on a phone the whole page scrolls as usual. */
+.mid { flex: 1; display: flex; justify-content: center; min-height: 0; }
+@media (min-width: 46.001rem) {
+  body { height: 100%; overflow: hidden; }
 }
 a { color: var(--gold); text-underline-offset: 3px; text-decoration-color: var(--brown); }
 a:hover { color: var(--gold-hi); text-decoration-color: var(--gold); }
@@ -65,121 +82,149 @@ hr { border: 0; border-top: 1px solid var(--line-strong); margin: 1.75rem 0; }
 /* Sign-up honeypot: off-screen, not display:none, so simple bots still fill it */
 .hp { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 
-/* ---------- top bar ---------- */
-.top {
+/* ---------- header and footer ---------- */
+.top, .foot { flex: none; background: var(--bar); }
+.top { border-bottom: 1px solid var(--line-strong); box-shadow: inset 0 -1px 0 rgba(216, 178, 74, .15); }
+.foot { border-top: 1px solid var(--line-strong); font-size: var(--t-small); color: var(--text-dim); }
+/* Their contents sit within the width of the site, not out at the corners of the window */
+.bar {
   display: flex;
   align-items: center;
-  gap: .5rem 1.25rem;
   flex-wrap: wrap;
-  padding: .5rem 1rem;
-  min-height: 3rem;
-  background: var(--bg-deep);
-  border-bottom: 1px solid var(--line-strong);
-  box-shadow: inset 0 -1px 0 rgba(216, 178, 74, .15);
+  gap: .35rem 1.25rem;
+  max-width: var(--site);
+  margin: 0 auto;
+  padding: .5rem 1.25rem;
 }
+.top .bar { min-height: 3rem; }
+.foot .bar { justify-content: space-between; }
 .brand {
-  font: 700 1.125rem var(--display);
+  font: 700 1.25rem var(--display);
   letter-spacing: .02em;
   color: var(--gold);
   text-decoration: none;
   margin-right: auto;
 }
 .brand:hover { color: var(--gold-hi); }
-.top-user { color: var(--text-dim); font-size: var(--t-small); }
-.top a:not(.brand) { font-size: var(--t-small); text-decoration: none; color: var(--text-dim); }
-.top a:not(.brand):hover { color: var(--gold-hi); }
-.lang { display: flex; gap: .25rem; align-items: center; }
-.lang select { width: auto; padding: .15rem .4rem; margin: 0; font-size: var(--t-small); }
+.who { display: inline-flex; align-items: baseline; gap: .5rem; font-size: var(--t-small); }
+.top-user { color: var(--text); }
+.dot { color: var(--text-faint); }
+.top a:not(.brand), .foot a { font-size: var(--t-small); text-decoration: none; color: var(--text-dim); }
+.top a:not(.brand):hover, .foot a:hover { color: var(--gold-hi); }
+.who a:not(.brand) { color: var(--gold); }
+.lang { display: flex; gap: .25rem; align-items: center; margin: 0; max-width: none; }
+.lang select { width: auto; padding: .2rem .4rem; margin: 0; font-size: var(--t-small); }
 .lang button { padding: .15rem .55rem; font-size: var(--t-small); }
 
 /* ---------- entrance: the gate ----------
    The form stands between two pillars, as the Anduin runs between the
    Argonath. This is the one piece of scenery; everything else is plain. */
 .gate {
-  flex: 1;
   display: grid;
-  grid-template-columns: minmax(1rem, 1fr) 5.5rem minmax(0, 27rem) 5.5rem minmax(1rem, 1fr);
-  column-gap: 1.75rem;
+  grid-template-columns: 5.5rem minmax(0, 29rem) 5.5rem;
+  column-gap: 1.25rem;
   align-items: stretch;
-  padding: 0 1rem;
+  min-height: 0;
+  width: 100%;
+  max-width: calc(29rem + 11rem + 2.5rem);
 }
 .pillar {
   position: relative;
-  margin: 0;
   background:
     linear-gradient(to right,
       transparent 0, transparent 7px,
-      rgba(216, 178, 74, .28) 7px, rgba(216, 178, 74, .28) 8px,
+      rgba(216, 178, 74, .3) 7px, rgba(216, 178, 74, .3) 8px,
       transparent 8px, transparent calc(100% - 8px),
-      rgba(216, 178, 74, .28) calc(100% - 8px), rgba(216, 178, 74, .28) calc(100% - 7px),
+      rgba(216, 178, 74, .3) calc(100% - 8px), rgba(216, 178, 74, .3) calc(100% - 7px),
       transparent calc(100% - 7px)),
-    linear-gradient(to bottom, var(--panel) 0, var(--bg-deep) 100%);
+    linear-gradient(to bottom, var(--page) 0, var(--bar) 100%);
   border-left: 1px solid var(--line-strong);
   border-right: 1px solid var(--line-strong);
 }
-.pillar-left { grid-column: 2; }
-.pillar-right { grid-column: 4; }
-/* The capital: a wider block where the pillar meets the top bar */
+/* The capital: a wider block where the pillar meets the header */
 .pillar::before {
   content: "";
   position: absolute;
   top: 0; left: -9px; right: -9px;
   height: 2.25rem;
-  background: var(--bg-deep);
+  background: var(--bar);
   border: 1px solid var(--line-strong);
   border-top: 0;
-  box-shadow: inset 0 -3px 0 rgba(216, 178, 74, .22);
+  box-shadow: inset 0 -3px 0 rgba(216, 178, 74, .25);
 }
-.gate-way { grid-column: 3; padding: 4.5rem 0 3rem; }
-.gate-way h1 { margin-bottom: 1rem; }
-.gate-way > p { color: var(--text-dim); }
+.gate-way { display: flex; flex-direction: column; min-height: 0; background: var(--page); }
+.gate-body { flex: 1; min-height: 0; overflow-y: auto; padding: 1.75rem 2rem 2.5rem; }
+.gate-body h1 { margin-bottom: 1rem; }
+.gate-body > p.lede { color: var(--text-dim); }
+
+/* Sign In | Register */
+.tabs { display: flex; flex: none; background: var(--bar); border-bottom: 1px solid var(--line-strong); }
+.tabs a {
+  flex: 1;
+  padding: .8rem 1rem .7rem;
+  text-align: center;
+  font: 700 var(--t-h3) var(--display);
+  text-decoration: none;
+  color: var(--text-faint);
+  border-top: 3px solid transparent;
+}
+.tabs a:hover { color: var(--text); background: var(--raised); }
+.tabs a[aria-current="page"] {
+  color: var(--gold);
+  background: var(--page);
+  border-top-color: var(--gold);
+  /* sits over the line under the tabs, joining it to the form below */
+  margin-bottom: -1px;
+  border-bottom: 1px solid var(--page);
+}
 
 @media (max-width: 46rem) {
-  .gate { grid-template-columns: 1fr; column-gap: 0; }
+  .gate { grid-template-columns: 1fr; max-width: 29rem; }
   .pillar { display: none; }
-  .gate-way { grid-column: 1; padding: 2rem 0; max-width: 27rem; width: 100%; margin: 0 auto; }
+  .gate-body { overflow: visible; padding: 1.5rem 1.25rem 2.5rem; }
 }
 
 /* ---------- account management ---------- */
 .manage {
-  flex: 1;
   display: grid;
-  grid-template-columns: 14rem minmax(0, 1fr);
+  grid-template-columns: 17rem minmax(0, 1fr);
   width: 100%;
-  max-width: 62rem;
-  margin: 0 auto;
+  max-width: var(--site);
+  min-height: 0;
 }
-.side { padding: 2rem 0 2rem 1rem; border-right: 1px solid var(--line); }
+.side { background: var(--menu); padding: 1.5rem 0; overflow-y: auto; }
 .side ul { list-style: none; margin: 0; padding: 0; }
 .side a {
   display: block;
-  padding: .45rem .9rem;
-  border-left: 2px solid transparent;
-  color: var(--text-dim);
+  padding: .55rem 1.25rem;
+  border-left: 3px solid transparent;
+  color: var(--text);
   text-decoration: none;
 }
-.side a:hover { background: var(--hover); color: var(--text); }
-.side a[aria-current="page"] { background: var(--sel); border-left-color: var(--gold); color: var(--gold-hi); }
-.content { padding: 2rem 1.5rem 4rem 2.5rem; min-width: 0; }
+.side a:hover { background: var(--menu-hover); }
+.side a[aria-current="page"] { background: var(--menu-sel); border-left-color: var(--gold); color: var(--gold-hi); }
+.content { background: var(--page); padding: 2rem 2rem 4rem 2.5rem; min-width: 0; overflow-y: auto; }
 
 @media (max-width: 46rem) {
-  .manage { grid-template-columns: 1fr; }
-  .side { padding: 0; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .manage { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .side { padding: 0; overflow-x: auto; }
   .side ul { display: flex; }
-  .side a { white-space: nowrap; border-left: 0; border-bottom: 2px solid transparent; padding: .6rem .8rem; }
+  .side a { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; padding: .65rem .9rem; }
   .side a[aria-current="page"] { border-bottom-color: var(--gold); }
-  .content { padding: 1.5rem 1rem 3rem; }
+  .content { padding: 1.5rem 1.25rem 3rem; overflow: visible; }
 }
 
 /* ---------- plain pages (privacy, errors) ---------- */
-.page { flex: 1; width: 100%; max-width: 44rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+.page { width: 100%; max-width: var(--site); background: var(--page); padding: 2.5rem 2.5rem 4rem; overflow-y: auto; }
+.page > * { max-width: 44rem; }
+@media (max-width: 46rem) { .page { padding: 1.5rem 1.25rem 3rem; overflow: visible; } }
 
 /* ---------- messages ---------- */
 .messages { list-style: none; margin: 0 0 1.5rem; padding: 0; max-width: var(--measure); }
 .messages li, .alert {
   margin: 0 0 .5rem;
   padding: .6rem .9rem;
-  background: var(--hover);
+  background: var(--raised);
   border-left: 2px solid var(--gold);
   border-radius: 0 var(--radius) var(--radius) 0;
 }
@@ -199,7 +244,7 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
   padding: .55rem .7rem;
   font: inherit;
   color: var(--text);
-  background: var(--bg-deep);
+  background: var(--field);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
 }
@@ -213,7 +258,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 .field.choice > label { margin: 0; font-weight: 400; }
 input[type=checkbox], input[type=radio] { accent-color: var(--gold); width: 1rem; height: 1rem; margin: 0; flex: none; position: relative; top: .15rem; }
 .errorlist { list-style: none; margin: 0 0 .4rem; padding: 0; color: var(--rust-hi); font-size: var(--t-small); }
-.errorlist.nonfield { margin-bottom: 1rem; padding: .6rem .9rem; background: var(--hover); border-left: 2px solid var(--rust); font-size: var(--t-base); }
+.errorlist.nonfield { margin-bottom: 1rem; padding: .6rem .9rem; background: var(--raised); border-left: 2px solid var(--rust); font-size: var(--t-base); }
 .field.has-error input, .field.has-error select { border-color: var(--rust); }
 
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: 1.4rem; }
@@ -223,7 +268,7 @@ button, .button {
   display: inline-block;
   padding: .55rem 1.1rem;
   font: 600 var(--t-base)/1.3 var(--font);
-  color: var(--bg-deep);
+  color: var(--field);
   background: var(--gold);
   border: 1px solid var(--gold);
   border-radius: var(--radius);
@@ -231,17 +276,17 @@ button, .button {
   text-align: center;
   cursor: pointer;
 }
-button:hover, .button:hover { background: var(--gold-hi); border-color: var(--gold-hi); color: var(--bg-deep); }
+button:hover, .button:hover { background: var(--gold-hi); border-color: var(--gold-hi); color: var(--field); }
 .button.secondary, button.secondary, .button.outline, button.outline {
   color: var(--gold);
   background: transparent;
   border-color: var(--line-strong);
 }
 .button.secondary:hover, button.secondary:hover, .button.outline:hover, button.outline:hover {
-  color: var(--gold-hi); background: var(--hover); border-color: var(--gold);
+  color: var(--gold-hi); background: var(--raised); border-color: var(--gold);
 }
 .button.danger, button.danger { color: var(--rust-hi); background: transparent; border-color: var(--rust); }
-.button.danger:hover, button.danger:hover { color: var(--bg-deep); background: var(--rust-hi); border-color: var(--rust-hi); }
+.button.danger:hover, button.danger:hover { color: var(--field); background: var(--rust-hi); border-color: var(--rust-hi); }
 .button.link, button.link { color: var(--gold); background: none; border-color: transparent; padding-left: 0; padding-right: 0; font-weight: 400; text-decoration: underline; text-decoration-color: var(--brown); }
 .button.link:hover, button.link:hover { color: var(--gold-hi); background: none; }
 /* In the gate, the main action spans the way through */
@@ -254,15 +299,15 @@ button:hover, .button:hover { background: var(--gold-hi); border-color: var(--go
   width: 100%;
   font-weight: 400;
   color: var(--text);
-  background: var(--panel);
+  background: var(--raised);
   border-color: var(--line-strong);
 }
-.providers button:hover { border-color: var(--gold); color: var(--gold-hi); background: var(--hover); }
+.providers button:hover { border-color: var(--gold); color: var(--gold-hi); background: var(--raised); }
 .or { display: flex; align-items: center; gap: .9rem; margin: 1.75rem 0 0; color: var(--text-faint); font-size: var(--t-small); max-width: var(--measure); }
 .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line-strong); }
 
 /* ---------- panels, tables, badges ---------- */
-.panel { margin: 0 0 1.25rem; padding: 1.1rem 1.25rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); max-width: 44rem; }
+.panel { margin: 0 0 1.25rem; padding: 1.1rem 1.25rem; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); max-width: 44rem; }
 .panel h2 { margin: 0 0 .6rem; font-size: var(--t-h3); }
 .panel .panel-actions { list-style: none; display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 0; padding: 0; }
 .panel > :last-child { margin-bottom: 0; }
@@ -278,34 +323,38 @@ summary { cursor: pointer; color: var(--gold); }
 img { max-width: 100%; }
 img.qr { background: #fff; padding: .5rem; border-radius: var(--radius); width: 12rem; height: 12rem; }
 
-/* ---------- linked accounts ---------- */
-.systems { list-style: none; margin: 1.5rem 0 0; padding: 0; max-width: 44rem; border-top: 1px solid var(--line-strong); }
-.system { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: .25rem 1.5rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line); }
-.system h2 { margin: 0; font-size: var(--t-h3); }
-.system p { margin: 0 0 .5rem; }
-.system .accounts { list-style: none; margin: 0 0 .6rem; padding: 0; }
-.system .accounts li { padding: .15rem 0; }
+/* ---------- PC accounts ---------- */
+.system { max-width: 44rem; margin: 0 0 2.25rem; }
+.system h2 { margin: 2rem 0 .6rem; padding-bottom: .35rem; border-bottom: 1px solid var(--line-strong); color: var(--gold); }
 .system .account-name { font-weight: 600; }
-@media (max-width: 34rem) { .system { grid-template-columns: 1fr; } }
-dl.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .35rem 1.25rem; margin: 0 0 1.5rem; }
-dl.facts dt { color: var(--text-dim); }
-dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+.system-action { display: flex; align-items: center; justify-content: center; gap: .75rem; margin: 1rem 0 0; max-width: none; }
+.empty { color: var(--text-dim); }
 
-/* ---------- footer ---------- */
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .25rem 1.25rem;
-  justify-content: space-between;
-  padding: .5rem 1rem;
-  font-size: var(--t-small);
-  color: var(--text-faint);
-  background: var(--bg-deep);
-  border-top: 1px solid var(--line-strong);
+/* ---------- tables with a button per row ---------- */
+table.rows { max-width: 48rem; }
+table.rows td { vertical-align: middle; }
+.row-actions { text-align: right; white-space: nowrap; }
+.row-actions form { display: inline-block; margin: 0 0 0 .4rem; max-width: none; }
+@media (max-width: 46rem) {
+  .row-actions { white-space: normal; }
+  .row-actions form { display: block; margin: .25rem 0; }
+  table.rows th, table.rows td { padding-left: .4rem; padding-right: .4rem; }
+  table.rows td:first-child { overflow-wrap: anywhere; }
 }
-.foot a { color: var(--text-dim); text-decoration: none; }
-.foot a:hover { color: var(--gold-hi); }
+.button.small, button.small { padding: .3rem .7rem; font-size: var(--t-small); }
+button:disabled, .button[disabled] { opacity: .45; cursor: not-allowed; }
+button:disabled:hover { color: var(--gold); background: transparent; border-color: var(--line-strong); }
 
-@media (prefers-reduced-motion: no-preference) {
-  a, button, .button, input, select { transition: color .12s, background-color .12s, border-color .12s; }
+/* ---------- the site's own "are you sure?" ---------- */
+dialog {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem 1.5rem 1.25rem;
+  color: var(--text);
+  background: var(--menu);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, .7);
 }
+dialog::backdrop { background: rgba(0, 0, 0, .72); }
+dialog p { margin: 0; font-size: var(--t-h3); }
+dialog .actions { justify-content: flex-end; }

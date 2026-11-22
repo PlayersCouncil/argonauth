@@ -1,0 +1,16 @@
+{% extends "allauth/layouts/entrance.html" %}
+{% load i18n allauth %}
+{% block head_title %}Dummy{% endblock head_title %}
+{% block content %}
+    <h1>Dummy Sign-In</h1>
+    <p>This stands in for Discord or Google on a development machine. Any username works, and the
+       password is not checked. The username <strong>frodo</strong> arrives as frodo@example.com.</p>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% element fields form=form %}
+        {% endelement %}
+        <div class="actions">
+            <button type="submit" class="button prominent">Sign In To Dummy</button>
+        </div>
+    </form>
+{% endblock content %}

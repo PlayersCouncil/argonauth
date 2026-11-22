@@ -131,6 +131,7 @@ def dummy_login(browser, uid, email, verified=True, process="login", next_url=No
         data["next"] = next_url
     response = browser.post("/accounts/dummy/login/", data)
     assert response.status_code == 302, response.status_code
-    return browser.post(
-        response["Location"], {"id": uid, "email": email, "email_verified": "on" if verified else ""}
-    )
+    form = {"username": email, "password": "anything", "id": str(uid)}
+    if not verified:
+        form["unverified"] = "1"
+    return browser.post(response["Location"], form)

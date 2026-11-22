@@ -7,12 +7,12 @@
             {% with here=request.resolver_match.url_name %}
                 <ul>
                     <li><a href="{% url 'profile' %}" {% if here == "profile" %}aria-current="page"{% endif %}>{% trans "Profile" %}</a></li>
+                    <li><a href="{% url 'linked_accounts' %}" {% if here == "linked_accounts" %}aria-current="page"{% endif %}>{% trans "PC Accounts" %}</a></li>
                     <li><a href="{% url 'account_email' %}" {% if here == "account_email" %}aria-current="page"{% endif %}>{% trans "Email Addresses" %}</a></li>
                     <li><a href="{% url 'account_change_password' %}" {% if here == "account_change_password" or here == "account_set_password" %}aria-current="page"{% endif %}>{% trans "Password" %}</a></li>
                     <li><a href="{% url 'socialaccount_connections' %}" {% if here == "socialaccount_connections" %}aria-current="page"{% endif %}>{% trans "Connected Logins" %}</a></li>
                     <li><a href="{% url 'mfa_index' %}" {% if "mfa_" in here %}aria-current="page"{% endif %}>{% trans "Two-Factor Authentication" %}</a></li>
                     <li><a href="{% url 'usersessions_list' %}" {% if here == "usersessions_list" %}aria-current="page"{% endif %}>{% trans "Sessions" %}</a></li>
-                    <li><a href="{% url 'linked_accounts' %}" {% if here == "linked_accounts" %}aria-current="page"{% endif %}>{% trans "Linked Accounts" %}</a></li>
                 </ul>
             {% endwith %}
         </nav>

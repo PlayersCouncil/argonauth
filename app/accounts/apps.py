@@ -5,4 +5,4 @@ class AccountsConfig(AppConfig):
     name = "accounts"
 
     def ready(self):
-        from . import connect_existing  # noqa: F401  (registers its signal receiver)
+        from . import connect_existing, events  # noqa: F401  (register their signal receivers)

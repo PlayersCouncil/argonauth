@@ -29,11 +29,11 @@ SYSTEMS = {
     s.key: s
     for s in [
         # A live account with a collection and trophies; Gemp has no emails, so never EMAIL
-        System("gemp", "Gemp", None, frozenset({PASSWORD, SESSION, CREATED})),
+        System("gemp", "GEMP", None, frozenset({PASSWORD, SESSION, CREATED})),
         # After cutover a Red Book account is the Argonauth account
         System("redbook", "Red Book", 1, frozenset({CREATED})),
-        System("wiki", "Wiki", 1, frozenset({SESSION, PASSWORD, EMAIL})),
-        System("forum", "Forum", 1, frozenset({SESSION, PASSWORD, EMAIL})),
+        System("wiki", "LOTR-TCG Wiki", 1, frozenset({SESSION, PASSWORD, EMAIL})),
+        System("forum", "PC Forum", 1, frozenset({SESSION, PASSWORD, EMAIL})),
         # Attribution of old posts; nobody logs in to these
         System("tlhh", "The Last Homely House", None, frozenset({PASSWORD, EMAIL})),
         System("cc", "CobraCards", None, frozenset({PASSWORD, EMAIL})),

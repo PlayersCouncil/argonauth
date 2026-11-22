@@ -181,7 +181,7 @@ Limits: 300 calls a minute per client, 20 assertions an hour per person per clie
 
 ## Not Built Yet
 
-- The Linked Accounts screen sends people to your app's link page once Argonauth is told
+- The PC Accounts screen (at `/linked/`; called Linked Accounts in the specs) sends people to your app's link page once Argonauth is told
   where it is (`ARGONAUTH_LINK_URL_GEMP` and friends in `docker/.env`). Until then it tells
   them to start from inside your app.
 - Unlinking is an admin's act in Argonauth, with a reason. Argonauth does not tell your app:

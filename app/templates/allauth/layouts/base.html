@@ -6,39 +6,61 @@
         <title>{% block head_title %}{% endblock head_title %} · Argonauth</title>
         <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
         <link rel="stylesheet" href="{% static 'argonauth.css' %}">
+        <script src="{% static 'argonauth.js' %}" defer></script>
         {% block extra_head %}{% endblock extra_head %}
     </head>
     <body>
         <header class="top">
-            <a class="brand" href="{% url 'profile' %}">Argonauth</a>
-            {% if user.is_authenticated %}
-                <span class="top-user">{{ user.display_name }}</span>
-                <a href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
-            {% else %}
-                <form class="lang" action="{% url 'set_language' %}" method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <label class="visually-hidden" for="lang-select">{% trans "Language" %}</label>
-                    <select id="lang-select" name="language">
-                        {% get_available_languages as languages %}
-                        {% for code, name in languages %}
-                            <option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>
-                        {% endfor %}
-                    </select>
-                    <button type="submit" class="secondary">{% trans "Change" %}</button>
-                </form>
-            {% endif %}
+            <div class="bar">
+                <a class="brand" href="{% url 'profile' %}">Argonauth</a>
+                {% if user.is_authenticated %}
+                    <span class="who">
+                        {% if user.is_staff %}
+                            <a href="{% url 'admin:index' %}">{% trans "Admin Dashboard" %}</a>
+                            <span class="dot" aria-hidden="true">&middot;</span>
+                        {% endif %}
+                        <span class="top-user">{{ user.display_name }}</span>
+                    </span>
+                    <a href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
+                {% else %}
+                    {# Choosing a language is the action; the button is only for browsers without script #}
+                    <form class="lang" action="{% url 'set_language' %}" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <label class="visually-hidden" for="lang-select">{% trans "Language" %}</label>
+                        <select id="lang-select" name="language" data-autosubmit>
+                            {% get_available_languages as languages %}
+                            {% for code, name in languages %}
+                                <option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                        <noscript><button type="submit" class="secondary">{% trans "Change" %}</button></noscript>
+                    </form>
+                {% endif %}
+            </div>
         </header>
-        {% block shell %}
-            <main class="page">
-                {% include "allauth/snippets/messages.html" %}
-                {% block content %}{% endblock content %}
-            </main>
-        {% endblock shell %}
+        <div class="mid">
+            {% block shell %}
+                <main class="page">
+                    {% include "allauth/snippets/messages.html" %}
+                    {% block content %}{% endblock content %}
+                </main>
+            {% endblock shell %}
+        </div>
         <footer class="foot">
-            <span>{% trans "Your Player's Council account" %}</span>
-            <a href="{% url 'privacy' %}">{% trans "Privacy" %}</a>
+            <div class="bar">
+                <span>{% trans "Your Player's Council account" %}</span>
+                <a href="{% url 'privacy' %}">{% trans "Privacy" %}</a>
+            </div>
         </footer>
+        {# One confirmation dialog for every "are you sure?" on the site (argonauth.js) #}
+        <dialog id="confirm-dialog" aria-labelledby="confirm-message">
+            <p id="confirm-message"></p>
+            <div class="actions">
+                <button type="button" class="button danger" data-confirm-yes>{% trans "Confirm" %}</button>
+                <button type="button" class="button secondary" data-confirm-no>{% trans "Cancel" %}</button>
+            </div>
+        </dialog>
         {% block extra_body %}{% endblock extra_body %}
     </body>
 </html>

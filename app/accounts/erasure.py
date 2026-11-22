@@ -6,7 +6,7 @@ from allauth.mfa.models import Authenticator
 from allauth.socialaccount.models import SocialAccount
 from allauth.usersessions.models import UserSession
 
-from .models import ReservedName
+from .models import AccountEvent, ReservedName
 
 
 @transaction.atomic
@@ -39,3 +39,5 @@ def erase(user):
     user.save()
     user.groups.clear()
     user.user_permissions.clear()
+    # Last, so that the changes just made are not left behind as a trail of the old names
+    AccountEvent.objects.filter(user=user).delete()

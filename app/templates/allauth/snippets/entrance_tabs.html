@@ -1,0 +1,6 @@
+{% load i18n %}
+{# Sign In | Register, on both pages. `current` is "login" or "signup". #}
+<nav class="tabs" aria-label="{% trans 'Sign in or register' %}">
+    <a href="{{ login_url|default:'/accounts/login/' }}" {% if current == "login" %}aria-current="page"{% endif %}>{% trans "Sign In" %}</a>
+    <a href="{{ signup_url|default:'/accounts/signup/' }}" {% if current == "signup" %}aria-current="page"{% endif %}>{% trans "Register" %}</a>
+</nav>

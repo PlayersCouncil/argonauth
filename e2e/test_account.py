@@ -2,27 +2,18 @@ import re
 
 from playwright.sync_api import Page, expect
 
-from .conftest import PASSWORD, SEED_PASSWORD, reenter_password, sign_in, sign_out, submit, totp
+from .conftest import PASSWORD, SEED_PASSWORD, confirm_dialog, reenter_password, sign_in, sign_out, submit, totp
 
 
-def test_profile_changes_names(page: Page, base_url, member):
+def test_profile_changes_the_display_name_and_shows_the_username_without_letting_it_change(page: Page, base_url, member):
+    expect(page.locator("#id_username")).to_be_disabled()
+    expect(page.locator("#id_username")).to_have_value(member.username)
+    expect(page.locator("main")).not_to_contain_text("Account ID")
     page.fill("#id_display_name", "Mr. Underhill")
-    page.fill("#id_username", member.username + "_2")
     submit(page)
     expect(page.locator(".messages")).to_contain_text("Profile saved.")
     expect(page.locator(".top-user")).to_have_text("Mr. Underhill")
-    account_id = page.locator("main code").inner_text()
-
-    # The new username signs in; the ID is unchanged
-    sign_out(page, base_url)
-    sign_in(page, base_url, member.username + "_2", member.password)
-    expect(page.locator("main code")).to_have_text(account_id)
-
-
-def test_profile_refuses_a_taken_username_whatever_its_case(page: Page, base_url, member):
-    page.fill("#id_username", "FRODO")  # a seeded account
-    submit(page)
-    expect(page.locator(".field.has-error")).to_contain_text("That username is taken.")
+    expect(page.locator("#id_username")).to_have_value(member.username)
 
 
 def test_profile_language_changes_the_pages_and_sticks(page: Page, base_url, member):
@@ -36,28 +27,45 @@ def test_profile_language_changes_the_pages_and_sticks(page: Page, base_url, mem
     expect(page.locator("html")).to_have_attribute("lang", "cs")
 
 
-def test_add_verify_and_promote_an_email_address(page: Page, base_url, member, mail):
+def email_row(page: Page, address):
+    return page.locator(f'table.rows tbody tr[data-email="{address}"]')
+
+
+def test_add_verify_promote_and_remove_an_email_address(page: Page, base_url, member, mail):
     second = "second_" + member.email
     page.goto(base_url + "/accounts/email/")
-    reenter_password(page)
+    # The primary address has nothing to press: it cannot be removed, re-verified or re-promoted
+    expect(email_row(page, member.email).locator("button")).to_have_count(0)
+
     page.fill("#id_email", second)
     page.get_by_role("button", name="Add Email").click()
     reenter_password(page)
-    expect(page.locator("main")).to_contain_text(second)
-    expect(page.locator(".badge.unverified")).to_have_count(1)
+    row = email_row(page, second)
+    expect(row.locator(".badge.unverified")).to_be_visible()
+    expect(row.locator("button")).to_have_text(["Re-send Verification", "Remove"])
 
     page.goto(mail.link(second, r"http://\S+/accounts/confirm-email/\S+"))
     submit(page)
     page.goto(base_url + "/accounts/email/")
-    expect(page.locator(".badge.unverified")).to_have_count(0)
+    row = email_row(page, second)
+    expect(row.locator("button")).to_have_text(["Make Primary", "Remove"])  # verified: nothing to re-send
 
-    page.get_by_label(re.compile(re.escape(second))).check()
-    page.get_by_role("button", name="Make Primary").click()
+    row.get_by_role("button", name="Make Primary").click()
     reenter_password(page)
-    row = page.locator(".field.choice", has_text=second)
-    expect(row.locator(".badge.primary")).to_be_visible()
-    # Security email to the old primary
-    mail.latest(member.email, "Email Changed")
+    expect(email_row(page, second).locator(".badge.primary")).to_be_visible()
+    expect(email_row(page, second).locator("button")).to_have_count(0)
+    mail.latest(member.email, "Email Changed")  # security email to the old primary
+
+    # The old address can now go: asked in the site's own dialog, and "Cancel" means no
+    old = email_row(page, member.email)
+    old.get_by_role("button", name="Remove").click()
+    expect(page.locator("#confirm-message")).to_have_text(f"Remove {member.email} from your account?")
+    confirm_dialog(page, accept=False)
+    expect(email_row(page, member.email)).to_have_count(1)
+    old.get_by_role("button", name="Remove").click()
+    confirm_dialog(page)
+    reenter_password(page)
+    expect(email_row(page, member.email)).to_have_count(0)
 
     # The new address signs in
     sign_out(page, base_url)
@@ -152,23 +160,36 @@ def test_sessions_lists_this_browser_and_signs_out_the_others(page: Page, browse
     elsewhere.close()
 
 
-def test_linked_accounts_for_someone_with_none(page: Page, base_url, member):
-    page.get_by_role("link", name="Linked Accounts").click()
-    expect(page.locator("h1")).to_have_text("Linked Accounts")
-    gemp = page.locator(".system[data-system=gemp]")
-    expect(gemp).to_contain_text("No Gemp account linked.")
-    expect(page.locator(".system")).to_have_count(1)
+def test_pc_accounts_for_someone_with_none(page: Page, base_url, member):
+    menu = page.locator("nav.side a")
+    expect(menu).to_have_text(
+        ["Profile", "PC Accounts", "Email Addresses", "Password", "Connected Logins", "Two-Factor Authentication", "Sessions"]
+    )
+    menu.nth(1).click()
+    expect(page.locator("h1")).to_have_text("PC Accounts")
+    expect(page.locator(".system h2")).to_have_text(
+        ["GEMP", "LOTR-TCG Wiki", "Red Book", "The Last Homely House", "CobraCards"]
+    )
+    expect(page.locator(".system[data-system=gemp]")).to_contain_text("None linked.")
+    redbook = page.locator(".system[data-system=redbook]")
+    expect(redbook.get_by_role("link", name="on RedBook")).to_have_attribute("href", "https://redbook.lotrtcgpc.net")
+    expect(redbook.locator("button")).to_have_count(0)
 
 
-def test_linked_accounts_for_a_seeded_person(page: Page, base_url):
+def test_pc_accounts_for_a_seeded_person(page: Page, base_url):
     sign_in(page, base_url, "frodo", SEED_PASSWORD)
     page.goto(base_url + "/linked/")
     gemp = page.locator(".system[data-system=gemp]")
-    expect(gemp).to_contain_text("Frodo")
-    expect(gemp).to_contain_text("Underhill")
+    expect(gemp.locator("tbody tr")).to_have_count(2)
+    expect(gemp.locator("tbody")).to_contain_text("Frodo")
+    expect(gemp.locator("tbody")).to_contain_text("Underhill")
     expect(gemp.locator(".badge.primary")).to_have_count(1)
-    expect(gemp).to_contain_text("created with this account")
-    expect(page.locator(".system[data-system=tlhh]")).to_contain_text("frodo_b")
-    expect(page.locator(".system[data-system=cc]")).to_contain_text("FrodoOfTheShire")
+    expect(gemp).to_contain_text("Created with this account")
+    expect(page.locator(".system[data-system=tlhh] tbody")).to_contain_text("frodo_b")
+    expect(page.locator(".system[data-system=cc] tbody")).to_contain_text("FrodoOfTheShire")
+    # The button sits centred under its table
+    button = gemp.get_by_role("button", name="Link Account")
+    box, table = button.bounding_box(), gemp.locator("table").bounding_box()
+    assert box["y"] > table["y"] + table["height"]
     # Nothing here removes a link
     expect(page.locator("main form")).to_have_count(0)
