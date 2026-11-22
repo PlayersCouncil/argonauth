@@ -1,0 +1,9 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n %}
+{% block content %}{% autoescape off %}{% blocktranslate with name=user.username %}An admin approved your request: your Argonauth username is now {{ name }} (it was {{ previous }}).
+
+Sign in with the new name or with your email address. Your password is unchanged.{% endblocktranslate %}{% if note %}
+
+{% trans "The admin's note:" %}
+
+    {{ note }}{% endif %}{% endautoescape %}{% endblock content %}

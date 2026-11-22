@@ -112,6 +112,7 @@ is how to see the "you already have an account" page.
 | `app/accounts/` | The account: permanent random ID, username, display name, language |
 | `app/oidc/` | The sign-in provider: the endpoints that exist (listed by hand), the claims, client registration |
 | `app/links/` | Linked old accounts: the rules, the Link API, the audit log |
+| `app/modqueue/` | The moderation queue: items waiting for an admin, what was done to each, the emails to staff. `accounts/username_requests.py` is its one kind of item so far |
 | `client/reference_client.py` | A complete app integration in one file |
 | `app/templates/`, `app/static/` | Every page is ours; allauth's are overridden |
 | `docker/docker-compose.yml` | `argonauth` + `argonauth_db` (+ Mailpit locally), published on 127.0.0.1 only |
@@ -156,13 +157,14 @@ All of these are also reachable from the droplet as `docker exec argonauth pytho
 | Link an old account on an admin's say-so | Admin, Links, Add. Recorded with proof "admin" and the admin's name |
 | Unlink | Admin, Links, open the link, Delete. A reason is required and recorded. Tell the app's admins too: the app keeps its own note |
 | See who tried to claim what | Admin, Link events. Filter outcome "conflict" for accounts two people have claimed |
-| Reserve Gemp's player names | `manage.py import_reserved_names --gemp /path/to/player.csv` (an `id,name` export with a header). Safe to repeat |
+| Answer a username change request | **Mod Queue** (top bar, for staff; `/moderation/`). Approve makes the change and emails the person; Decline emails them your note. Every new item is emailed to all staff. Addressed items stay under "Addressed" |
+| Reserve a word as a username | Add it to `RESERVED_USERNAMES` in settings, then `manage.py import_reserved_names`. Gemp player names are not reserved |
 | Remove someone's data on request | `manage.py erase_account <ID, username or email>`. Keeps a disabled shell with the ID and links |
 | Clear out never-verified sign-ups | `manage.py prune_unverified` (daily, by cron: `deploy/README.md`) |
 | Make another admin | `manage.py create_admin <username> <email>` (run with `docker exec -it`; it asks for a password) |
 | Register or change an app | `manage.py client ...`, below |
 
-Staff accounts cannot open the admin until they have switched on two-factor sign-in.
+Staff accounts cannot open the admin or the mod queue until they have switched on two-factor sign-in.
 
 ## Deploying
 

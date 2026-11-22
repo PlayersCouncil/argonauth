@@ -14,7 +14,15 @@
     <div class="field{% if field.errors %} has-error{% endif %}">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
         {% if field.errors %}<ul class="errorlist" id="{{ field.id_for_label }}-error" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
-        {{ field|without_placeholder }}
+        {% if field.field.aside %}
+            {# A button beside the input: the profile's "Request Username Change" #}
+            <div class="with-aside">
+                {{ field|without_placeholder }}
+                <a class="button secondary" href="{{ field.field.aside.url }}">{{ field.field.aside.label }}</a>
+            </div>
+        {% else %}
+            {{ field|without_placeholder }}
+        {% endif %}
         {% if field.help_text %}<span class="help">{{ field.help_text|safe }}</span>{% endif %}
     </div>
 {% endif %}

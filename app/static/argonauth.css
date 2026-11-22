@@ -358,3 +358,30 @@ dialog {
 dialog::backdrop { background: rgba(0, 0, 0, .72); }
 dialog p { margin: 0; font-size: var(--t-h3); }
 dialog .actions { justify-content: flex-end; }
+
+/* ---------- a button beside a field (profile: Request Username Change) ---------- */
+.with-aside { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.with-aside input { flex: 1 1 12rem; width: auto; margin: 0; }
+.with-aside .button { flex: none; }
+.notice { padding: .6rem .9rem; background: var(--raised); border-left: 2px solid var(--gold); border-radius: 0 var(--radius) var(--radius) 0; }
+
+/* ---------- mod queue ---------- */
+.queue-link .count { display: inline-block; min-width: 1.3em; padding: 0 .35em; text-align: center; color: var(--field); background: var(--gold); border-radius: 999px; font-weight: 700; }
+.queue-find { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; max-width: none; margin-bottom: 1.5rem; }
+.queue-find input { flex: 1 1 14rem; width: auto; max-width: 24rem; margin: 0; }
+.queue-find select { width: auto; margin: 0; }
+.queue { list-style: none; margin: 0; padding: 0; max-width: 48rem; }
+.queue-item { padding: 1rem 1.1rem; margin-bottom: 1rem; background: var(--raised); border: 1px solid var(--line-strong); border-left: 3px solid var(--gold); border-radius: var(--radius); }
+.queue-item.is-addressed { border-left-color: var(--line-strong); background: transparent; }
+.queue-head { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: baseline; margin-bottom: .5rem; }
+.queue-title { font: 700 var(--t-h3) var(--display); overflow-wrap: anywhere; }
+.queue-head .badge { margin-left: 0; }
+.queue-data { margin-bottom: .6rem; }
+.queue-data code { color: var(--text); }
+.queue-log { list-style: none; margin: 0 0 .9rem; padding: 0 0 0 .9rem; border-left: 1px solid var(--line-strong); }
+.queue-log li { margin-bottom: .35rem; }
+.queue-note { display: block; margin-top: .15rem; color: var(--text-dim); white-space: pre-wrap; overflow-wrap: anywhere; }
+.queue-act { max-width: none; margin: 0; }
+.queue-act textarea { margin: 0; resize: vertical; }
+.queue-act .actions { margin-top: .6rem; }
+.pager { display: flex; gap: 1rem; align-items: baseline; max-width: none; }

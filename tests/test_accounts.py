@@ -108,33 +108,14 @@ def test_profile_requires_sign_in(client):
     assert response["Location"].startswith("/accounts/login/")
 
 
-def test_profile_changes_names_and_language_but_never_the_id(client, settings):
-    settings.USERNAME_CHANGES_ALLOWED = True
+def test_profile_changes_display_name_and_language_but_never_the_id_or_username(client):
     _signed_in(client)
     before = User.objects.get().id
     response = client.post("/", {"username": "Underhill", "display_name": "Mr. Underhill", "language": "cs"})
     assert response.status_code == 302
     user = User.objects.get()
-    assert (user.username, user.display_name, user.language) == ("Underhill", "Mr. Underhill", "cs")
+    assert (user.username, user.display_name, user.language) == ("Frodo", "Mr. Underhill", "cs")
     assert user.id == before
-
-
-def test_profile_refuses_another_accounts_username_ignoring_case(client, settings):
-    settings.USERNAME_CHANGES_ALLOWED = True
-    _signed_in(client, username="Sam", email="sam@example.com")
-    client.logout()
-    _signed_in(client)
-    response = client.post("/", {"username": "SAM", "display_name": "x", "language": "en"})
-    assert response.status_code == 200
-    assert User.objects.filter(username="Frodo").exists()
-
-
-def test_profile_refuses_usernames_outside_the_rules(client, settings):
-    settings.USERNAME_CHANGES_ALLOWED = True
-    _signed_in(client)
-    response = client.post("/", {"username": "no spaces", "display_name": "x", "language": "en"})
-    assert response.status_code == 200
-    assert User.objects.get().username == "Frodo"
 
 
 def test_emails_are_signed_by_argonauth_not_by_a_hostname(client, settings):

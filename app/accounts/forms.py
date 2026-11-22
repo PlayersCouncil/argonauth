@@ -1,12 +1,10 @@
 from django import forms
-from django.conf import settings
-from django.utils import timezone
-from django.utils.formats import date_format
+from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 
-
 from .models import User
-from .reserved import check_username_available, hold_previous_username, next_username_change
+from .reserved import check_username_available
+from .validators import USERNAME_MAX_LENGTH, username_validators
 
 
 class SignupExtras(forms.Form):
@@ -29,50 +27,44 @@ class ProfileForm(forms.ModelForm):
         fields = ["display_name", "username", "language"]
         help_texts = {
             "display_name": _("What other players see. It doesn't have to be unique."),
-            "username": _("Your handle: 3 to 30 letters, digits, underscores or hyphens. You can sign in with it."),
+            "username": _("You sign in with this. To change it, ask an admin with the button beside it."),
             "language": _("For this site and for emails from it. Other Council sites are told your choice."),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._previous_username = self.instance.username
-        if not settings.USERNAME_CHANGES_ALLOWED:
-            # Shown, not editable: a disabled field ignores whatever is posted for it
-            self.fields["username"].disabled = True
-            self.fields["username"].help_text = _("You sign in with this. It can't be changed here.")
-            return
-        wait_until = next_username_change(self.instance)
-        if wait_until:
-            self.fields["username"].help_text = _(
-                "You changed this recently. You can change it again on %(date)s."
-            ) % {"date": date_format(wait_until, "j F Y")}
+        # Shown, not editable: a disabled field ignores whatever is posted for it.
+        # A change is asked for (username_requests) and made by an admin.
+        self.fields["username"].disabled = True
+        # Drawn beside the field by snippets/field.html
+        self.fields["username"].aside = {"url": reverse_lazy("username_request"), "label": _("Request Username Change")}
 
-    def _username_changed(self, username):
-        # A change of capitals only (frodo -> Frodo) is not a new name
-        return username.lower() != self._previous_username.lower()
+
+class UsernameRequestForm(forms.Form):
+    username = forms.CharField(
+        label=_("New username"),
+        max_length=USERNAME_MAX_LENGTH,
+        validators=username_validators,
+        help_text=_("3 to 30 letters, digits, underscores or hyphens."),
+        widget=forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "none", "spellcheck": "false"}),
+    )
+    reason = forms.CharField(
+        label=_("Why you'd like to change"),
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text=_("An admin reads this and decides. A sentence is enough."),
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
 
     def clean_username(self):
         username = self.cleaned_data["username"]
-        if self._username_changed(username):
-            wait_until = next_username_change(self.instance)
-            if wait_until:
-                raise forms.ValidationError(
-                    _("You changed your username recently. You can change it again on %(date)s.")
-                    % {"date": date_format(wait_until, "j F Y")}
-                )
-        check_username_available(username, self.instance)
+        if username == self.user.username:
+            raise forms.ValidationError(_("That is your username already."))
+        check_username_available(username, self.user)
         return username
-
-    def save(self, commit=True):
-        user = super().save(commit=False)
-        changed = self._username_changed(user.username)
-        if changed:
-            user.username_changed_at = timezone.now()
-        if commit:
-            user.save()
-            if changed:
-                hold_previous_username(user, self._previous_username)
-        return user
 
 
 class ConnectPasswordForm(forms.Form):

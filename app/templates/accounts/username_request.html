@@ -1,0 +1,27 @@
+{% extends "allauth/layouts/manage.html" %}
+{% load i18n allauth %}
+{% block head_title %}{% trans "Request Username Change" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Request Username Change" %}</h1>
+    {% if pending %}
+        <p>{% blocktranslate with name=pending.data.requested date=pending.created_at|date:"j F Y" %}You asked on {{ date }} to change your username to <strong>{{ name }}</strong>. An admin hasn't decided yet; you'll get an email when they do.{% endblocktranslate %}</p>
+        <form method="post" data-confirm="{% trans 'Withdraw this request?' %}" data-confirm-button="{% trans 'Withdraw' %}">
+            {% csrf_token %}
+            <div class="actions">
+                <button type="submit" name="action" value="withdraw" class="secondary">{% trans "Withdraw Request" %}</button>
+                <a href="{% url 'profile' %}">{% trans "Back to Profile" %}</a>
+            </div>
+        </form>
+    {% else %}
+        <p>{% blocktranslate with name=user.username %}Your username is <strong>{{ name }}</strong>. Usernames are changed by an admin: say which name you'd like and why, and you'll get an email with the decision.{% endblocktranslate %}</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% element fields form=form %}
+            {% endelement %}
+            <div class="actions">
+                <button type="submit">{% trans "Send Request" %}</button>
+                <a href="{% url 'profile' %}">{% trans "Cancel" %}</a>
+            </div>
+        </form>
+    {% endif %}
+{% endblock content %}

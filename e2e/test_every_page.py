@@ -8,7 +8,7 @@ from .conftest import reenter_password, sign_out
 SIGNED_OUT = ["/accounts/login/", "/accounts/signup/", "/accounts/password/reset/", "/privacy/", "/no/such/page"]
 SIGNED_IN = [
     "/", "/accounts/email/", "/accounts/password/change/", "/accounts/3rdparty/", "/accounts/2fa/",
-    "/accounts/2fa/totp/activate/", "/accounts/sessions/", "/linked/", "/accounts/logout/", "/privacy/",
+    "/accounts/2fa/totp/activate/", "/accounts/sessions/", "/linked/", "/username/", "/accounts/logout/", "/privacy/",
 ]
 PHONE = {"width": 360, "height": 740}
 

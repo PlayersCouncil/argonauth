@@ -42,7 +42,7 @@ def test_admin_needs_the_second_step_and_then_works(page: Page, base_url):
     admin_sign_in(page, base_url)
     # Back on the account pages, staff have a way in beside their name
     page.goto(base_url + "/")
-    expect(page.locator(".who")).to_have_text(re.compile(r"Admin Dashboard\s*·\s*Admin"))
+    expect(page.locator(".who")).to_have_text(re.compile(r"Mod Queue.*·\s*Admin Dashboard\s*·\s*Admin", re.S))
     page.get_by_role("link", name="Admin Dashboard").click()
     expect(page).to_have_url(base_url + "/admin/")
     for path in ("accounts/user/", "links/link/", "links/linkevent/", "accounts/reservedname/", "allauth_idp_oidc/client/"):

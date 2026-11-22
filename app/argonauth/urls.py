@@ -12,6 +12,7 @@ admin.site.login = secure_admin_login(admin.site.login)
 
 urlpatterns = [
     path("", views.profile, name="profile"),
+    path("username/", views.username_request, name="username_request"),
     path("privacy/", views.privacy, name="privacy"),
     # Before allauth's own URLs: the "you already have an account" step of a social login
     path("accounts/connect-existing/", views.connect_existing_view, name="connect_existing"),
@@ -20,6 +21,7 @@ urlpatterns = [
     # Discovery document, signing keys, authorize/token/userinfo/logout: listed by hand
     path("", include("oidc.urls")),
     path("", include("links.urls")),
+    path("", include("modqueue.urls")),
     path("i18n/", include("django.conf.urls.i18n")),
 ]
 

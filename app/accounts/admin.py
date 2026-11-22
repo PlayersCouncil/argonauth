@@ -21,7 +21,7 @@ class ArgonauthUserAdmin(UserAdmin):
 
 @admin.register(ReservedName)
 class ReservedNameAdmin(admin.ModelAdmin):
-    list_display = ("name", "source", "external_id", "held_for", "expires_at")
+    list_display = ("name", "source", "held_for", "expires_at")
     list_filter = ("source",)
     search_fields = ("name",)
 

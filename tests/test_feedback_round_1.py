@@ -2,16 +2,15 @@
 import re
 
 import pytest
-from django.core import mail
 from django.test import Client as Browser
 
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount
 
-from accounts.models import AccountEvent, User
+from accounts.models import AccountEvent
 
 from .helpers import PASSWORD, dummy_login, make_user
-from .test_pages import reenter_password, signed_in_browser
+from .test_pages import signed_in_browser
 
 pytestmark = pytest.mark.django_db
 
@@ -36,9 +35,7 @@ def test_header_and_footer_contents_sit_inside_a_bar_no_wider_than_the_site(clie
 def test_language_picker_acts_on_choice_with_no_change_button(client):
     body = client.get("/accounts/login/").content.decode()
     assert re.search(r'<select id="lang-select" name="language" data-autosubmit>', body)
-    visible = re.sub(r"<noscript>.*?</noscript>", "", body, flags=re.S)
-    assert ">Change<" not in visible
-    assert ">Change<" in body  # still there for a browser without script
+    assert ">Change<" not in body
 
 
 def test_staff_see_an_admin_dashboard_link_before_their_name():
@@ -228,12 +225,15 @@ def test_privacy_page_is_keturas_wording(client):
     assert "part of the community&#x27;s heritage" in body or "part of the community's heritage" in body
 
 
-def test_from_a_provider_only_the_id_and_email_are_kept(client):
+def test_what_a_provider_sends_is_kept_and_the_privacy_page_says_so(client):
+    """Ketura, 2026-11-22: keep the provider's answer as allauth stores it; the page describes it."""
     response = dummy_login(client, 4242, "merry@example.com")
     client.post(response["Location"], {"username": "merry", "display_name": "Merry", "email": "merry@example.com"})
     account = SocialAccount.objects.get()
     assert account.uid == "4242"
-    assert account.extra_data == {"email": "merry@example.com"}  # allauth would keep the provider's whole answer
+    assert account.extra_data["email"] == "merry@example.com" and len(account.extra_data) > 1
+    body = client.get("/privacy/").content.decode()
+    assert "various other account-related details" in body and "nothing else from it" not in body
 
 
 def kinds(user):

@@ -7,7 +7,6 @@ from django.dispatch import receiver
 from allauth.account import signals as account_signals
 from allauth.mfa import signals as mfa_signals
 from allauth.socialaccount import signals as social_signals
-from allauth.socialaccount.models import SocialAccount
 
 from .models import AccountEvent, User
 
@@ -103,15 +102,3 @@ def _profile_changed(sender, instance, **kwargs):
             record(instance, f"{field}_changed", f"{before[field]} -> {getattr(instance, field)}")
     if before["is_active"] != instance.is_active:
         record(instance, "enabled" if instance.is_active else "disabled")
-
-
-@receiver(pre_save, sender=SocialAccount)
-def _keep_only_what_the_privacy_page_says(sender, instance, **kwargs):
-    """From a provider we keep the ID and the email address it gave us, and nothing else.
-
-    allauth would store the provider's whole answer (Discord: username, avatar,
-    locale, flags...). The privacy page promises otherwise, so it is cut down
-    here, on every save, whichever code path is saving.
-    """
-    data = instance.extra_data or {}
-    instance.extra_data = {"email": data["email"]} if data.get("email") else {}

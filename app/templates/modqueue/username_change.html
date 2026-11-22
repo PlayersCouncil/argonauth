@@ -1,0 +1,10 @@
+{% load i18n %}
+<p class="queue-data">
+    {% if item.subject %}
+        <a href="{% url 'admin:accounts_user_change' item.subject.pk %}">{{ item.subject.display_name }}</a>:
+    {% endif %}
+    <code>{{ item.data.current }}</code> &rarr; <code>{{ item.data.requested }}</code>
+    {% if item.subject and item.subject.username != item.data.current and item.subject.username != item.data.requested %}
+        <span class="dim small">{% blocktranslate with now=item.subject.username %}(now {{ now }}){% endblocktranslate %}</span>
+    {% endif %}
+</p>

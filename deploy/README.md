@@ -59,10 +59,8 @@ logins until each is reconfigured; losing `.env` loses the database password.
 
 Then, in order:
 
-    # The names nobody may simply register: fixed words, and every Gemp player
+    # The words nobody may register as a username (admin, moderator, ...). Gemp names are not reserved
     docker exec argonauth python manage.py import_reserved_names
-    docker cp /path/to/player.csv argonauth:/tmp/player.csv
-    docker exec argonauth python manage.py import_reserved_names --gemp /tmp/player.csv
 
     # The first admin (asks for a password). Then sign in and switch on two-factor before opening /admin
     docker exec -it argonauth python manage.py create_admin YOURNAME you@example.com
@@ -226,6 +224,7 @@ From `mellon-plan/01`, with where each stands.
 - [ ] Security headers verified from outside (the `curl` above; securityheaders.com).
 - [ ] Mail reaches Gmail and Outlook inboxes, not spam. DKIM and DMARC in place.
 - [ ] Backup restored once onto a scratch container ("Rehearsing a restore").
+- [ ] Each staff account has a working email address: every new mod queue item is emailed to all of them.
 - [ ] Two staff accounts (`create_admin`) with two-factor. No seeded dev accounts exist (`seed_dev` refuses
       to run here; confirm `docker exec argonauth python manage.py shell -c "from accounts.models import User; print(list(User.objects.values_list('username', flat=True)))"`).
 - [ ] Privacy page read and agreed (`/privacy/`); it is also what Facebook will ask for.

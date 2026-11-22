@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     "allauth.idp.oidc",
     "oidc",
     "links",
+    "modqueue",
 ]
 
 MIDDLEWARE = [
@@ -117,6 +118,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "accounts.context.argonauth",
+                "modqueue.context.mod_queue",
             ],
         },
     },
@@ -211,16 +213,16 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_USERNAME_MIN_LENGTH = 3
 ACCOUNT_USERNAME_VALIDATORS = "accounts.validators.username_validators"
 ACCOUNT_ADAPTER = "accounts.adapter.AccountAdapter"
-# Reserved names (mellon-plan 02). Whole names are rows in ReservedName,
-# loaded by `manage.py import_reserved_names`; prefixes are checked here.
+# Reserved names: words nobody may register. Whole names are rows in
+# ReservedName, loaded by `manage.py import_reserved_names`; prefixes are
+# checked here. Names from Gemp and the other older systems are not reserved
+# (Ketura, 2026-11-22).
 RESERVED_USERNAME_PREFIXES = ("archive_",)
 RESERVED_USERNAMES = ("admin", "administrator", "moderator", "librarian", "playerscouncil", "decipher", "argonauth", "root", "support")
-# Whether people may change their own username on the profile page. Off by
-# Ketura's direction (2026-11-22): the username is shown, not editable; an admin
-# can change one in the admin. The rules below apply when it is on.
-USERNAME_CHANGES_ALLOWED = False
-# One username change per period, and the old name is kept for its previous owner that long
-USERNAME_CHANGE_COOLDOWN = timedelta(days=30)
+# Nobody changes their own username: they ask, and an admin approves it in the
+# mod queue (accounts/username_requests.py). The name they had is then kept
+# from everyone else for this long.
+PREVIOUS_USERNAME_HELD_FOR = timedelta(days=30)
 ACCOUNT_PRESERVE_USERNAME_CASING = True
 ACCOUNT_EMAIL_NOTIFICATIONS = True
 ACCOUNT_REAUTHENTICATION_REQUIRED = True

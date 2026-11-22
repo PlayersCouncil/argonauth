@@ -26,6 +26,10 @@ def erase(user):
     SocialAccount.objects.filter(user=user).delete()
     Authenticator.objects.filter(user=user).delete()
     ReservedName.objects.filter(held_for=user).delete()
+    # Their requests in the mod queue name them and quote them
+    from modqueue.models import Item
+
+    Item.objects.filter(subject=user).delete()
     from allauth.idp.oidc.models import Token
 
     Token.objects.filter(user=user).delete()

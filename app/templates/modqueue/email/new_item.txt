@@ -1,0 +1,15 @@
+{% load i18n %}{% autoescape off %}{% trans "A new item is waiting in the Argonauth mod queue:" %}
+
+    {{ item.title }}
+{% if note %}
+{% trans "They wrote:" %}
+
+    {{ note }}
+{% endif %}
+{% trans "See it and act on it here:" %}
+{{ url }}
+
+--
+{% trans "Argonauth, your Player's Council account" %}
+{{ site_url }}
+{% endautoescape %}

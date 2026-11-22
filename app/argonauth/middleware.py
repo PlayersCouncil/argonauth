@@ -40,14 +40,16 @@ class SecurityHeadersMiddleware:
 
 
 class StaffTwoFactorMiddleware:
-    """Staff may use the admin only with two-factor sign-in switched on (decision D5)."""
+    """Staff may use the admin and the mod queue only with two-factor sign-in switched on (decision D5)."""
+
+    PATHS = ("/admin/", "/moderation/")
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         user = getattr(request, "user", None)
-        if request.path.startswith("/admin/") and user is not None and user.is_authenticated and user.is_staff:
+        if request.path.startswith(self.PATHS) and user is not None and user.is_authenticated and user.is_staff:
             from allauth.mfa.utils import is_mfa_enabled
 
             if not is_mfa_enabled(user):

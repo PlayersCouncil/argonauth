@@ -13,9 +13,10 @@
   });
 
   // <form data-confirm="Question?" data-confirm-button="Remove">: ask first.
+  // The same two attributes on a submit button ask only when that button is used.
   var dialog = document.getElementById("confirm-dialog");
   if (!dialog || typeof dialog.showModal !== "function") {
-    return; // very old browser: the form submits without asking
+    return; // a browser too old for <dialog>: nothing is asked
   }
   var message = dialog.querySelector("#confirm-message");
   var yes = dialog.querySelector("[data-confirm-yes]");
@@ -25,13 +26,15 @@
 
   document.addEventListener("submit", function (event) {
     var form = event.target;
-    if (!form.matches("form[data-confirm]") || form.dataset.confirmed === "yes") {
+    var button = event.submitter || null;
+    var asks = button && button.dataset.confirm ? button : form;
+    if (!asks.dataset.confirm || form.dataset.confirmed === "yes") {
       return;
     }
     event.preventDefault();
-    pending = { form: form, submitter: event.submitter || null };
-    message.textContent = form.dataset.confirm;
-    yes.textContent = form.dataset.confirmButton || defaultYes;
+    pending = { form: form, submitter: button };
+    message.textContent = asks.dataset.confirm;
+    yes.textContent = asks.dataset.confirmButton || defaultYes;
     dialog.showModal();
     no.focus(); // the safe choice is the one Enter lands on
   });

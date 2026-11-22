@@ -27,7 +27,7 @@ class User(AbstractUser):
     language = models.CharField(
         _("language"), max_length=10, choices=settings.LANGUAGES, default=settings.LANGUAGE_CODE
     )
-    # When the username last changed, for the cooldown between changes
+    # When the username last changed (an admin approving a request)
     username_changed_at = models.DateTimeField(null=True, blank=True, editable=False)
     # Set by `erase_account`: personal data removed, kept only so that the ID
     # and its links cannot be claimed by someone else
@@ -49,22 +49,21 @@ class User(AbstractUser):
 
 
 class ReservedName(models.Model):
-    """A username that is spoken for (mellon-plan 02, "Reserved Names").
+    """A username that is spoken for.
 
-    Three kinds, told apart by `source`:
-      - a system ("gemp"): the name of an existing account there. Only the
-        Argonauth account holding a link to that old account may take it.
+    Two kinds, told apart by `source`:
       - "fixed": words nobody may take (admin, moderator, ...).
-      - "held": a name someone recently changed away from, kept for them
+      - "held": a name an account recently changed away from, kept for it
         until `expires_at` so it cannot be grabbed to impersonate them.
+
+    The names of accounts in Gemp and the other older systems are not reserved
+    (Ketura, 2026-11-22).
     """
 
     FIXED, HELD = "fixed", "held"
 
     name = models.CharField(max_length=30, unique=True, help_text="Lower-cased")
     source = models.CharField(max_length=16)
-    # The old account's ID in `source`, when source is a system
-    external_id = models.CharField(max_length=64, blank=True)
     held_for = models.ForeignKey(
         "accounts.User", null=True, blank=True, on_delete=models.CASCADE, related_name="held_names"
     )

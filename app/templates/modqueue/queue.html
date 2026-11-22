@@ -1,0 +1,72 @@
+{% extends "allauth/layouts/base.html" %}
+{% load i18n %}
+{# The moderation queue (admins only). Open items first; addressed ones stay findable. #}
+{% block head_title %}{% trans "Mod Queue" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Mod Queue" %}</h1>
+    <form method="get" class="queue-find">
+        <label class="visually-hidden" for="queue-q">{% trans "Search" %}</label>
+        <input type="text" id="queue-q" name="q" value="{{ q }}" placeholder="{% trans 'Username, title or note' %}">
+        <label class="visually-hidden" for="queue-status">{% trans "Show" %}</label>
+        <select id="queue-status" name="status" data-autosubmit>
+            {% for value, label in statuses %}
+                <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="secondary">{% trans "Find" %}</button>
+    </form>
+    {% if one %}
+        <p><a href="{% url 'mod_queue' %}">{% trans "Showing one item. See the whole queue." %}</a></p>
+    {% endif %}
+
+    <ul class="queue">
+        {% for item in page %}
+            <li class="queue-item{% if not item.is_open %} is-addressed{% endif %}" id="item-{{ item.pk }}" data-item="{{ item.pk }}">
+                <div class="queue-head">
+                    <span class="queue-title">{{ item.title }}</span>
+                    <span class="badge{% if item.is_open %} primary{% endif %}">{{ item.get_status_display }}</span>
+                    <span class="dim small">#{{ item.pk }} &middot; {{ item.kind_info.label }} &middot; {{ item.updated_at|date:"j M Y H:i" }}</span>
+                </div>
+                {% if item.kind_info.template %}{% include item.kind_info.template %}{% endif %}
+                <ol class="queue-log">
+                    {% for event in item.log %}
+                        <li>
+                            <strong>{% if event.user %}{{ event.user.username }}{% else %}{% trans "Argonauth" %}{% endif %}</strong>
+                            {{ event.label }}
+                            <time datetime="{{ event.at|date:'c' }}" class="dim small">{{ event.at|date:"j M Y H:i" }}</time>
+                            {% if event.note %}<span class="queue-note">{{ event.note }}</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+                <form method="post" action="{% url 'mod_queue_act' item.pk %}" class="queue-act">
+                    {% csrf_token %}
+                    <input type="hidden" name="back" value="?{{ request.GET.urlencode }}">
+                    <label class="visually-hidden" for="note-{{ item.pk }}">{% trans "Note" %}</label>
+                    <textarea id="note-{{ item.pk }}" name="note" rows="2" maxlength="2000" placeholder="{% trans 'Note (optional; kept with the item)' %}"></textarea>
+                    <div class="actions">
+                        {% if item.is_open %}
+                            {% for decision in item.kind_info.decisions %}
+                                <button type="submit" name="action" value="{{ decision.key }}" class="{% if decision.danger %}danger{% endif %}"
+                                        {% if decision.confirm %}data-confirm="{{ decision.confirm }}" data-confirm-button="{{ decision.label }}"{% endif %}>{{ decision.label }}</button>
+                            {% endfor %}
+                            <button type="submit" name="action" value="address" class="secondary">{% trans "Mark Addressed" %}</button>
+                        {% else %}
+                            <button type="submit" name="action" value="reopen" class="secondary">{% trans "Reopen" %}</button>
+                        {% endif %}
+                        <button type="submit" name="action" value="note" class="secondary">{% trans "Add Note" %}</button>
+                    </div>
+                </form>
+            </li>
+        {% empty %}
+            <li class="empty">{% if status == "open" and not q %}{% trans "Nothing is waiting." %}{% else %}{% trans "Nothing matches." %}{% endif %}</li>
+        {% endfor %}
+    </ul>
+
+    {% if page.has_other_pages %}
+        <p class="pager">
+            {% if page.has_previous %}<a href="?status={{ status }}&amp;q={{ q|urlencode }}&amp;page={{ page.previous_page_number }}">{% trans "Newer" %}</a>{% endif %}
+            <span class="dim">{% blocktranslate with n=page.number of=page.paginator.num_pages %}Page {{ n }} of {{ of }}{% endblocktranslate %}</span>
+            {% if page.has_next %}<a href="?status={{ status }}&amp;q={{ q|urlencode }}&amp;page={{ page.next_page_number }}">{% trans "Older" %}</a>{% endif %}
+        </p>
+    {% endif %}
+{% endblock content %}

@@ -3,6 +3,9 @@
 {% block head_title %}{% trans "Profile" %}{% endblock head_title %}
 {% block content %}
     <h1>{% trans "Profile" %}</h1>
+    {% if username_request %}
+        <p class="notice">{% blocktranslate with name=username_request.data.requested %}Your request to change your username to <strong>{{ name }}</strong> is waiting for an admin.{% endblocktranslate %} <a href="{% url 'username_request' %}">{% trans "See Request" %}</a></p>
+    {% endif %}
     <form method="post" novalidate>
         {% csrf_token %}
         {% element fields form=form %}

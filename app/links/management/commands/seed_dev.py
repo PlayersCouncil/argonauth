@@ -72,6 +72,12 @@ class Command(BaseCommand):
         if not is_mfa_enabled(admin):
             TOTP.activate(admin, DEV_ADMIN_TOTP_SECRET)
         call_command("import_reserved_names", stdout=self.stdout)
+        # Something waiting in the mod queue, so the queue is not empty on a first look
+        from accounts import username_requests
+
+        pippin = User.objects.get(username="pippin")
+        if not username_requests.pending_for(pippin) and not User.objects.filter(username__iexact="Peregrin").exists():
+            username_requests.request_change(pippin, "Peregrin", "Seeded example: it's my proper name.")
 
         for client_id, name, secret, redirects, post_logout, system, visible in CLIENTS:
             save_client(

@@ -7,6 +7,8 @@
         <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
         <link rel="stylesheet" href="{% static 'argonauth.css' %}">
         <script src="{% static 'argonauth.js' %}" defer></script>
+        {# Without JavaScript the site is not offered at all, rather than behaving differently (Ketura, 2026-11-22) #}
+        <noscript><link rel="stylesheet" href="{% static 'nojs.css' %}"></noscript>
         {% block extra_head %}{% endblock extra_head %}
     </head>
     <body>
@@ -16,6 +18,8 @@
                 {% if user.is_authenticated %}
                     <span class="who">
                         {% if user.is_staff %}
+                            <a href="{% url 'mod_queue' %}" class="queue-link">{% trans "Mod Queue" %}{% if mod_queue_open %} <span class="count">{{ mod_queue_open }}</span>{% endif %}</a>
+                            <span class="dot" aria-hidden="true">&middot;</span>
                             <a href="{% url 'admin:index' %}">{% trans "Admin Dashboard" %}</a>
                             <span class="dot" aria-hidden="true">&middot;</span>
                         {% endif %}
@@ -23,7 +27,7 @@
                     </span>
                     <a href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
                 {% else %}
-                    {# Choosing a language is the action; the button is only for browsers without script #}
+                    {# Choosing a language is the action: there is no button #}
                     <form class="lang" action="{% url 'set_language' %}" method="post">
                         {% csrf_token %}
                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -34,11 +38,16 @@
                                 <option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>
                             {% endfor %}
                         </select>
-                        <noscript><button type="submit" class="secondary">{% trans "Change" %}</button></noscript>
                     </form>
                 {% endif %}
             </div>
         </header>
+        <noscript>
+            <div class="nojs">
+                <h1>{% trans "JavaScript is switched off" %}</h1>
+                <p>{% trans "Argonauth needs JavaScript. Allow it for this site in your browser or script blocker, then reload the page." %}</p>
+            </div>
+        </noscript>
         <div class="mid">
             {% block shell %}
                 <main class="page">

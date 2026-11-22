@@ -2,7 +2,6 @@
 import io
 import re
 from datetime import timedelta
-
 import pytest
 from django.core import mail
 from django.core.management import CommandError, call_command
@@ -65,94 +64,33 @@ def test_session_cookie_flags(client):
 
 
 # --- Reserved names ----------------------------------------------------------
+# Only the fixed words, and for a while the name an account changed away from.
+# Gemp's player names are not reserved (Ketura, 2026-11-22).
 
-@pytest.fixture
-def gemp_names(tmp_path):
-    export = tmp_path / "player.csv"
-    export.write_text(
-        '"id","name"\n'
-        "4366,'--\n"            # the export tool's apostrophe before a leading hyphen
-        "21478,'-Gandalf-\n"
-        '11936,"0-psycho-0"\n'
-        '12345,"BasMelis"\n'
-        '99,"basmelis"\n'       # differs only in case: the first wins
-        '7,"O\'Brien"\n'        # an apostrophe that is part of nothing we strip
-        '8,"' + "x" * 31 + '"\n'
-    )
-    return export
-
-
-def test_import_reserves_fixed_words_and_gemp_names(gemp_names):
-    out = run("import_reserved_names", "--gemp", str(gemp_names))
+def test_import_reserves_the_fixed_words_and_is_repeatable():
+    out = run("import_reserved_names")
     assert ReservedName.objects.get(name="admin").source == "fixed"
-    bas = ReservedName.objects.get(name="basmelis")
-    assert (bas.source, bas.external_id) == ("gemp", "12345")
-    assert ReservedName.objects.filter(name="-gandalf-", external_id="21478").exists()
-    assert ReservedName.objects.filter(name="--", external_id="4366").exists()
-    assert not ReservedName.objects.filter(name__startswith="'").exists()
-    assert "skipped line 8" in out
-
-
-def test_import_is_repeatable(gemp_names):
-    run("import_reserved_names", "--gemp", str(gemp_names))
     count = ReservedName.objects.count()
-    out = run("import_reserved_names", "--gemp", str(gemp_names))
-    assert ReservedName.objects.count() == count and "0 Gemp name(s)" in out
+    assert f"Reserved {count} new word(s)" in out
+    assert "Reserved 0 new word(s)" in run("import_reserved_names")
+    assert ReservedName.objects.count() == count
 
 
-def test_import_refuses_a_file_without_the_expected_header(tmp_path):
-    bad = tmp_path / "x.csv"
-    bad.write_text("name,id\nFrodo,1\n")
-    with pytest.raises(CommandError):
-        run("import_reserved_names", "--gemp", str(bad))
-
-
-@pytest.mark.parametrize("username", ["BasMelis", "basmelis", "BASMELIS", "admin", "Moderator", "archive_frodo", "Archive_x"])
-def test_sign_up_refuses_reserved_names(client, gemp_names, username):
-    run("import_reserved_names", "--gemp", str(gemp_names))
+@pytest.mark.parametrize("username", ["admin", "Moderator", "archive_frodo", "Archive_x"])
+def test_sign_up_refuses_reserved_names(client, username):
+    run("import_reserved_names")
     response = sign_up(client, username=username)
     assert response.status_code == 200
     assert not User.objects.exists()
 
 
-def test_sign_up_says_why_a_gemp_name_is_kept(client, gemp_names):
-    run("import_reserved_names", "--gemp", str(gemp_names))
-    body = sign_up(client, username="BasMelis").content.decode()
-    assert "existing GEMP account" in body and "linked your GEMP account" in body
+def test_the_name_of_a_gemp_player_can_be_registered_like_any_other(client):
+    run("import_reserved_names")
+    assert sign_up(client, username="BasMelis").status_code == 302
+    assert User.objects.filter(username="BasMelis").exists()
 
 
-def test_only_the_holder_of_the_link_can_take_a_reserved_name(gemp_names, username_changes):
-    run("import_reserved_names", "--gemp", str(gemp_names))
-    owner, other = make_user("bas_m"), make_user("imposter")
-    form = {"display_name": "x", "language": "en", "username": "BasMelis"}
-
-    assert signed_in(other).post("/", form).status_code == 200
-    assert signed_in(owner).post("/", form).status_code == 200  # not yet linked
-
-    create_link(user=owner, system="gemp", external_id="12345", external_name="BasMelis", proof="password", linked_by="t")
-    assert signed_in(other).post("/", form).status_code == 200
-    assert signed_in(owner).post("/", form).status_code == 302
-    owner.refresh_from_db()
-    assert owner.username == "BasMelis"
-
-
-def test_a_link_to_a_different_gemp_account_does_not_unlock_the_name(gemp_names, username_changes):
-    run("import_reserved_names", "--gemp", str(gemp_names))
-    user = make_user("someone")
-    create_link(user=user, system="gemp", external_id="777", external_name="Other", proof="password", linked_by="t")
-    response = signed_in(user).post("/", {"display_name": "x", "language": "en", "username": "BasMelis"})
-    assert response.status_code == 200
-
-
-# --- Username changes --------------------------------------------------------
-# Off by default (Ketura, 2026-11-22). The rules for when it is on are still tested.
-
-@pytest.fixture
-def username_changes(settings):
-    settings.USERNAME_CHANGES_ALLOWED = True
-
-
-def test_by_default_the_username_is_shown_but_cannot_be_changed():
+def test_the_username_is_shown_but_cannot_be_changed_on_the_profile():
     frodo = make_user("frodo")
     browser = signed_in(frodo)
     page = browser.get("/").content.decode()
@@ -162,67 +100,6 @@ def test_by_default_the_username_is_shown_but_cannot_be_changed():
     frodo.refresh_from_db()
     assert frodo.username == "frodo" and frodo.display_name == "Mr. Underhill"
     assert not ReservedName.objects.exists()
-
-
-def change(browser, username):
-    return browser.post("/", {"display_name": "x", "language": "en", "username": username})
-
-
-def test_username_change_starts_a_cooldown_and_holds_the_old_name(username_changes):
-    frodo = make_user("frodo")
-    browser = signed_in(frodo)
-    assert change(browser, "underhill").status_code == 302
-
-    # No second change inside the cooldown
-    response = change(browser, "baggins")
-    assert response.status_code == 200 and b"changed your username recently" in response.content
-    frodo.refresh_from_db()
-    assert frodo.username == "underhill"
-
-    # Nobody else can take the old name meanwhile, at sign-up or by changing to it
-    assert sign_up(Browser(), username="frodo", email="x@example.com").status_code == 200
-    assert change(signed_in(make_user("sam")), "Frodo").status_code == 200
-    assert User.objects.filter(username__iexact="frodo").count() == 0
-
-
-def test_after_the_cooldown_the_name_can_change_again_and_the_old_one_is_free(settings, username_changes):
-    frodo = make_user("frodo")
-    browser = signed_in(frodo)
-    change(browser, "underhill")
-    past = timezone.now() - settings.USERNAME_CHANGE_COOLDOWN - timedelta(minutes=1)
-    User.objects.filter(pk=frodo.pk).update(username_changed_at=past)
-    ReservedName.objects.filter(name="frodo").update(expires_at=past + settings.USERNAME_CHANGE_COOLDOWN)
-
-    assert change(browser, "baggins").status_code == 302
-    assert change(signed_in(make_user("sam")), "frodo").status_code == 302
-
-
-def test_changing_only_the_capitals_is_not_a_change(username_changes):
-    frodo = make_user("frodo")
-    browser = signed_in(frodo)
-    assert change(browser, "Frodo").status_code == 302
-    assert change(browser, "FRODO").status_code == 302
-    frodo.refresh_from_db()
-    assert frodo.username == "FRODO" and frodo.username_changed_at is None
-    assert not ReservedName.objects.exists()
-
-
-def test_saving_the_profile_without_touching_the_username_is_always_allowed(username_changes):
-    frodo = make_user("frodo")
-    browser = signed_in(frodo)
-    change(browser, "underhill")
-    response = browser.post("/", {"display_name": "New Name", "language": "fr", "username": "underhill"})
-    assert response.status_code == 302
-
-
-def test_apps_are_told_the_new_username_and_the_same_sub(username_changes):
-    make_client()
-    frodo = make_user("frodo")
-    before = userinfo(sign_in_app(frodo)["access_token"]).json()
-    change(signed_in(frodo), "underhill")
-    frodo.refresh_from_db()
-    after = userinfo(sign_in_app(frodo)["access_token"]).json()
-    assert after["sub"] == before["sub"] and after["preferred_username"] == "underhill"
 
 
 # --- Staff and the admin -----------------------------------------------------

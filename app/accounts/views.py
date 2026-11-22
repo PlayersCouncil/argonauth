@@ -18,8 +18,8 @@ from allauth.socialaccount.models import SocialAccount, SocialLogin
 
 from argonauth.ratelimit import allow, client_ip
 
-from . import codes, connect_existing
-from .forms import ConnectCodeForm, ConnectPasswordForm, ProfileForm
+from . import codes, connect_existing, username_requests
+from .forms import ConnectCodeForm, ConnectPasswordForm, ProfileForm, UsernameRequestForm
 
 CODE_PURPOSE = "connect-existing"
 
@@ -33,7 +33,32 @@ def profile(request):
         translation.activate(user.language)  # the confirmation is in the language just chosen
         messages.success(request, _("Profile saved."))
         return redirect("profile")
-    return render(request, "accounts/profile.html", {"form": form})
+    return render(
+        request, "accounts/profile.html", {"form": form, "username_request": username_requests.pending_for(request.user)}
+    )
+
+
+@login_required
+def username_request(request):
+    """Ask an admin for a different username: the name wanted, and why."""
+    pending = username_requests.pending_for(request.user)
+    if pending:
+        if request.method == "POST" and request.POST.get("action") == "withdraw":
+            username_requests.withdraw(pending, request.user)
+            messages.success(request, _("Request withdrawn."))
+            return redirect("profile")
+        return render(request, "accounts/username_request.html", {"pending": pending})
+
+    form = UsernameRequestForm(request.POST or None, user=request.user)
+    if request.method == "POST" and form.is_valid():
+        # Each request emails every admin, so there is a ceiling on them
+        if not allow("username-request", request.user.pk, 3, 24 * 60 * 60):
+            messages.error(request, _("You've asked several times today. Try again tomorrow."))
+            return redirect("username_request")
+        username_requests.request_change(request.user, form.cleaned_data["username"], form.cleaned_data["reason"])
+        messages.success(request, _("Request sent. An admin will look at it, and you'll get an email either way."))
+        return redirect("profile")
+    return render(request, "accounts/username_request.html", {"form": form})
 
 
 def privacy(request):

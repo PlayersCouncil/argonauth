@@ -1,0 +1,12 @@
+/* Loaded only inside <noscript> (layouts/base.html): with JavaScript off the
+   site is not offered at all, rather than working slightly differently. */
+.mid, .lang, .who, dialog { display: none !important; }
+.nojs {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: var(--site);
+  margin: 0 auto;
+  padding: 2.5rem;
+  background: var(--page);
+}
+body > noscript { flex: 1; display: flex; justify-content: center; min-height: 0; }
