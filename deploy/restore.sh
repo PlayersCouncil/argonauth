@@ -1,5 +1,6 @@
 #!/bin/sh
-# Restore a dump made by backup.sh into the running argonauth_db container.
+# Restore a dump made by backup.sh into this checkout's running database container
+# (<instance>_db: argonauth_db unless docker/.env names the instance otherwise).
 #
 #     sudo /srv/argonauth/deploy/restore.sh /srv/argonauth/backups/argonauth-2026-12-01T0330Z.sql.gz
 #
@@ -10,9 +11,10 @@ set -eu
 
 DUMP=${1:?usage: restore.sh <dump.sql.gz>}
 [ -r "$DUMP" ] || { echo "restore: cannot read $DUMP" >&2; exit 1; }
-CONTAINER=${ARGONAUTH_DB_CONTAINER:-argonauth_db}
+. "$(dirname "$0")/lib.sh"   # INSTANCE, APP, DB: this checkout's own containers
+CONTAINER=${ARGONAUTH_DB_CONTAINER:-$DB}
 
-if docker ps --format '{{.Names}}' | grep -qx argonauth && [ "$CONTAINER" = argonauth_db ]; then
+if docker ps --format '{{.Names}}' | grep -qx "$APP" && [ "$CONTAINER" = "$DB" ]; then
     echo "restore: the app container is running. Stop it first:  docker compose stop argonauth" >&2
     exit 1
 fi

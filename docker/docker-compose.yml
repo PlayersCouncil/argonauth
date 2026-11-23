@@ -17,8 +17,25 @@
 #   secrets/    the token signing key, made once and backed up by hand
 #
 # Everything is published on 127.0.0.1 only; on the droplet host nginx is in front.
+#
+# More than one Argonauth on one machine (auth and dev-auth on the droplet, say):
+# each is its own checkout of this repository with its own docker/.env, and the
+# only things that must differ between them are in that file:
+#
+#   ARGONAUTH_INSTANCE   this one's name. Everything Docker would otherwise share is
+#                        named after it: the compose project, the containers
+#                        (<instance>, <instance>_db, <instance>_mail), the image, and
+#                        the network. Unset, it is "argonauth".
+#   ARGONAUTH_PORT, ARGONAUTH_DB_PORT (and ARGONAUTH_MAIL_PORT locally)
+#
+# Nothing in this file is edited for a second instance. There is no network
+# section on purpose: Compose gives every project a network of its own, named
+# after the project (<instance>_default), and inside it the services find each
+# other by service name (argonauth_db, mailpit), which is the same in every
+# instance because each instance only sees its own network. No subnets or fixed
+# addresses to keep apart.
 
-name: argonauth
+name: ${ARGONAUTH_INSTANCE:-argonauth}
 
 x-logging: &logging
   driver: json-file
@@ -29,8 +46,8 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
-    image: argonauth:local
-    container_name: argonauth
+    image: ${ARGONAUTH_INSTANCE:-argonauth}:local
+    container_name: ${ARGONAUTH_INSTANCE:-argonauth}
     restart: ${ARGONAUTH_RESTART:?copy one of the .env examples to docker/.env first}
     depends_on:
       argonauth_db:
@@ -39,6 +56,7 @@ services:
     # never sees the database root password. A new setting must be added here
     # as well as to the .env examples.
     environment:
+      ARGONAUTH_INSTANCE: ${ARGONAUTH_INSTANCE:-}
       ARGONAUTH_LOCAL: ${ARGONAUTH_LOCAL:-}
       ARGONAUTH_DEBUG: ${ARGONAUTH_DEBUG:-}
       ARGONAUTH_RATE_LIMIT_SCALE: ${ARGONAUTH_RATE_LIMIT_SCALE:-}
@@ -99,7 +117,7 @@ services:
   # The service name is the database host the app uses.
   argonauth_db:
     image: mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b   # LTS, to May 2029
-    container_name: argonauth_db
+    container_name: ${ARGONAUTH_INSTANCE:-argonauth}_db
     restart: ${ARGONAUTH_RESTART}
     environment:
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set in docker/.env}
@@ -129,7 +147,7 @@ services:
   mailpit:
     profiles: [local]
     image: axllent/mailpit:latest
-    container_name: argonauth_mail
+    container_name: ${ARGONAUTH_INSTANCE:-argonauth}_mail
     ports:
       - "127.0.0.1:${ARGONAUTH_MAIL_PORT:-1631}:8025"
     logging: *logging

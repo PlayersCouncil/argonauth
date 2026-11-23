@@ -142,7 +142,7 @@ the last stylesheet un-hides it.
 | `app/modqueue/` | The moderation queue: items waiting for an admin, what was done to each, the emails to staff. `accounts/username_requests.py` is its one kind of item so far |
 | `client/reference_client.py` | A complete app integration in one file |
 | `app/templates/`, `app/static/` | Every page is ours; allauth's are overridden |
-| `docker/docker-compose.yml` | `argonauth` + `argonauth_db` (+ Mailpit locally), published on 127.0.0.1 only |
+| `docker/docker-compose.yml` | `argonauth` + `argonauth_db` (+ Mailpit locally), published on 127.0.0.1 only. Project, containers, image and network are named after `ARGONAUTH_INSTANCE` in `docker/.env`, so a second Argonauth can run beside this one: `deploy/README.md`, "A Second Instance" |
 | `docker/.env.*.example` | The settings for each place it runs |
 | `docker/entrypoint.sh` | Container start |
 | `Dockerfile` | The image. At the repo root because the build needs `app/` and `requirements.txt` |

@@ -5,19 +5,22 @@
 #     sudo /srv/argonauth/deploy/install-cron.sh --remove    take them out again
 #     /srv/argonauth/deploy/install-cron.sh --show           print what would be installed
 #
-# Everything scheduled for Argonauth is in the one file this writes,
-# /etc/cron.d/argonauth. Nothing runs inside the containers on a timer.
+# Everything scheduled for this Argonauth is in the one file this writes,
+# /etc/cron.d/<instance> (/etc/cron.d/argonauth unless docker/.env names it otherwise;
+# a second instance on the droplet gets its own file, log and backups).
+# Nothing runs inside the containers on a timer.
 # What each job is for, and how to check it ran: deploy/README.md, "Scheduled jobs".
 set -eu
 
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
-CRON_FILE=${ARGONAUTH_CRON_FILE:-/etc/cron.d/argonauth}
-LOGROTATE_FILE=${ARGONAUTH_LOGROTATE_FILE:-/etc/logrotate.d/argonauth}
-LOG=/var/log/argonauth-cron.log
+. "$(dirname "$0")/lib.sh"   # ROOT, INSTANCE, APP
+CRON_FILE=${ARGONAUTH_CRON_FILE:-/etc/cron.d/$INSTANCE}
+LOGROTATE_FILE=${ARGONAUTH_LOGROTATE_FILE:-/etc/logrotate.d/$INSTANCE}
+LOG=/var/log/$INSTANCE-cron.log
 
 cron_contents() {
     cat <<CRON
-# Argonauth's scheduled jobs. Written by $ROOT/deploy/install-cron.sh: edit that, not this.
+# Scheduled jobs of the Argonauth at $ROOT (instance "$INSTANCE").
+# Written by $ROOT/deploy/install-cron.sh: edit that, not this.
 # Times are the droplet's clock (UTC). Output goes to $LOG.
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -26,10 +29,10 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 30 3 * * *  root  $ROOT/deploy/backup.sh >> $LOG 2>&1
 
 # 04:10  Delete accounts that never verified an email address in 7 days
-10 4 * * *  root  docker exec argonauth python manage.py prune_unverified >> $LOG 2>&1
+10 4 * * *  root  docker exec $APP python manage.py prune_unverified >> $LOG 2>&1
 
 # 04:20  Delete expired sessions, expired app tokens and lapsed username holds
-20 4 * * *  root  docker exec argonauth python manage.py housekeeping >> $LOG 2>&1
+20 4 * * *  root  docker exec $APP python manage.py housekeeping >> $LOG 2>&1
 CRON
 }
 
@@ -53,7 +56,7 @@ case "${1:-}" in
     exit 0 ;;
 --remove)
     rm -f "$CRON_FILE" "$LOGROTATE_FILE"
-    echo "Removed $CRON_FILE and $LOGROTATE_FILE. Argonauth now has no scheduled jobs."
+    echo "Removed $CRON_FILE and $LOGROTATE_FILE. This Argonauth ($INSTANCE) now has no scheduled jobs."
     exit 0 ;;
 "") ;;
 *)  echo "usage: install-cron.sh [--show | --remove]" >&2; exit 2 ;;

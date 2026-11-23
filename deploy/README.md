@@ -5,7 +5,8 @@ Everything runs as root on the droplet unless a step says otherwise.
 
 | File here | What it is |
 |---|---|
-| `nginx/auth.lotrtcgpc.net.conf` | The site file for host nginx |
+| `nginx-conf.sh` | Prints the site file for host nginx, filled in from `docker/.env` (template: `nginx/site.conf.template`) |
+| `lib.sh` | Shared by the scripts: finds this checkout and reads which instance it is |
 | `install-cron.sh` | Installs every scheduled job, and prints what it installed |
 | `backup.sh` | Nightly database dump (run by cron, or by hand) |
 | `restore.sh` | Puts a dump back |
@@ -74,9 +75,15 @@ default export works; its leading apostrophes on names starting with `-` are und
 
 ## nginx
 
-    cp /srv/argonauth/deploy/nginx/auth.lotrtcgpc.net.conf /etc/nginx/sites-available/
+    /srv/argonauth/deploy/nginx-conf.sh              # look at it first; it only prints
+    /srv/argonauth/deploy/nginx-conf.sh > /etc/nginx/sites-available/auth.lotrtcgpc.net.conf
     ln -s ../sites-available/auth.lotrtcgpc.net.conf /etc/nginx/sites-enabled/
     nginx -t && systemctl reload nginx
+
+The script fills the template with four things from `docker/.env` and its own location: the
+host name (from `ARGONAUTH_SITE_URL`), `ARGONAUTH_PORT`, this checkout's folder, and the
+instance name. Run it again after changing any of those, or after a `git pull` that changed
+the template.
 
 It uses two nginx snippets the droplet already has: its certificate lines, and `snippets/proxy.conf`.
 What it does beyond proxying:
@@ -97,6 +104,55 @@ Check from outside:
     curl -sI https://auth.lotrtcgpc.net/accounts/login/ | grep -iE "strict-transport|content-security|x-frame|set-cookie"
     curl -s https://auth.lotrtcgpc.net/.well-known/openid-configuration | head -c 300    # issuer must be https://auth.lotrtcgpc.net
 
+## A Second Instance (dev-auth)
+
+Two Argonauths can run side by side on one droplet, for instance `auth.lotrtcgpc.net` and
+`dev-auth.lotrtcgpc.net`. Each is **its own checkout with its own `docker/.env`**, and
+nothing else: no file in the repository is edited for the second one.
+
+What keeps them apart is one line in `docker/.env`, `ARGONAUTH_INSTANCE`, plus the ports:
+
+| | First | Second |
+|---|---|---|
+| Checkout | `/srv/argonauth` | `/srv/argonauth_dev` |
+| `ARGONAUTH_INSTANCE` | `argonauth` | `argonauth_dev` |
+| `ARGONAUTH_PORT` | `1630` | `1640` |
+| `ARGONAUTH_DB_PORT` | `3310` | `3311` |
+| `ARGONAUTH_SITE_URL` | `https://auth.lotrtcgpc.net` | `https://dev-auth.lotrtcgpc.net` |
+
+Everything that would otherwise collide is named after the instance:
+
+| Thing | Named |
+|---|---|
+| Compose project, and so its network | `<instance>`, `<instance>_default` |
+| Containers | `<instance>`, `<instance>_db` |
+| Image | `<instance>:local` (so the two can run different versions of the code) |
+| Cron file, logrotate file, cron log | `/etc/cron.d/<instance>`, `/etc/logrotate.d/<instance>`, `/var/log/<instance>-cron.log` |
+| Backups | `<checkout>/backups/<instance>-<UTC time>.sql.gz` |
+| nginx rate-limit zones | `<instance>_general`, `<instance>_entrance` |
+| Browser cookies | The first keeps `sessionid` etc.; a named one uses `<instance>_sessionid` etc. |
+
+Kept apart by being in different folders: the database files, the collected static files, the
+signing key (`docker/database`, `static`, `secrets`), and `.env` with its own secrets. **Give
+the second instance its own `ARGONAUTH_SECRET_KEY`, database passwords and signing key; do
+not copy the first one's.** Its accounts, apps (`client save`) and admins are its own too.
+
+Setting it up is this whole document again from "Before The First Start", in the second
+checkout, with the values above: a DNS record for the new name, `nginx-conf.sh` for its site
+file, `install-cron.sh` for its jobs if it should have any. Every command in this document
+that says `docker exec argonauth ...` is `docker exec argonauth_dev ...` there, and
+`docker compose` commands are run from that checkout's `docker` folder.
+
+Three things to decide for a dev instance in particular:
+
+- **Mail.** With real SMTP settings it sends real email, under the same "[Argonauth]" subject
+  as the real one. Give it a sender that says dev, or point it at a mail catcher.
+- **Discord and Google** each need the dev callback address added to the application (or a
+  separate application), or sign-in through them fails there.
+- **Apps.** An app talks to one Argonauth: a dev Gemp or Red Book that should use dev-auth
+  needs its own client registered there (`docker exec argonauth_dev python manage.py client save ...`)
+  and dev-auth's address as its issuer.
+
 ## Scheduled Jobs
 
 There are three, all run by the droplet's own cron reaching into the containers. Nothing
@@ -106,7 +162,7 @@ installed:
     /srv/argonauth/deploy/install-cron.sh --show     # look first; changes nothing
     sudo /srv/argonauth/deploy/install-cron.sh       # install, or update after a git pull
 
-It writes one file, `/etc/cron.d/argonauth`, and one logrotate file. That cron file is the
+It writes one file, `/etc/cron.d/argonauth` (named after the instance), and one logrotate file. That cron file is the
 complete list of what is scheduled for Argonauth:
 
 | When (UTC) | Job | What it does | If it stops running |

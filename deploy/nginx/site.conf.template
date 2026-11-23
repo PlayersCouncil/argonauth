@@ -1,28 +1,30 @@
-# Argonauth at auth.lotrtcgpc.net. The app container publishes 127.0.0.1:1630
-# (ARGONAUTH_PORT in /srv/argonauth/docker/.env).
+# Argonauth at @HOST@ (instance "@INSTANCE@", checkout @ROOT@).
+# The app container publishes 127.0.0.1:@PORT@ (ARGONAUTH_PORT in @ROOT@/docker/.env).
 #
-# Install:  deploy/README.md, "nginx".
+# Written by @ROOT@/deploy/nginx-conf.sh from deploy/nginx/site.conf.template:
+# change the template and run that again, not this file. Install: deploy/README.md, "nginx".
 #
 # The app is told the visitor's address in X-Real-IP (snippets/proxy.conf) and
 # believes that header, so it must never be reachable except through here.
 
 # Rate limits, per visitor address. Defined here (http context) because only
-# this site uses them. The app has its own limits as well; these keep floods
+# this site uses them, and named after the instance so that a second Argonauth on
+# this droplet can have its own. The app has its own limits as well; these keep floods
 # from reaching it at all.
-limit_req_zone $binary_remote_addr zone=argonauth_general:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=@INSTANCE@_general:10m rate=10r/s;
 # Typing a password, asking for a reset, signing up: a person does these a few times a minute
-limit_req_zone $binary_remote_addr zone=argonauth_entrance:10m rate=30r/m;
+limit_req_zone $binary_remote_addr zone=@INSTANCE@_entrance:10m rate=30r/m;
 
 # Pages link to copies of the static files named after their contents
 # (argonauth.3f2a9c1b6d70.css). Such a file never changes, so browsers may keep
 # it for a year; anything else in /static/ is re-checked after an hour.
-map $uri $argonauth_static_expires {
+map $uri $@INSTANCE@_static_expires {
         default                          1h;
         "~\.[0-9a-f]{12}\.[a-z0-9]+$"    1y;
 }
 
 server {
-        server_name auth.lotrtcgpc.net;
+        server_name @HOST@;
         include snippets/ssl-example.org.conf;
 
         # Forms and JSON only; nothing is uploaded here
@@ -45,16 +47,16 @@ server {
         # CSS, JS and the admin's assets: written by the app into this folder at
         # start (collectstatic), served here without touching the app.
         location /static/ {
-                alias /srv/argonauth/docker/static/;
+                alias @ROOT@/docker/static/;
                 access_log off;
-                expires $argonauth_static_expires;
+                expires $@INSTANCE@_static_expires;
         }
 
         # Where passwords and codes are submitted
         location ~ ^/accounts/(login|signup|password/reset|connect-existing|reauthenticate|2fa/authenticate) {
-                limit_req zone=argonauth_entrance burst=15 nodelay;
+                limit_req zone=@INSTANCE@_entrance burst=15 nodelay;
                 include snippets/proxy.conf;
-                proxy_pass http://127.0.0.1:1630;
+                proxy_pass http://127.0.0.1:@PORT@;
         }
 
         # The apps' own servers call these (token, userinfo, the Link API), many
@@ -62,12 +64,12 @@ server {
         # and rate-limits each call per client; no per-address limit here.
         location ~ ^/(identity/o/api/|api/v1/) {
                 include snippets/proxy.conf;
-                proxy_pass http://127.0.0.1:1630;
+                proxy_pass http://127.0.0.1:@PORT@;
         }
 
         location / {
-                limit_req zone=argonauth_general burst=40 nodelay;
+                limit_req zone=@INSTANCE@_general burst=40 nodelay;
                 include snippets/proxy.conf;
-                proxy_pass http://127.0.0.1:1630;
+                proxy_pass http://127.0.0.1:@PORT@;
         }
 }

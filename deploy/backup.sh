@@ -3,7 +3,8 @@
 #
 #     sudo /srv/argonauth/deploy/backup.sh
 #
-# Writes a compressed dump to /srv/argonauth/backups, keeps the newest
+# Writes a compressed dump to the backups folder of this checkout, named
+# <instance>-<UTC time>.sql.gz, keeps the newest
 # ARGONAUTH_BACKUP_KEEP (default 30), and, if ARGONAUTH_BACKUP_S3_URI is set in
 # docker/.env, copies the new dump to that DO Space folder with s3cmd.
 #
@@ -15,18 +16,13 @@
 #     docker/secrets/oidc_signing_key.pem     docker/.env
 set -eu
 
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
-ENV_FILE="$ROOT/docker/.env"
+. "$(dirname "$0")/lib.sh"   # ROOT, ENV_FILE, setting, INSTANCE, DB
 BACKUPS="$ROOT/backups"
 STAMP=$(date -u +%Y-%m-%dT%H%MZ)
-OUT="$BACKUPS/argonauth-$STAMP.sql.gz"
+# Named after the instance, so two instances may share one Space folder without
+# either one pruning the other's dumps
+OUT="$BACKUPS/$INSTANCE-$STAMP.sql.gz"
 
-setting() {  # setting NAME [default]: read one value from docker/.env without running it as shell
-    value=$(sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1 | sed 's/[[:space:]]*#.*$//')
-    printf '%s' "${value:-${2:-}}"
-}
-
-[ -r "$ENV_FILE" ] || { echo "backup: cannot read $ENV_FILE" >&2; exit 1; }
 KEEP=$(setting ARGONAUTH_BACKUP_KEEP 30)
 S3_URI=$(setting ARGONAUTH_BACKUP_S3_URI)
 DATABASE=$(setting MARIADB_DATABASE argonauth)
@@ -36,7 +32,7 @@ chmod 700 "$BACKUPS"
 
 # The root password is read inside the container from its own environment, so it
 # never appears on a command line or in the process list of the host.
-docker exec argonauth_db sh -c \
+docker exec "$DB" sh -c \
     'exec mariadb-dump --user=root --password="$MARIADB_ROOT_PASSWORD" --single-transaction --routines --databases "$1"' \
     sh "$DATABASE" | gzip -9 > "$OUT.partial"
 
@@ -50,7 +46,7 @@ chmod 600 "$OUT"
 echo "backup: wrote $OUT ($(du -h "$OUT" | cut -f1))"
 
 # Keep the newest $KEEP
-ls -1t "$BACKUPS"/argonauth-*.sql.gz | tail -n +"$((KEEP + 1))" | while read -r old; do
+ls -1t "$BACKUPS/$INSTANCE"-2*.sql.gz | tail -n +"$((KEEP + 1))" | while read -r old; do
     rm -f -- "$old"
     echo "backup: removed $old"
 done
@@ -63,7 +59,7 @@ if [ -n "$S3_URI" ]; then
     s3cmd --quiet put "$OUT" "${S3_URI%/}/"
     echo "backup: copied to ${S3_URI%/}/"
     # The Space keeps the same number. Names sort by date, so the oldest come first.
-    s3cmd ls "${S3_URI%/}/" | awk '{print $4}' | grep 'argonauth-.*\.sql\.gz$' | sort | head -n -"$KEEP" | while read -r old; do
+    s3cmd ls "${S3_URI%/}/" | awk '{print $4}' | grep "/$INSTANCE-2[^/]*\.sql\.gz\$" | sort | head -n -"$KEEP" | while read -r old; do
         s3cmd --quiet del "$old"
         echo "backup: removed $old"
     done

@@ -10,6 +10,7 @@ unsafe value stops the app from starting instead of falling back to
 something convenient.
 """
 import os
+import re
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -321,6 +322,17 @@ if not LOCAL:
     ALLAUTH_TRUSTED_CLIENT_IP_HEADER = "X-Real-IP"
 
 # --- Sessions and cookies ----------------------------------------------------
+# Which Argonauth this is, when more than one runs on a machine (docker/.env). Browsers
+# keep cookies per host name and ignore the port, so two instances on localhost would
+# sign each other out; a named instance therefore names its cookies after itself.
+# The ordinary instance keeps the ordinary names.
+INSTANCE = env("ARGONAUTH_INSTANCE", "argonauth")
+if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", INSTANCE):
+    raise ImproperlyConfigured("ARGONAUTH_INSTANCE: lower-case letters, digits and underscores, starting with a letter")
+if INSTANCE != "argonauth":
+    SESSION_COOKIE_NAME = f"{INSTANCE}_sessionid"
+    CSRF_COOKIE_NAME = f"{INSTANCE}_csrftoken"
+    LANGUAGE_COOKIE_NAME = f"{INSTANCE}_language"
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True  # sliding: 30 days from last use
 SESSION_COOKIE_HTTPONLY = True
