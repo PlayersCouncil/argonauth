@@ -1,6 +1,7 @@
 import uuid
 
 import pytest
+from django.conf import settings
 from django.core import mail
 
 from accounts.models import User
@@ -126,3 +127,15 @@ def test_emails_are_signed_by_argonauth_not_by_a_hostname(client, settings):
     assert body.rstrip().endswith("Argonauth, your Player's Council account\n" + settings.SITE_URL)
     assert mail.outbox[0].subject.startswith("[Argonauth] ")
     assert mail.outbox[0].from_email == "Argonauth <accounts@lotrtcgpc.net>"
+
+
+@pytest.mark.parametrize("language", ["pl", "pt-br", "en"])
+def test_an_account_keeps_the_language_it_was_registered_in(client, language):
+    client.cookies[settings.LANGUAGE_COOKIE_NAME] = language
+    assert sign_up(client).status_code == 302
+    assert User.objects.get().language == language
+
+
+def test_a_browser_asking_for_a_language_we_do_not_have_gets_an_english_account(client):
+    assert sign_up(client, HTTP_ACCEPT_LANGUAGE="ja").status_code == 302
+    assert User.objects.get().language == "en"

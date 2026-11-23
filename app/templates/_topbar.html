@@ -1,0 +1,36 @@
+{% load i18n %}{# The header of every page, and of the admin (in_admin=True). Styled by bars.css. #}
+<header class="top">
+    <div class="bar">
+        <a class="brand" href="{% url 'profile' %}">Argonauth</a>
+        {% if user.is_authenticated %}
+            <span class="who">
+                {% if user.is_staff %}
+                    <a href="{% url 'mod_queue' %}" class="queue-link">{% trans "Mod Queue" %}{% if mod_queue_open %} <span class="count">{{ mod_queue_open }}</span>{% endif %}</a>
+                    <span class="dot" aria-hidden="true">&middot;</span>
+                    {# One slot, two labels: into the admin from the site, back to the site from the admin #}
+                    {% if in_admin %}
+                        <a href="{% url 'profile' %}">{% trans "Main Site" %}</a>
+                    {% else %}
+                        <a href="{% url 'admin:index' %}">{% trans "Admin Dashboard" %}</a>
+                    {% endif %}
+                    <span class="dot" aria-hidden="true">&middot;</span>
+                {% endif %}
+                <span class="top-user">{{ user.display_name }}</span>
+            </span>
+            <a href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
+        {% else %}
+            {# Choosing a language is the action: there is no button #}
+            <form class="lang" action="{% url 'set_language' %}" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <label class="visually-hidden" for="lang-select">{% trans "Language" %}</label>
+                <select id="lang-select" name="language" data-autosubmit>
+                    {% get_available_languages as languages %}
+                    {% for code, name in languages %}
+                        <option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        {% endif %}
+    </div>
+</header>

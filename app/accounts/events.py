@@ -28,6 +28,15 @@ def _signed_in(sender, request, user, **kwargs):
     record(user, "signed_in", request=request)
 
 
+@receiver(account_signals.authentication_step_completed)
+def _step_completed(sender, request, user, method, **kwargs):
+    """The right password, before any second step. Followed by "signed_in" when the
+    sign-in completes: one without the other is someone stuck at the two-factor step,
+    which is what an admin checks before removing two-factor (README, Admin Tasks)."""
+    if method == "password":
+        record(user, "password_accepted", request=request)
+
+
 @receiver(account_signals.user_signed_up)
 def _signed_up(sender, request, user, **kwargs):
     record(user, "signed_up", request=request)
@@ -102,3 +111,16 @@ def _profile_changed(sender, instance, **kwargs):
             record(instance, f"{field}_changed", f"{before[field]} -> {getattr(instance, field)}")
     if before["is_active"] != instance.is_active:
         record(instance, "enabled" if instance.is_active else "disabled")
+        if not instance.is_active:
+            end_sessions(instance)
+
+
+def end_sessions(user):
+    """Sign the account out everywhere. A disabled account's sessions are refused anyway,
+    but left alone they would come back to life when the account is enabled again:
+    including a session belonging to whoever it was disabled to keep out.
+    (Found by the browser test for ADM-05/06.)"""
+    from allauth.usersessions.models import UserSession
+
+    for session in UserSession.objects.filter(user=user):
+        session.end()

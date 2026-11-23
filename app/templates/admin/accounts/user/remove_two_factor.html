@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls %}
+{% block breadcrumbs %}
+    <div class="breadcrumbs">
+        <a href="{% url 'admin:index' %}">Home</a>
+        &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+        &rsaquo; <a href="{% url opts|admin_urlname:'change' original.pk %}">{{ original }}</a>
+        &rsaquo; Remove two-factor
+    </div>
+{% endblock %}
+{% block content %}
+    <p>
+        For someone who has lost both their authenticator app and their recovery codes. Their authenticator and
+        any remaining recovery codes are deleted, they are emailed, and they can then sign in with the password alone.
+    </p>
+    <p>Before you do this (README, "Removing someone's two-factor"):</p>
+    <ol>
+        <li>The <a href="{% url 'admin:accounts_accountevent_changelist' %}?user__id__exact={{ original.pk }}">account log</a>
+            shows a recent <code>password_accepted</code> with no <code>signed_in</code> after it: they know the password and are stuck at the second step.</li>
+        <li>They have replied from the account's verified email address to a message you sent there.</li>
+        <li>For a staff account: another admin has confirmed by voice or from a known Discord account. Never on email alone.</li>
+    </ol>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_div }}
+        <div class="submit-row">
+            <input type="submit" class="default" value="Remove Two-Factor">
+            <a href="{% url opts|admin_urlname:'change' original.pk %}" class="closelink">Cancel</a>
+        </div>
+    </form>
+{% endblock %}

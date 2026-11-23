@@ -3,13 +3,14 @@ import re
 
 import pytest
 from django.core import mail
+from django.test import Client as Browser
 
 from accounts.erasure import erase
 from accounts.models import AccountEvent, ReservedName, User
 from modqueue import queue
 from modqueue.models import Event, Item
 
-from .helpers import make_client, make_user, sign_in_app, userinfo
+from .helpers import PASSWORD, make_client, make_user, sign_in_app, userinfo
 from .test_hardening import run, signed_in, staff_browser
 
 pytestmark = pytest.mark.django_db
@@ -254,3 +255,150 @@ def test_every_page_carries_the_no_javascript_block(client, frodo):
         assert re.search(r'<noscript>\s*<div class="nojs">', body)
         # Nothing behaves differently without script: no fallback buttons anywhere
         assert len(re.findall(r"<noscript>", body)) == 2
+
+
+# --- Removing someone's two-factor for them (Ketura, 2026-11-22) -------------------
+
+def with_two_factor(user):
+    from allauth.mfa.models import Authenticator
+    from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
+    from allauth.mfa.totp.internal.auth import TOTP
+
+    TOTP.activate(user, "JBSWY3DPEHPK3PXP")
+    RecoveryCodes.activate(user)
+    assert Authenticator.objects.filter(user=user).count() == 2
+    return user
+
+
+def test_an_admin_removes_two_factor_only_with_a_reason(frodo):
+    from django.contrib.admin.models import LogEntry
+
+    from accounts import two_factor
+
+    with_two_factor(frodo)
+    browser = staff_browser()
+    page = browser.get(f"/admin/accounts/user/{frodo.pk}/change/").content.decode()
+    assert f"/admin/accounts/user/{frodo.pk}/remove-two-factor/" in page
+    url = f"/admin/accounts/user/{frodo.pk}/remove-two-factor/"
+    assert "password_accepted" in browser.get(url).content.decode()  # what to check first
+
+    assert browser.post(url, {"reason": "  "}).status_code == 200
+    assert two_factor.is_on(frodo) and not mail.outbox
+
+    response = browser.post(url, {"reason": "Lost phone; replied from frodo@example.com"}, follow=True)
+    assert "Two-factor sign-in removed from frodo" in response.content.decode()
+    assert not two_factor.is_on(frodo)
+    event = AccountEvent.objects.get(user=frodo, kind="two_factor_removed_by_admin")
+    assert event.detail == "admin:root: Lost phone; replied from frodo@example.com"
+    assert "Lost phone" in LogEntry.objects.filter(object_id=str(frodo.pk)).latest("action_time").change_message
+    message = mail.outbox[-1]
+    assert message.to == ["frodo@example.com"] and "removed two-factor sign-in" in message.body
+    # Password alone now signs in
+    assert Browser().post("/accounts/login/", {"login": "frodo", "password": PASSWORD})["Location"] == "/"
+    # Nothing left to remove: no button, and the page sends back
+    assert "remove-two-factor" not in browser.get(f"/admin/accounts/user/{frodo.pk}/change/").content.decode()
+    assert browser.get(url).status_code == 302
+
+
+def test_members_cannot_reach_the_removal_page(frodo):
+    with_two_factor(frodo)
+    sam = make_user("sam")
+    response = signed_in(sam).post(f"/admin/accounts/user/{frodo.pk}/remove-two-factor/", {"reason": "x"})
+    assert response.status_code in (302, 403)
+    from accounts import two_factor
+
+    assert two_factor.is_on(frodo)
+
+
+def test_the_command_removes_two_factor_when_no_admin_can(frodo):
+    from django.core.management.base import CommandError
+
+    from accounts import two_factor
+
+    with pytest.raises(CommandError):
+        run("remove_two_factor", "frodo", "--reason", "x")  # none to remove
+    with_two_factor(frodo)
+    out = run("remove_two_factor", "frodo@example.com", "--reason", "Every admin locked out")
+    assert "Removed two-factor sign-in from frodo" in out and not two_factor.is_on(frodo)
+    assert AccountEvent.objects.get(kind="two_factor_removed_by_admin").detail == "command line: Every admin locked out"
+
+
+def test_the_right_password_is_logged_before_the_second_step(frodo):
+    """What an admin looks for before removing two-factor: the password was right, the sign-in never finished."""
+    with_two_factor(frodo)
+    browser = Browser()
+    assert browser.post("/accounts/login/", {"login": "frodo", "password": "wrong"}).status_code == 200
+    assert not AccountEvent.objects.filter(user=frodo).exclude(kind__startswith="two_factor").exists()
+    assert browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})["Location"] == "/accounts/2fa/authenticate/"
+    kinds = list(AccountEvent.objects.filter(user=frodo).exclude(kind__startswith="two_factor").values_list("kind", flat=True))
+    assert kinds == ["password_accepted"]
+
+
+def test_admin_finds_a_person_by_a_linked_gemp_name_or_a_second_email(frodo):
+    from allauth.account.models import EmailAddress
+
+    from links.models import Link
+
+    Link.objects.create(user=frodo, system="gemp", external_id="77", external_name="RingBearer", proof="created", linked_by="gemp")
+    Link.objects.create(user=frodo, system="gemp", external_id="78", external_name="RingBearer2", proof="created", linked_by="gemp")
+    EmailAddress.objects.create(user=frodo, email="underhill@example.com", verified=True, primary=False)
+    browser = staff_browser()
+    for q in ("ringbearer", "underhill@example.com", "frodo"):
+        body = browser.get("/admin/accounts/user/?q=" + q).content.decode()
+        assert body.count("frodo@example.com") == 1, q
+
+
+def test_the_admin_wears_the_site_header_with_the_way_back_in_the_same_slot():
+    browser = staff_browser()
+    site = browser.get("/").content.decode()
+    admin = browser.get("/admin/").content.decode()
+    slot = r'<span class="dot" aria-hidden="true">&middot;</span>\s*<a href="%s">%s</a>\s*<span class="dot"'
+    assert re.search(slot % ("/admin/", "Admin Dashboard"), site) and "Main Site" not in site
+    assert re.search(slot % ("/", "Main Site"), admin) and "Admin Dashboard</a>" not in admin
+    for sheet in ("tokens.css", "bars.css", "argonauth-admin.css"):
+        assert f"/static/{sheet}" in admin
+    assert "dark_mode.css" not in admin and 'id="header"' not in admin
+    assert 'class="foot"' in admin
+
+
+def test_the_lockout_window_can_only_be_shortened_on_a_dev_machine():
+    from .test_settings import PROD, load
+
+    refused = load({**PROD, "ARGONAUTH_LOCKOUT_SECONDS": "20"})
+    assert refused.returncode != 0 and "ARGONAUTH_LOCKOUT_SECONDS is for local development only" in refused.stderr
+    assert load({**PROD, "ARGONAUTH_LOCKOUT_SECONDS": "300"}).returncode == 0
+
+
+def test_removing_two_factor_frees_a_browser_waiting_at_the_second_step(frodo):
+    """Without accounts.middleware.StalePendingSignInMiddleware this is an endless redirect."""
+    from accounts import two_factor
+
+    with_two_factor(frodo)
+    browser = Browser()
+    assert browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})["Location"] == "/accounts/2fa/authenticate/"
+    two_factor.remove(frodo, "admin:root", "lost phone")
+    assert browser.get("/accounts/2fa/authenticate/")["Location"] == "/accounts/login/"
+    assert browser.get("/accounts/login/").status_code == 200  # a form, not another redirect
+    assert browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})["Location"] == "/"
+
+
+def test_disabling_an_account_frees_a_browser_waiting_at_the_second_step(frodo):
+    with_two_factor(frodo)
+    browser = Browser()
+    browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})
+    frodo.is_active = False
+    frodo.save()
+    assert browser.get("/accounts/2fa/authenticate/")["Location"] == "/accounts/login/"
+    assert browser.get("/accounts/login/").status_code == 200
+
+
+def test_enabling_an_account_again_does_not_revive_its_old_sessions(frodo):
+    browser = signed_in(frodo)
+    assert browser.get("/").status_code == 200
+    frodo.is_active = False
+    frodo.save()
+    assert browser.get("/").status_code == 302
+    frodo.is_active = True
+    frodo.save()
+    assert browser.get("/")["Location"].startswith("/accounts/login/")
+    assert browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})["Location"] == "/"

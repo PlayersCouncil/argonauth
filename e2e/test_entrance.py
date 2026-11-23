@@ -1,6 +1,7 @@
 import re
 import time
 
+import pytest
 from playwright.sync_api import Page, expect
 
 from .conftest import PASSWORD, sign_in, sign_out, sign_up, submit
@@ -150,3 +151,237 @@ def test_signed_out_visitor_picks_a_language(page: Page, base_url):
     expect(page.locator("html")).to_have_attribute("lang", "fr")
     expect(page).to_have_url(re.compile(r"/accounts/login/"))
     expect(page.locator("main label[for=id_password]")).to_have_text("Mot de passe")
+
+
+# --- Second round of cases (the test-case sheet, ENT-12 onwards) --------------------
+
+LOCKOUT_SECONDS = 20  # docker/.env.local.example: ARGONAUTH_LOCKOUT_SECONDS, ARGONAUTH_RESEND_SECONDS
+REGISTER_FIELDS = ("username", "email", "display_name", "password1", "password2")
+
+
+def fill_register(page: Page, person, **change):
+    values = {"username": person.username, "email": person.email, "display_name": person.display_name,
+              "password1": person.password, "password2": person.password, **change}
+    for name in REGISTER_FIELDS:
+        page.fill(f"#id_{name}", values[name])
+    time.sleep(2.2)
+    submit(page)
+
+
+def test_register_needs_every_field_and_matching_passwords(page: Page, base_url, person, mail):
+    """ENT-12"""
+    page.goto(base_url + "/accounts/signup/")
+    for missing in REGISTER_FIELDS:
+        fill_register(page, person, **{missing: ""})
+        expect(page.locator("h1")).to_have_text("Register")
+        expect(page.locator(f".field.has-error:has(#id_{missing})")).to_contain_text("required")
+    fill_register(page, person, password2=person.password + "x")
+    expect(page.locator(".field.has-error:has(#id_password2)")).to_contain_text("same password")
+    assert mail.count(person.email) == 0
+    # Nothing was made along the way: the same details, complete, still register
+    fill_register(page, person)
+    expect(page.locator("h1")).to_contain_text("Verify")
+
+
+def test_markup_in_a_display_name_is_shown_as_text_everywhere(page: Page, base_url, person, mail, admin_page, reference_client):
+    """ENT-13"""
+    person.display_name = '<script>window.xss=1</script><b>Bold</b>'
+    sign_up(page, base_url, person, mail)
+    sign_in(page, base_url, person.username, person.password)
+
+    def nothing_ran(p):
+        assert p.evaluate("window.xss") is None
+        assert p.locator("b", has_text="Bold").count() == 0
+
+    expect(page.locator(".top-user")).to_have_text(person.display_name)
+    expect(page.locator("#id_display_name")).to_have_value(person.display_name)
+    nothing_ran(page)
+    for path in ("/linked/", "/accounts/email/", "/accounts/sessions/"):
+        page.goto(base_url + path)
+        expect(page.locator(".top-user")).to_have_text(person.display_name)
+        nothing_ran(page)
+
+    # The admin: the list of users and the person's own page
+    admin_page.goto(f"{base_url}/admin/accounts/user/?q={person.username}")
+    expect(admin_page.locator("#result_list td.field-display_name")).to_have_text(person.display_name)
+    nothing_ran(admin_page)
+    admin_page.locator("#result_list th.field-username a").click()
+    expect(admin_page.locator("#id_display_name")).to_have_value(person.display_name)
+    nothing_ran(admin_page)
+
+    # An app receives it exactly as typed, and the reference client shows it as text
+    page.goto(reference_client + "/login")
+    expect(page).to_have_url(re.compile(r"/callback"))
+    assert f'"display_name": {__import__("json").dumps(person.display_name)}' in page.locator("body").inner_text()
+    nothing_ran(page)
+
+    # Emails are plain text: there is no HTML part for anything to run in
+    message = mail.message(person.email)
+    assert message["HTML"] == ""
+
+
+@pytest.mark.parametrize("target", ["https://evil.example/", "//evil.example/", "https:evil.example", "/\\evil.example"])
+def test_sign_in_never_leaves_for_another_site(page: Page, base_url, member, target):
+    """ENT-14"""
+    sign_out(page, base_url)
+    page.goto(f"{base_url}/accounts/login/?next={target}")
+    page.fill("#id_login", member.username)
+    page.fill("#id_password", member.password)
+    submit(page)
+    expect(page).to_have_url(base_url + "/")
+
+
+def test_five_wrong_passwords_lock_the_account_for_a_while(page: Page, base_url, member):
+    """ENT-15. The lock is 20 seconds on a dev machine (docker/.env), 5 minutes in production."""
+    sign_out(page, base_url)
+    for _ in range(5):
+        sign_in(page, base_url, member.username, "not the password")
+        expect(page.locator(".field.has-error, .errorlist").first).to_be_visible()
+    started = time.time()
+    # Now even the right password waits
+    sign_in(page, base_url, member.username, member.password)
+    expect(page.locator("h1")).not_to_have_text("Profile")
+    expect(page.locator("main")).to_contain_text("Too many")
+    page.goto(base_url + "/")
+    expect(page).to_have_url(re.compile(r"/accounts/login/"))
+
+    time.sleep(max(0, LOCKOUT_SECONDS + 1.5 - (time.time() - started)))
+    sign_in(page, base_url, member.username, member.password)
+    expect(page.locator("h1")).to_have_text(
+        "Profile", timeout=5000
+    ), "still locked: is ARGONAUTH_LOCKOUT_SECONDS=20 in docker/.env (see .env.local.example)?"
+
+
+def test_a_signed_in_visitor_is_sent_on_from_sign_in_and_register(page: Page, base_url, member):
+    """ENT-17"""
+    for path in ("/accounts/login/", "/accounts/signup/"):
+        page.goto(base_url + path)
+        expect(page).to_have_url(base_url + "/")
+
+
+def test_signing_in_unverified_is_blocked_and_sends_the_email_again(page: Page, base_url, person, mail):
+    """ENT-18. There is no re-send button: signing in again sends it, at most once per 20 seconds here
+    (3 minutes in production)."""
+    page.goto(base_url + "/accounts/signup/")
+    fill_register(page, person)
+    expect(page.locator("h1")).to_contain_text("Verify")
+    assert mail.count(person.email) == 1
+    first = mail.link(person.email, r"http://\S+/accounts/confirm-email/\S+")
+
+    sign_in(page, base_url, person.username, person.password)
+    expect(page.locator("h1")).to_contain_text("Verify")
+    page.goto(base_url + "/")
+    expect(page).to_have_url(re.compile(r"/accounts/login/"))
+    assert mail.count(person.email) == 1  # asked again too soon: not sent twice
+
+    time.sleep(LOCKOUT_SECONDS + 1.5)
+    sign_in(page, base_url, person.username, person.password)
+    expect(page.locator("h1")).to_contain_text("Verify")
+    mail.wait_for_count(person.email, 2)
+    second = mail.link(person.email, r"http://\S+/accounts/confirm-email/\S+")
+    assert second != first
+    page.goto(second)
+    submit(page)
+    sign_in(page, base_url, person.username, person.password)
+    expect(page.locator("h1")).to_have_text("Profile")
+
+
+def test_a_verification_link_verifies_only_its_own_account(page: Page, base_url, person, mail, elsewhere):
+    """ENT-19"""
+    page.goto(base_url + "/accounts/signup/")
+    fill_register(page, person)
+    link = mail.link(person.email, r"http://\S+/accounts/confirm-email/\S+")
+
+    # Altered by a character
+    broken = link.rstrip("/")[:-1] + ("a" if link.rstrip("/")[-1] != "a" else "b") + "/"
+    page.goto(broken)
+    expect(page.locator("main")).to_contain_text(re.compile("expired or is invalid", re.I))
+    expect(page.locator("main form button[type=submit]")).to_have_count(0)
+
+    # Opened by someone signed in to a different account: frodo gains nothing
+    sign_in(elsewhere, base_url, "frodo", "argonauth-dev-password")
+    expect(elsewhere.locator("h1")).to_have_text("Profile")
+    elsewhere.goto(link)
+    expect(elsewhere.locator("main")).to_contain_text(person.email)
+    submit(elsewhere)
+    # ...and is signed out, since the link was somebody else's
+    expect(elsewhere).to_have_url(re.compile(r"/accounts/login/"))
+    expect(elsewhere.locator(".messages")).to_contain_text(person.email)
+    sign_in(elsewhere, base_url, "frodo", "argonauth-dev-password")
+    elsewhere.goto(base_url + "/accounts/email/")
+    expect(elsewhere.locator("table.rows")).to_be_visible()
+    expect(elsewhere.locator("main")).not_to_contain_text(person.email)
+
+    # It verified the account it was sent to, which can now sign in
+    sign_in(page, base_url, person.username, person.password)
+    expect(page.locator("h1")).to_have_text("Profile")
+    # Opened a second time: spent
+    page.goto(link)
+    expect(page.locator("main")).to_contain_text(re.compile("expired or is invalid", re.I))
+
+
+def test_a_reset_link_works_once_and_not_when_altered(page: Page, base_url, member, mail):
+    """ENT-20"""
+    sign_out(page, base_url)
+    page.goto(base_url + "/accounts/password/reset/")
+    page.fill("#id_email", member.email)
+    submit(page)
+    link = mail.link(member.email, r"http://\S+/accounts/password/reset/key/\S+")
+
+    page.goto(link.rstrip("/")[:-1] + ("a" if link.rstrip("/")[-1] != "a" else "b") + "/")
+    expect(page.locator("h1")).to_have_text("Bad Token")
+    expect(page.locator("#id_password1")).to_have_count(0)
+
+    new_password = "a reset passphrase of length 7"
+    page.goto(link)
+    page.fill("#id_password1", new_password)
+    page.fill("#id_password2", new_password)
+    submit(page)
+    page.goto(link)
+    expect(page.locator("h1")).to_have_text("Bad Token")
+    sign_in(page, base_url, member.username, new_password)
+    expect(page.locator("h1")).to_have_text("Profile")
+
+
+def test_resetting_the_password_signs_out_every_browser(page: Page, base_url, member, mail, elsewhere):
+    """ENT-21 (Ketura, 2026-11-22: a password change ends all current logins)"""
+    sign_in(elsewhere, base_url, member.username, member.password)
+    expect(elsewhere.locator("h1")).to_have_text("Profile")
+
+    # `page` stays signed in while the reset is done from a third browser
+    third = elsewhere.context.browser.new_context().new_page()
+    third.goto(base_url + "/accounts/password/reset/")
+    third.fill("#id_email", member.email)
+    submit(third)
+    new_password = "a reset passphrase of length 7"
+    third.goto(mail.link(member.email, r"http://\S+/accounts/password/reset/key/\S+"))
+    third.fill("#id_password1", new_password)
+    third.fill("#id_password2", new_password)
+    submit(third)
+    third.context.close()
+
+    for browser_page in (page, elsewhere):
+        browser_page.goto(base_url + "/")
+        expect(browser_page).to_have_url(re.compile(r"/accounts/login/"))
+    subject, _ = mail.latest(member.email, subject="Password Reset")
+    sign_in(page, base_url, member.username, new_password)
+    expect(page.locator("h1")).to_have_text("Profile")
+
+
+def test_back_after_signing_out_shows_nothing_of_the_account(page: Page, base_url, member):
+    """ENT-22"""
+    page.goto(base_url + "/accounts/email/")
+    expect(page.locator("main")).to_contain_text(member.email)
+    sign_out(page, base_url)
+    for _ in range(2):  # back past the sign-out page, to where the account pages were
+        page.go_back()
+        expect(page.locator("body")).not_to_contain_text(member.email)
+        expect(page.locator("nav.side")).to_have_count(0)
+
+
+def test_sign_in_ignores_capitals_and_stray_spaces(page: Page, base_url, member):
+    """ENT-23"""
+    for login in (member.username.upper(), f"  {member.email.upper()}  ", f" {member.username} "):
+        sign_out(page, base_url)
+        sign_in(page, base_url, login, member.password)
+        expect(page.locator("h1")).to_have_text("Profile")

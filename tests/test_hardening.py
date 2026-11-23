@@ -349,3 +349,20 @@ def test_create_admin_applies_the_same_rules_as_everyone(args):
     with pytest.raises(CommandError):
         run("create_admin", username, email, "--password", rest[0] if rest else PASSWORD)
     assert not User.objects.filter(is_staff=True).exists()
+
+
+def test_a_held_username_is_free_again_once_the_hold_lapses(client):
+    """USR-04: nobody else can take a just-vacated name for 30 days; after that anyone can."""
+    from django.utils import timezone
+
+    from accounts.reserved import hold_previous_username
+
+    strider = make_user("Strider")
+    hold_previous_username(strider, "frodo")
+    held = ReservedName.objects.get(name="frodo")
+    assert timedelta(days=29) < held.expires_at - timezone.now() <= timedelta(days=30)
+    assert sign_up(client, username="Frodo").status_code == 200 and User.objects.count() == 1
+
+    ReservedName.objects.update(expires_at=timezone.now() - timedelta(minutes=1))
+    assert sign_up(client, username="Frodo", email="new@example.com").status_code == 302
+    assert User.objects.filter(username="Frodo").exists()

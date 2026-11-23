@@ -224,6 +224,7 @@ From `mellon-plan/01`, with where each stands.
 - [ ] Security headers verified from outside (the `curl` above; securityheaders.com).
 - [ ] Mail reaches Gmail and Outlook inboxes, not spam. DKIM and DMARC in place.
 - [ ] Backup restored once onto a scratch container ("Rehearsing a restore").
+- [ ] Every admin has read "Removing Someone's Two-Factor" in the main README, and knows the droplet command for when all admins are locked out.
 - [ ] Each staff account has a working email address: every new mod queue item is emailed to all of them.
 - [ ] Two staff accounts (`create_admin`) with two-factor. No seeded dev accounts exist (`seed_dev` refuses
       to run here; confirm `docker exec argonauth python manage.py shell -c "from accounts.models import User; print(list(User.objects.values_list('username', flat=True)))"`).

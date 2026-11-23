@@ -5,6 +5,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{% block head_title %}{% endblock head_title %} · Argonauth</title>
         <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+        <link rel="stylesheet" href="{% static 'tokens.css' %}">
+        <link rel="stylesheet" href="{% static 'bars.css' %}">
         <link rel="stylesheet" href="{% static 'argonauth.css' %}">
         <script src="{% static 'argonauth.js' %}" defer></script>
         {# Without JavaScript the site is not offered at all, rather than behaving differently (Ketura, 2026-11-22) #}
@@ -12,36 +14,7 @@
         {% block extra_head %}{% endblock extra_head %}
     </head>
     <body>
-        <header class="top">
-            <div class="bar">
-                <a class="brand" href="{% url 'profile' %}">Argonauth</a>
-                {% if user.is_authenticated %}
-                    <span class="who">
-                        {% if user.is_staff %}
-                            <a href="{% url 'mod_queue' %}" class="queue-link">{% trans "Mod Queue" %}{% if mod_queue_open %} <span class="count">{{ mod_queue_open }}</span>{% endif %}</a>
-                            <span class="dot" aria-hidden="true">&middot;</span>
-                            <a href="{% url 'admin:index' %}">{% trans "Admin Dashboard" %}</a>
-                            <span class="dot" aria-hidden="true">&middot;</span>
-                        {% endif %}
-                        <span class="top-user">{{ user.display_name }}</span>
-                    </span>
-                    <a href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
-                {% else %}
-                    {# Choosing a language is the action: there is no button #}
-                    <form class="lang" action="{% url 'set_language' %}" method="post">
-                        {% csrf_token %}
-                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                        <label class="visually-hidden" for="lang-select">{% trans "Language" %}</label>
-                        <select id="lang-select" name="language" data-autosubmit>
-                            {% get_available_languages as languages %}
-                            {% for code, name in languages %}
-                                <option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>
-                            {% endfor %}
-                        </select>
-                    </form>
-                {% endif %}
-            </div>
-        </header>
+        {% include "_topbar.html" %}
         <noscript>
             <div class="nojs">
                 <h1>{% trans "JavaScript is switched off" %}</h1>
@@ -56,12 +29,7 @@
                 </main>
             {% endblock shell %}
         </div>
-        <footer class="foot">
-            <div class="bar">
-                <span>{% trans "Your Player's Council account" %}</span>
-                <a href="{% url 'privacy' %}">{% trans "Privacy" %}</a>
-            </div>
-        </footer>
+        {% include "_footbar.html" %}
         {# One confirmation dialog for every "are you sure?" on the site (argonauth.js) #}
         <dialog id="confirm-dialog" aria-labelledby="confirm-message">
             <p id="confirm-message"></p>

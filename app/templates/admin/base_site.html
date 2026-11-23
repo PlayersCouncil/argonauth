@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{# Django's admin in the site's clothes: the same header and footer as every
+   other page (the shared partials), and the site's colours laid over Django's
+   own admin stylesheet (argonauth-admin.css). One theme: no light/dark switch. #}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} · {{ site_title }}{% endblock %}
+{% block dark-mode-vars %}{% endblock %}
+{% block extrastyle %}
+    <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'bars.css' %}">
+    <link rel="stylesheet" href="{% static 'argonauth-admin.css' %}">
+{% endblock %}
+{% block header %}{% include "_topbar.html" with in_admin=True %}{% endblock %}
+{% block footer %}{% include "_footbar.html" %}{% endblock %}

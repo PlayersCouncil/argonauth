@@ -9,6 +9,11 @@ from accounts import views
 # The admin signs in through the ordinary sign-in page, so its rate limits and
 # the two-factor step apply; Django's own admin login form is never shown.
 admin.site.login = secure_admin_login(admin.site.login)
+# The admin wears the site's header, footer and colours (templates/admin/base_site.html)
+admin.site.site_title = "Argonauth admin"
+admin.site.site_header = "Argonauth"
+admin.site.index_title = "Admin Dashboard"
+admin.site.enable_nav_sidebar = False
 
 urlpatterns = [
     path("", views.profile, name="profile"),

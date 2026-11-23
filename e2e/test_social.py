@@ -1,9 +1,10 @@
 import re
-import time
 
 from playwright.sync_api import Page, expect
 
-from .conftest import PASSWORD, confirm_dialog, dummy_sign_in, new_uid, reenter_password, sign_in, sign_out, submit
+from .conftest import (
+    PASSWORD, confirm_dialog, dummy_sign_in, new_uid, reenter_password, sign_in, sign_out, sign_up, submit,
+)
 
 CONNECT = re.compile(r"/accounts/connect-existing/")
 
@@ -171,3 +172,34 @@ def test_an_address_the_provider_does_not_vouch_for_gets_the_ordinary_sign_up_fo
     expect(page).not_to_have_url(CONNECT)
     expect(page.locator("h1")).to_have_text("Register")
     expect(page.locator("main")).not_to_contain_text("already")
+
+
+def test_a_provider_login_already_on_another_account_cannot_be_connected(page: Page, base_url, member, elsewhere, person, mail):
+    """SOC-10"""
+    uid = new_uid()
+    # `member` connects it first
+    page.goto(base_url + "/accounts/3rdparty/")
+    provider_button(page).click()
+    dummy_sign_in(page, uid, "shared_" + member.email)
+    reenter_password(page)
+    expect(page.locator("table.rows tbody tr")).to_have_count(1)
+
+    # Someone else, signed in to their own account, tries the same provider login
+    other = type(person)()
+    sign_up(elsewhere, base_url, other, mail)
+    sign_in(elsewhere, base_url, other.username, other.password)
+    elsewhere.goto(base_url + "/accounts/3rdparty/")
+    provider_button(elsewhere).click()
+    dummy_sign_in(elsewhere, uid, "shared_" + member.email)
+    reenter_password(elsewhere, other.password)
+    expect(elsewhere.locator(".messages")).to_contain_text("already connected to a different account")
+    expect(elsewhere.locator(".top-user")).to_have_text(other.display_name)  # still themselves
+    expect(elsewhere.locator("table.rows tbody tr")).to_have_count(0)
+
+    # The first account still has it, and it still signs that account in
+    page.reload()
+    expect(page.locator("table.rows tbody tr")).to_have_count(1)
+    sign_out(page, base_url)
+    provider_button(page).click()
+    dummy_sign_in(page, uid, "shared_" + member.email)
+    expect(page.locator(".top-user")).to_have_text(member.display_name)

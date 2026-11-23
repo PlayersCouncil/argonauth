@@ -1,0 +1,46 @@
+/* Argonauth's colours, fonts and sizes. Loaded by every page of the site and by the admin.
+
+   Four surfaces, darkest to brightest (Ketura, 2026-11-22):
+     gutter   black: the space either side of the site
+     bar      the header and footer
+     page     where the content is read
+     menu     the side menu: the brightest
+   Text is checked against bar, page and menu. */
+:root {
+  --gutter:      #000000;
+  --bar:         #16120c;
+  --page:        #241e15;
+  --menu:        #33291b;
+  --menu-hover:  #3f3322;
+  --menu-sel:    #4a3b25;
+  --field:       #14110c;
+  --raised:      #2e2619;
+  --line:        #3d3323;
+  --line-strong: #6a5839;
+  --brown:       #8a7350;
+  --text:        #f3ead6;
+  --text-dim:    #b8a988;
+  --text-faint:  #8d7f64;
+  --gold:        #d8b24a;
+  --gold-hi:     #ffe9a8;
+  --amber:       #b97712;
+  --rust:        #c9764f;
+  --rust-hi:     #e9a585;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --display: Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+
+  /* Type scale, ratio 1.2 on a 16px base */
+  --t-small: .833rem;
+  --t-base: 1rem;
+  --t-h3: 1.2rem;
+  --t-h2: 1.44rem;
+  --t-h1: 2.074rem;
+
+  --radius: 5px;
+  --measure: 34rem;
+  /* The site is this wide at most; header and footer content line up with it */
+  --site: 62rem;
+  color-scheme: dark;
+}

@@ -94,6 +94,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.middleware.AccountLanguageMiddleware",
+    "accounts.middleware.StalePendingSignInMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "argonauth.middleware.StaffTwoFactorMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -185,6 +186,17 @@ if RATE_LIMIT_SCALE != 1 and not LOCAL:
     raise ImproperlyConfigured("ARGONAUTH_RATE_LIMIT_SCALE is for local development only")
 
 
+# How long an account stays locked after five wrong passwords or codes.
+# Shortened only on a dev machine, so the browser tests can watch it lapse.
+LOCKOUT_SECONDS = int(env("ARGONAUTH_LOCKOUT_SECONDS", "300"))
+if LOCKOUT_SECONDS != 300 and not LOCAL:
+    raise ImproperlyConfigured("ARGONAUTH_LOCKOUT_SECONDS is for local development only")
+# How long before a verification email to the same address is sent again.
+RESEND_SECONDS = int(env("ARGONAUTH_RESEND_SECONDS", "180"))
+if RESEND_SECONDS != 180 and not LOCAL:
+    raise ImproperlyConfigured("ARGONAUTH_RESEND_SECONDS is for local development only")
+
+
 def _ip(count, period):
     return f"{count * RATE_LIMIT_SCALE}/{period}/ip"
 
@@ -193,14 +205,14 @@ ACCOUNT_RATE_LIMITS = {
     "signup": _ip(10, "m"),
     "login": _ip(30, "m"),
     # Wrong passwords: per address, and five per account every five minutes
-    "login_failed": f"{_ip(10, 'm')},5/300s/key",
+    "login_failed": f"{_ip(10, 'm')},5/{LOCKOUT_SECONDS}s/key",
     "reset_password": f"{_ip(10, 'm')},3/m/key",
     "reset_password_from_key": _ip(20, "m"),
     "reauthenticate": "10/m/user",
     "change_password": "5/m/user",
     "manage_email": "10/m/user",
     # One verification email per address every three minutes
-    "confirm_email": "1/180s/key",
+    "confirm_email": f"1/{RESEND_SECONDS}s/key",
 }
 
 # A sign-up form sent back sooner than this after it was drawn is a bot's.

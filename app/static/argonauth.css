@@ -1,50 +1,8 @@
 /* Argonauth. Colours after files.lotrtcgpc.net (the PC file index); layout its own.
-   Hand-written, no build step. One file for every page. */
+   Hand-written, no build step. */
 
-/* Four surfaces, darkest to brightest (Ketura, 2026-11-22):
-     gutter   black: the space either side of the site
-     bar      the header and footer
-     page     where the content is read
-     menu     the side menu: the brightest
-   Text is checked against bar, page and menu. */
-:root {
-  --gutter:      #000000;
-  --bar:         #16120c;
-  --page:        #241e15;
-  --menu:        #33291b;
-  --menu-hover:  #3f3322;
-  --menu-sel:    #4a3b25;
-  --field:       #14110c;
-  --raised:      #2e2619;
-  --line:        #3d3323;
-  --line-strong: #6a5839;
-  --brown:       #8a7350;
-  --text:        #f3ead6;
-  --text-dim:    #b8a988;
-  --text-faint:  #8d7f64;
-  --gold:        #d8b24a;
-  --gold-hi:     #ffe9a8;
-  --amber:       #b97712;
-  --rust:        #c9764f;
-  --rust-hi:     #e9a585;
-
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --display: Georgia, "Times New Roman", serif;
-  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
-
-  /* Type scale, ratio 1.2 on a 16px base */
-  --t-small: .833rem;
-  --t-base: 1rem;
-  --t-h3: 1.2rem;
-  --t-h2: 1.44rem;
-  --t-h1: 2.074rem;
-
-  --radius: 5px;
-  --measure: 34rem;
-  /* The site is this wide at most; header and footer content line up with it */
-  --site: 62rem;
-  color-scheme: dark;
-}
+/* The colours, fonts and sizes are in tokens.css; the header and footer in bars.css.
+   Both are shared with the admin (templates/admin/base_site.html). */
 
 * { box-sizing: border-box; }
 html { height: 100%; }
@@ -81,40 +39,6 @@ hr { border: 0; border-top: 1px solid var(--line-strong); margin: 1.75rem 0; }
 }
 /* Sign-up honeypot: off-screen, not display:none, so simple bots still fill it */
 .hp { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
-
-/* ---------- header and footer ---------- */
-.top, .foot { flex: none; background: var(--bar); }
-.top { border-bottom: 1px solid var(--line-strong); box-shadow: inset 0 -1px 0 rgba(216, 178, 74, .15); }
-.foot { border-top: 1px solid var(--line-strong); font-size: var(--t-small); color: var(--text-dim); }
-/* Their contents sit within the width of the site, not out at the corners of the window */
-.bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .35rem 1.25rem;
-  max-width: var(--site);
-  margin: 0 auto;
-  padding: .5rem 1.25rem;
-}
-.top .bar { min-height: 3rem; }
-.foot .bar { justify-content: space-between; }
-.brand {
-  font: 700 1.25rem var(--display);
-  letter-spacing: .02em;
-  color: var(--gold);
-  text-decoration: none;
-  margin-right: auto;
-}
-.brand:hover { color: var(--gold-hi); }
-.who { display: inline-flex; align-items: baseline; gap: .5rem; font-size: var(--t-small); }
-.top-user { color: var(--text); }
-.dot { color: var(--text-faint); }
-.top a:not(.brand), .foot a { font-size: var(--t-small); text-decoration: none; color: var(--text-dim); }
-.top a:not(.brand):hover, .foot a:hover { color: var(--gold-hi); }
-.who a:not(.brand) { color: var(--gold); }
-.lang { display: flex; gap: .25rem; align-items: center; margin: 0; max-width: none; }
-.lang select { width: auto; padding: .2rem .4rem; margin: 0; font-size: var(--t-small); }
-.lang button { padding: .15rem .55rem; font-size: var(--t-small); }
 
 /* ---------- entrance: the gate ----------
    The form stands between two pillars, as the Anduin runs between the
@@ -363,10 +287,11 @@ dialog .actions { justify-content: flex-end; }
 .with-aside { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .with-aside input { flex: 1 1 12rem; width: auto; margin: 0; }
 .with-aside .button { flex: none; }
+/* A 30-letter username with no spaces must wrap, not push the page sideways */
+main { overflow-wrap: break-word; }
 .notice { padding: .6rem .9rem; background: var(--raised); border-left: 2px solid var(--gold); border-radius: 0 var(--radius) var(--radius) 0; }
 
 /* ---------- mod queue ---------- */
-.queue-link .count { display: inline-block; min-width: 1.3em; padding: 0 .35em; text-align: center; color: var(--field); background: var(--gold); border-radius: 999px; font-weight: 700; }
 .queue-find { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; max-width: none; margin-bottom: 1.5rem; }
 .queue-find input { flex: 1 1 14rem; width: auto; max-width: 24rem; margin: 0; }
 .queue-find select { width: auto; margin: 0; }

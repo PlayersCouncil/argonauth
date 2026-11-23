@@ -74,6 +74,27 @@ class Mail:
     def count(self, to):
         return self._get(f"/api/v1/search?query={urllib.parse.quote(f'to:{chr(34)}{to}{chr(34)}')}")["messages_count"]
 
+    def wait_for_count(self, to, n, timeout=10):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self.count(to) >= n:
+                return
+            time.sleep(0.3)
+        raise AssertionError(f"{self.count(to)} email(s) to {to}, expected {n}")
+
+    def message(self, to, subject_contains=""):
+        """The newest message to `to` whole, as Mailpit gives it (To, Subject, Text, HTML...)."""
+        query = urllib.parse.quote(f'to:"{to}"')
+        for summary in self._get(f"/api/v1/search?query={query}")["messages"]:
+            if subject_contains.lower() in summary["Subject"].lower():
+                return self._get(f"/api/v1/message/{summary['ID']}")
+        raise AssertionError(f"no email to {to}")
+
+    def all(self, to):
+        """Every message to `to`, whole, newest first."""
+        query = urllib.parse.quote(f'to:"{to}"')
+        return [self._get(f"/api/v1/message/{m['ID']}") for m in self._get(f"/api/v1/search?query={query}")["messages"]]
+
     def link(self, to, pattern, subject_contains="", subject=None):
         _, text = self.latest(to, subject_contains, subject=subject)
         found = re.search(pattern, text)
@@ -116,7 +137,7 @@ def sign_up(page: Page, base_url, person, mail):
     page.fill("#id_password2", person.password)
     time.sleep(2.2)  # sign-up refuses forms sent faster than a person could fill them
     submit(page)
-    expect(page.locator("h1")).to_contain_text("Verify")
+    expect(page).to_have_url(re.compile(r"/accounts/confirm-email/"))  # "Verify your email", in any language
     page.goto(mail.link(person.email, r"http://\S+/accounts/confirm-email/\S+"))
     submit(page)  # "Confirm"
 
@@ -197,6 +218,109 @@ def totp(secret, at=None):
     return f"{(struct.unpack('>I', digest[offset:offset + 4])[0] & 0x7FFFFFFF) % 10**6:06d}"
 
 
+# --- The seeded admin --------------------------------------------------------------
+
+DEV_ADMIN_TOTP_SECRET = "ARGONAUTHDEVADMINSECRETAAAAAAAAA"  # links/management/commands/seed_dev.py
+
+
+_used = set()
+
+
+def unused_code():
+    """A code is accepted once. Two sign-ins inside the same 30 seconds need two codes, so wait for the next."""
+    while int(time.time() // 30) in _used:
+        time.sleep(0.5)
+    _used.add(int(time.time() // 30))
+    return totp(DEV_ADMIN_TOTP_SECRET)
+
+
+def admin_sign_in(page: Page, base_url):
+    page.goto(base_url + "/admin/")
+    expect(page).to_have_url(re.compile(r"/accounts/login/\?next="))  # ours, not Django's admin form
+    page.fill("#id_login", "admin")
+    page.fill("#id_password", SEED_PASSWORD)
+    submit(page)
+    expect(page).to_have_url(re.compile(r"/accounts/2fa/authenticate/"))
+    page.fill("#id_code", unused_code())
+    submit(page)
+    if "/accounts/2fa/authenticate/" in page.url:
+        # That code was spent by an earlier run of this suite inside the same 30 seconds
+        page.fill("#id_code", unused_code())
+        submit(page)
+    expect(page).to_have_url(base_url + "/admin/")
+
+
+@pytest.fixture(scope="session")
+def admin_state(browser, base_url):
+    """The seeded admin, signed in once for the whole run (each sign-in spends a
+    30-second code). Tests take it through `admin_page` and never sign it out."""
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    admin_sign_in(context.new_page(), base_url)
+    state = context.storage_state()
+    context.close()
+    return state
+
+
+def watch_for_errors(page: Page):
+    """Collect what `no_console_errors` fails a test for, on a page the test opened itself."""
+    errors = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("dialog", lambda d: (errors.append(f"native browser {d.type}: {d.message}"), d.dismiss()))
+    return errors
+
+
+@pytest.fixture
+def admin_page(browser, admin_state):
+    """A second browser, already signed in as the admin."""
+    context = browser.new_context(storage_state=admin_state, viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    errors = watch_for_errors(page)
+    yield page
+    context.close()
+    real = [e for e in errors if "status of 4" not in e]
+    assert not real, real
+
+
+@pytest.fixture
+def elsewhere(browser):
+    """Another browser entirely (its own cookies), for "meanwhile, on another device"."""
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    yield context.new_page()
+    context.close()
+
+
+def admin_find_user(admin_page: Page, base_url, username):
+    """Open a person's page in the admin."""
+    admin_page.goto(f"{base_url}/admin/accounts/user/?q={username}")
+    admin_page.locator("#result_list th.field-username a", has_text=username).first.click()
+    expect(admin_page.locator("#id_username")).to_have_value(username)
+
+
+def enable_two_factor(page: Page, base_url, password=PASSWORD):
+    """Switch on an authenticator app for whoever is signed in. Returns (secret, recovery codes)."""
+    page.goto(base_url + "/accounts/2fa/")
+    page.get_by_role("link", name="Activate").click()
+    reenter_password(page, password)
+    secret = page.locator("#authenticator_secret").input_value()
+    page.fill("#id_code", totp(secret))
+    submit(page)
+    if page.locator("#authenticator_secret").count():
+        # The code was typed in one 30-second step and arrived in the next
+        page.fill("#id_code", totp(secret))
+        submit(page)
+    expect(page.locator("h1")).to_contain_text("Recovery Codes")
+    return secret, page.locator("#recovery_codes").input_value().split()
+
+
+def fresh_code(secret, used):
+    """A code is accepted once; `used` is the set of time steps this test has spent."""
+    while int(time.time() // 30) in used:
+        time.sleep(0.5)
+    used.add(int(time.time() // 30))
+    return totp(secret)
+
+
 # --- The reference client, as a real app ------------------------------------------
 
 @pytest.fixture(scope="session")
@@ -222,11 +346,8 @@ def reference_client(base_url):
 @pytest.fixture(autouse=True)
 def no_console_errors(page: Page):
     """A page that logs an error (a blocked script, a missing file) fails its test."""
-    errors = []
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-    page.on("pageerror", lambda e: errors.append(str(e)))
     # The site asks its questions in its own dialog. A native confirm() or alert() is a fault.
-    page.on("dialog", lambda d: (errors.append(f"native browser {d.type}: {d.message}"), d.dismiss()))
+    errors = watch_for_errors(page)
     yield
     # A deliberately failed form post is a 4xx the browser reports; those are not page faults
     real = [e for e in errors if "status of 4" not in e]

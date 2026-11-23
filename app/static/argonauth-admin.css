@@ -1,0 +1,104 @@
+/* The admin in the site's colours. Loaded after Django's own admin stylesheets
+   (templates/admin/base_site.html) and after tokens.css and bars.css.
+   Mostly a translation of Django's admin variables into ours; the rules below
+   that are for what the variables do not reach. */
+:root {
+  --primary: var(--menu-sel);
+  --secondary: var(--line-strong);
+  --accent: var(--gold);
+  --primary-fg: var(--text);
+
+  --body-fg: var(--text);
+  --body-bg: var(--page);
+  --body-quiet-color: var(--text-dim);
+  --body-medium-color: var(--text-dim);
+  --body-loud-color: var(--text);
+
+  --header-color: var(--text);
+  --header-branding-color: var(--gold);
+  --header-bg: var(--bar);
+  --header-link-color: var(--gold);
+
+  --breadcrumbs-fg: var(--text-dim);
+  --breadcrumbs-link-fg: var(--gold);
+  --breadcrumbs-bg: var(--menu);
+
+  --link-fg: var(--gold);
+  --link-hover-color: var(--gold-hi);
+  --link-selected-fg: var(--gold-hi);
+
+  --hairline-color: var(--line);
+  --border-color: var(--line-strong);
+
+  --error-fg: var(--rust-hi);
+
+  --message-success-bg: #2b3320;
+  --message-warning-bg: #3d3217;
+  --message-error-bg: #40241b;
+
+  --darkened-bg: var(--raised);
+  --selected-bg: var(--menu-sel);
+  --selected-row: var(--menu-hover);
+
+  --button-fg: var(--field);
+  --button-bg: var(--gold);
+  --button-hover-bg: var(--gold-hi);
+  --default-button-bg: var(--gold);
+  --default-button-hover-bg: var(--gold-hi);
+  --close-button-bg: var(--brown);
+  --close-button-hover-bg: var(--text-dim);
+  --delete-button-bg: var(--rust);
+  --delete-button-hover-bg: var(--rust-hi);
+
+  --object-tools-fg: var(--field);
+  --object-tools-bg: var(--brown);
+  --object-tools-hover-bg: var(--gold);
+
+  --font-family-primary: var(--font);
+  --font-family-monospace: var(--mono);
+}
+
+/* The same frame as the site: black either side, the page down the middle */
+body { background: var(--gutter); }
+#container { min-width: 0; min-height: 100%; height: auto; }
+#container > nav, #container > .main {
+  width: 100%;
+  max-width: var(--site);
+  margin: 0 auto;
+  background: var(--page);
+}
+#container > nav { background: var(--menu); }
+div.breadcrumbs { padding: .6rem 1.25rem; }
+#content { padding: 1.5rem 1.25rem 3rem; }
+.dashboard #content { width: auto; }
+#footer { padding: 0; }
+
+h1, h2, h3, .module h2, .module caption { font-family: var(--display); }
+#content h1 { color: var(--gold); font-weight: 700; font-size: var(--t-h2); }
+.module h2, .module caption, .inline-group h2 { color: var(--text); font-weight: 700; }
+
+input[type=text], input[type=password], input[type=email], input[type=url], input[type=number],
+input[type=tel], input[type=search], textarea, select, .vTextField {
+  background: var(--field);
+  color: var(--text);
+  border-radius: var(--radius);
+}
+input:focus, textarea:focus, select:focus { border-color: var(--gold); }
+.button, input[type=submit], input[type=button], .submit-row input, a.button { border-radius: var(--radius); font-weight: 600; }
+.object-tools a:link, .object-tools a:visited { color: var(--object-tools-fg); font-weight: 600; }
+.submit-row a.deletelink, .submit-row a.closelink { color: var(--field); height: auto; }
+#changelist .toplinks, #changelist-filter, #changelist-filter h2 { background: var(--raised); }
+#changelist-filter h2 { color: var(--text); }
+thead th, tfoot td { background: var(--raised); }
+ul.messagelist li { color: var(--text); }
+.help, p.help, form p.help, div.help, form div.help { color: var(--text-dim); }
+.readonly { color: var(--text); }
+/* Django's icons and the pick-a-person widget are drawn for a white page */
+.select2-container--admin-autocomplete .select2-selection,
+.select2-container--admin-autocomplete .select2-dropdown,
+.select2-container--admin-autocomplete .select2-search--dropdown .select2-search__field,
+.select2-container--admin-autocomplete .select2-results__option { background: var(--field); color: var(--text); border-color: var(--line-strong); }
+.select2-container--admin-autocomplete .select2-selection__rendered { color: var(--text); }
+.select2-container--admin-autocomplete .select2-results__option--highlighted[aria-selected] { background: var(--menu-sel); color: var(--gold-hi); }
+.calendar caption, .calendarbox h2, .clockbox h2 { background: var(--menu-sel); color: var(--text); }
+.calendarbox, .clockbox { background: var(--raised); }

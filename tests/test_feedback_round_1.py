@@ -67,14 +67,15 @@ def test_one_confirmation_dialog_is_on_every_page_and_no_browser_popups_are_used
 def test_no_transitions_to_flash_on_load():
     from pathlib import Path
 
-    css = (Path(__file__).resolve().parent.parent / "app" / "static" / "argonauth.css").read_text()
+    static = Path(__file__).resolve().parent.parent / "app" / "static"
+    css = "".join((static / name).read_text() for name in ("tokens.css", "bars.css", "argonauth.css"))
     assert "transition" not in css and "animation" not in css
 
 
 def test_four_surfaces_gutter_black_then_bar_page_menu_each_brighter():
     from pathlib import Path
 
-    css = (Path(__file__).resolve().parent.parent / "app" / "static" / "argonauth.css").read_text()
+    css = (Path(__file__).resolve().parent.parent / "app" / "static" / "tokens.css").read_text()
 
     def luminance(name):
         value = re.search(rf"--{name}:\s*#([0-9a-f]{{6}})", css).group(1)

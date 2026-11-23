@@ -158,6 +158,7 @@ All of these are also reachable from the droplet as `docker exec argonauth pytho
 | Unlink | Admin, Links, open the link, Delete. A reason is required and recorded. Tell the app's admins too: the app keeps its own note |
 | See who tried to claim what | Admin, Link events. Filter outcome "conflict" for accounts two people have claimed |
 | Answer a username change request | **Mod Queue** (top bar, for staff; `/moderation/`). Approve makes the change and emails the person; Decline emails them your note. Every new item is emailed to all staff. Addressed items stay under "Addressed" |
+| Remove someone's lost two-factor | Admin, Users, the person, **Remove Two-Factor** (shown while they have it on). A reason is required. See "Removing Someone's Two-Factor" below |
 | Reserve a word as a username | Add it to `RESERVED_USERNAMES` in settings, then `manage.py import_reserved_names`. Gemp player names are not reserved |
 | Remove someone's data on request | `manage.py erase_account <ID, username or email>`. Keeps a disabled shell with the ID and links |
 | Clear out never-verified sign-ups | `manage.py prune_unverified` (daily, by cron: `deploy/README.md`) |
@@ -165,6 +166,36 @@ All of these are also reachable from the droplet as `docker exec argonauth pytho
 | Register or change an app | `manage.py client ...`, below |
 
 Staff accounts cannot open the admin or the mod queue until they have switched on two-factor sign-in.
+
+The admin is Django's own, wearing the site's header, footer and colours
+(`app/templates/admin/base_site.html`, `app/static/argonauth-admin.css`). The link that reads
+"Admin Dashboard" on the site reads "Main Site" in the admin, in the same place.
+
+Disabling an account (unticking "Active") also ends every session it has, so enabling it
+again later does not let an old browser straight back in.
+
+### Removing Someone's Two-Factor
+
+Someone who has lost both their authenticator and their recovery codes cannot get back in
+alone: there is no emailed reset (Ketura, 2026-11-22). An admin removes it for them. Before
+doing so:
+
+1. Open the person's **Account Log** (button on their page in the admin). A recent
+   `password_accepted` with no `signed_in` after it means they know the password and are stuck
+   at the second step.
+2. Write to the account's verified email address and wait for a reply from that address. A
+   connected Discord or Google login that you can reach them on is extra evidence.
+3. For a staff account, another admin confirms by voice or from a known Discord account.
+   Never on email alone.
+
+Then **Remove Two-Factor**, with a reason saying what you checked. The authenticator and any
+remaining recovery codes are deleted, the person is emailed, and it is recorded in the account
+log and the admin's history with your name and the reason. They sign in with the password alone
+and set two-factor up again.
+
+If every admin is locked out, the way back is on the droplet:
+
+    docker exec -it argonauth python manage.py remove_two_factor <username or email> --reason "..."
 
 ## Deploying
 

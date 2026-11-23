@@ -1,3 +1,4 @@
+from django.shortcuts import redirect
 from django.utils import translation
 
 
@@ -18,3 +19,34 @@ class AccountLanguageMiddleware:
         if user is not None and user.is_authenticated:
             response.headers.setdefault("Content-Language", request.LANGUAGE_CODE)
         return response
+
+
+class StalePendingSignInMiddleware:
+    """Someone has given the right password and is waiting at the two-factor
+    step when their two-factor is removed (an admin did it for them: that is
+    exactly when it happens) or their account is disabled.
+
+    allauth then sends the two-factor page to the sign-in page, and the sign-in
+    page back to the two-factor page, for ever. This forgets the half-finished
+    sign-in instead, so the next page is an ordinary sign-in form.
+
+    Found by the browser test for ADM-09. Uses allauth's internal `stagekit`;
+    tests/test_mod_queue.py fails if an allauth upgrade moves it.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path.startswith("/accounts/") and not request.user.is_authenticated:
+            from allauth.account.internal import stagekit
+            from allauth.mfa.utils import is_mfa_enabled
+
+            login = stagekit.unstash_login(request, peek=True)
+            if login is not None and login.user is not None and login.user.pk:
+                user = type(login.user).objects.filter(pk=login.user.pk).first()
+                at_two_factor = request.path.startswith("/accounts/2fa/")
+                if user is None or not user.is_active or (at_two_factor and not is_mfa_enabled(user)):
+                    stagekit.clear_login(request)
+                    return redirect("account_login")
+        return self.get_response(request)

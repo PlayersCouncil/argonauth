@@ -1,0 +1,38 @@
+/* The header and footer: the same on every page of the site and in the admin
+   (templates/_topbar.html, templates/_footbar.html). Needs tokens.css. */
+/* Everything is spelled out, nothing inherited from the page: the admin's own
+   stylesheet sets different defaults, and the bars must come out the same there. */
+.top, .top *, .foot, .foot * { box-sizing: border-box; }
+.top, .foot { flex: none; background: var(--bar); font: var(--t-base)/1.5 var(--font); }
+.top { border-bottom: 1px solid var(--line-strong); box-shadow: inset 0 -1px 0 rgba(216, 178, 74, .15); }
+.foot { border-top: 1px solid var(--line-strong); font-size: var(--t-small); color: var(--text-dim); }
+/* Their contents sit within the width of the site, not out at the corners of the window */
+.bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem 1.25rem;
+  max-width: var(--site);
+  margin: 0 auto;
+  padding: .5rem 1.25rem;
+}
+.top .bar { min-height: 3rem; }
+.foot .bar { justify-content: space-between; }
+.top .brand {
+  font: 700 1.25rem var(--display);
+  letter-spacing: .02em;
+  color: var(--gold);
+  text-decoration: none;
+  margin-right: auto;
+}
+.top .brand:hover { color: var(--gold-hi); }
+.who { display: inline-flex; align-items: baseline; gap: .5rem; font-size: var(--t-small); }
+.top-user { color: var(--text); }
+.dot { color: var(--text-faint); }
+.top a:not(.brand), .foot .bar a { font-size: var(--t-small); text-decoration: none; color: var(--text-dim); }
+.top a:not(.brand):hover, .foot .bar a:hover { color: var(--gold-hi); }
+.who a:not(.brand) { color: var(--gold); }
+.lang { display: flex; gap: .25rem; align-items: center; margin: 0; max-width: none; }
+.lang select { width: auto; padding: .2rem .4rem; margin: 0; font-size: var(--t-small); }
+.lang button { padding: .15rem .55rem; font-size: var(--t-small); }
+.queue-link .count { display: inline-block; min-width: 1.3em; padding: 0 .35em; text-align: center; color: var(--field); background: var(--gold); border-radius: 999px; font-weight: 700; }
