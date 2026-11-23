@@ -1,7 +1,7 @@
 {% load i18n %}{# The header of every page, and of the admin (in_admin=True). Styled by bars.css. #}
 <header class="top">
     <div class="bar">
-        <a class="brand" href="{% url 'profile' %}">Argonauth</a>
+        <a class="brand" href="{% url 'profile' %}" translate="no">Argonauth</a>
         {% if user.is_authenticated %}
             <span class="who">
                 {% if user.is_staff %}
@@ -15,7 +15,7 @@
                     {% endif %}
                     <span class="dot" aria-hidden="true">&middot;</span>
                 {% endif %}
-                <span class="top-user">{{ user.display_name }}</span>
+                <span class="top-user" translate="no">{{ user.display_name }}</span>
             </span>
             <a href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
         {% else %}
@@ -24,10 +24,11 @@
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <label class="visually-hidden" for="lang-select">{% trans "Language" %}</label>
-                <select id="lang-select" name="language" data-autosubmit>
+                <select id="lang-select" name="language" data-autosubmit translate="no">
                     {% get_available_languages as languages %}
                     {% for code, name in languages %}
-                        <option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>
+                        {# DevLang is for admins, who choose it in their profile #}
+                        {% if code != devlang %}<option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>{% endif %}
                     {% endfor %}
                 </select>
             </form>

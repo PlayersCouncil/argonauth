@@ -82,6 +82,7 @@ def register():
             key=KIND,
             label=gettext_lazy("Username change"),
             template="modqueue/username_change.html",
+            title=lambda item: _("%(current)s asks to become %(requested)s") % item.data,
             decisions=(
                 kinds.Decision(
                     "approved", gettext_lazy("Approve"), _approve, done=gettext_lazy("approved this"),

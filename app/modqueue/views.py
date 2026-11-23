@@ -69,6 +69,7 @@ def mod_queue(request):
     labels = _action_labels()
     for item in page:
         item.kind_info = kinds.get(item.kind)
+        item.shown_title = item.kind_info.title_of(item)
         item.log = list(item.events.all())
         for event in item.log:
             event.label = labels.get(event.action, event.action)

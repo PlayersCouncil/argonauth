@@ -10,6 +10,7 @@ from django.utils import translation
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_POST
 
 from allauth.account.adapter import get_adapter
 from allauth.account.internal.flows import login as login_flow
@@ -18,7 +19,7 @@ from allauth.socialaccount.models import SocialAccount, SocialLogin
 
 from argonauth.ratelimit import allow, client_ip
 
-from . import codes, connect_existing, username_requests
+from . import codes, connect_existing, username_requests, verification
 from .forms import ConnectCodeForm, ConnectPasswordForm, ProfileForm, UsernameRequestForm
 
 CODE_PURPOSE = "connect-existing"
@@ -158,3 +159,17 @@ def connect_existing_view(request):
             "other_logins": other_logins,
         },
     )
+
+
+def verification_sent(request):
+    """allauth's "we have sent you an email" page, with a Send Again button on it."""
+    return render(request, "account/verification_sent.html", {"waiting": verification.waiting(request)})
+
+
+@require_POST
+def verification_send_again(request):
+    email = verification.send_again(request)
+    if email:
+        # The same words whether or not anything went out (see accounts/verification.py)
+        messages.info(request, _("Verification email sent again to %(email)s.") % {"email": email})
+    return redirect("account_email_verification_sent")

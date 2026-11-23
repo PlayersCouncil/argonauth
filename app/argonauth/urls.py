@@ -22,6 +22,9 @@ urlpatterns = [
     # Before allauth's own URLs: the "you already have an account" step of a social login
     path("accounts/connect-existing/", views.connect_existing_view, name="connect_existing"),
     path("admin/", admin.site.urls),
+    # Ahead of allauth's page at the same address: ours has the Send Again button
+    path("accounts/confirm-email/", views.verification_sent, name="account_email_verification_sent"),
+    path("accounts/confirm-email/send-again/", views.verification_send_again, name="verification_send_again"),
     path("accounts/", include("allauth.urls")),
     # Discovery document, signing keys, authorize/token/userinfo/logout: listed by hand
     path("", include("oidc.urls")),

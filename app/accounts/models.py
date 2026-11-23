@@ -8,6 +8,12 @@ from django.utils.translation import gettext_lazy as _
 from .validators import USERNAME_MAX_LENGTH, username_validators
 
 
+def language_choices():
+    """A function, so that the list is read when needed and stays out of the migrations:
+    a dev machine has one language more than production (settings.DEVLANG)."""
+    return settings.LANGUAGES
+
+
 class User(AbstractUser):
     """An Argonauth account.
 
@@ -25,7 +31,7 @@ class User(AbstractUser):
     )
     display_name = models.CharField(_("display name"), max_length=40)
     language = models.CharField(
-        _("language"), max_length=10, choices=settings.LANGUAGES, default=settings.LANGUAGE_CODE
+        _("language"), max_length=10, choices=language_choices, default=settings.LANGUAGE_CODE
     )
     # When the username last changed (an admin approving a request)
     username_changed_at = models.DateTimeField(null=True, blank=True, editable=False)

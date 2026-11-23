@@ -23,7 +23,7 @@
         {% for item in page %}
             <li class="queue-item{% if not item.is_open %} is-addressed{% endif %}" id="item-{{ item.pk }}" data-item="{{ item.pk }}">
                 <div class="queue-head">
-                    <span class="queue-title">{{ item.title }}</span>
+                    <span class="queue-title">{{ item.shown_title }}</span>
                     <span class="badge{% if item.is_open %} primary{% endif %}">{{ item.get_status_display }}</span>
                     <span class="dim small">#{{ item.pk }} &middot; {{ item.kind_info.label }} &middot; {{ item.updated_at|date:"j M Y H:i" }}</span>
                 </div>
@@ -31,10 +31,10 @@
                 <ol class="queue-log">
                     {% for event in item.log %}
                         <li>
-                            <strong>{% if event.user %}{{ event.user.username }}{% else %}{% trans "Argonauth" %}{% endif %}</strong>
+                            <strong translate="no">{% if event.user %}{{ event.user.username }}{% else %}Argonauth{% endif %}</strong>
                             {{ event.label }}
                             <time datetime="{{ event.at|date:'c' }}" class="dim small">{{ event.at|date:"j M Y H:i" }}</time>
-                            {% if event.note %}<span class="queue-note">{{ event.note }}</span>{% endif %}
+                            {% if event.note %}<span class="queue-note" translate="no">{{ event.note }}</span>{% endif %}
                         </li>
                     {% endfor %}
                 </ol>

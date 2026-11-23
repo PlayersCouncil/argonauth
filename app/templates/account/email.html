@@ -16,7 +16,7 @@
             <tbody>
                 {% for address in emailaddresses %}
                     <tr data-email="{{ address.email }}">
-                        <td>{{ address.email }}</td>
+                        <td translate="no">{{ address.email }}</td>
                         <td>
                             {% if address.primary %}<span class="badge primary">{% trans "Primary" %}</span>{% endif %}
                             {% if address.verified %}

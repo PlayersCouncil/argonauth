@@ -34,14 +34,14 @@ def test_header_and_footer_contents_sit_inside_a_bar_no_wider_than_the_site(clie
 
 def test_language_picker_acts_on_choice_with_no_change_button(client):
     body = client.get("/accounts/login/").content.decode()
-    assert re.search(r'<select id="lang-select" name="language" data-autosubmit>', body)
+    assert re.search(r'<select id="lang-select" name="language" data-autosubmit translate="no">', body)
     assert ">Change<" not in body
 
 
 def test_staff_see_an_admin_dashboard_link_before_their_name():
     body = signed_in_browser(make_user("root", "Root", is_staff=True)).get("/").content.decode()
     who = body.split('<span class="who">', 1)[1].split("Sign Out", 1)[0]
-    assert re.search(r'<a href="/admin/">Admin Dashboard</a>\s*<span class="dot"[^>]*>&middot;</span>\s*<span class="top-user">Root</span>', who)
+    assert re.search(r'<a href="/admin/">Admin Dashboard</a>\s*<span class="dot"[^>]*>&middot;</span>\s*<span class="top-user" translate="no">Root</span>', who)
 
 
 def test_everyone_else_sees_no_admin_link():

@@ -192,8 +192,8 @@ LOCKOUT_SECONDS = int(env("ARGONAUTH_LOCKOUT_SECONDS", "300"))
 if LOCKOUT_SECONDS != 300 and not LOCAL:
     raise ImproperlyConfigured("ARGONAUTH_LOCKOUT_SECONDS is for local development only")
 # How long before a verification email to the same address is sent again.
-RESEND_SECONDS = int(env("ARGONAUTH_RESEND_SECONDS", "180"))
-if RESEND_SECONDS != 180 and not LOCAL:
+RESEND_SECONDS = int(env("ARGONAUTH_RESEND_SECONDS", "60"))
+if RESEND_SECONDS != 60 and not LOCAL:
     raise ImproperlyConfigured("ARGONAUTH_RESEND_SECONDS is for local development only")
 
 
@@ -211,7 +211,7 @@ ACCOUNT_RATE_LIMITS = {
     "reauthenticate": "10/m/user",
     "change_password": "5/m/user",
     "manage_email": "10/m/user",
-    # One verification email per address every three minutes
+    # One verification email per address a minute: the "Send Again" button counts the same time down
     "confirm_email": f"1/{RESEND_SECONDS}s/key",
 }
 
@@ -348,6 +348,26 @@ EMAIL_TIMEOUT = 15
 DEFAULT_FROM_EMAIL = env("ARGONAUTH_EMAIL_FROM", "Argonauth <accounts@lotrtcgpc.net>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
+# --- Where To Next -------------------------------------------------------------
+# The Council's sites, offered in a row on the page a person lands on after
+# signing in (Ketura, 2026-11-23): one click from here into each of them. Each
+# address should be the one that starts that site's own "sign in with
+# Argonauth", so that someone already signed in here arrives signed in there.
+# Until a site has such an address its front page will do; "off" hides it.
+APP_LINKS = [
+    {"key": key, "label": label, "url": env(f"ARGONAUTH_APP_URL_{key.upper()}", default)}
+    for key, label, default in (
+        ("gemp", "GEMP", "https://play.lotrtcgpc.net/gemp-lotr/"),
+        ("redbook", "Red Book", "https://redbook.lotrtcgpc.net/"),
+        ("wiki", "LOTR-TCG Wiki", "https://wiki.lotrtcgpc.net/"),
+        ("forum", "PC Forum", "https://forum.lotrtcgpc.net/"),
+    )
+]
+if LOCAL and env("ARGONAUTH_APP_URL_REFERENCE", ""):
+    # The stand-in app from client/reference_client.py, for trying the click-through locally
+    APP_LINKS.append({"key": "reference", "label": "Reference Client", "url": env("ARGONAUTH_APP_URL_REFERENCE")})
+APP_LINKS = [link for link in APP_LINKS if link["url"].lower() != "off"]
+
 # --- Languages ---------------------------------------------------------------
 LANGUAGE_CODE = "en"
 LANGUAGES = [
@@ -357,6 +377,18 @@ LANGUAGES = [
     ("pl", "Polski"),
     ("pt-br", "Português (Brasil)"),
 ]
+# DevLang (Ketura, 2026-11-23): on a dev machine only, and offered only to admins.
+# Every sentence is the English one with ## at each end, so anything on a page
+# without them is text that the translation system cannot reach. It is a complete
+# language as far as Django is concerned: a real catalog, locale/xx/LC_MESSAGES/django.po
+# and .mo, covering Argonauth's, allauth's and Django's sentences. Rebuild it after
+# adding or changing any text: `manage.py make_devlang` (needs GNU gettext).
+DEVLANG = "xx"
+if LOCAL:
+    from django.conf.locale import LANG_INFO
+
+    LANG_INFO[DEVLANG] = {"bidi": False, "code": DEVLANG, "name": "DevLang", "name_local": "DevLang"}
+    LANGUAGES.append((DEVLANG, "DevLang"))
 LOCALE_PATHS = [BASE_DIR / "locale"]
 USE_I18N = True
 USE_TZ = True

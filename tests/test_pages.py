@@ -160,7 +160,7 @@ def _link(user, system, external_id, name, proof="password"):
 
 
 def sections(body):
-    return re.findall(r'<section class="system" data-system="(\w+)">\s*<h2>([^<]+)</h2>', body)
+    return re.findall(r'<section class="system" data-system="(\w+)">\s*<h2 translate="no">([^<]+)</h2>', body)
 
 
 def section(body, key):

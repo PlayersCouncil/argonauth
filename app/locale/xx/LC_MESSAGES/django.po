@@ -1,0 +1,5389 @@
+# DevLang: every sentence in English between ## marks. A dev-machine language for
+# finding text the translation system cannot reach (settings.DEVLANG).
+# Written by `manage.py make_devlang`. Do not edit by hand: run it again.
+msgid ""
+msgstr ""
+"Project-Id-Version: Argonauth DevLang\n"
+"Language: xx\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Username or email"
+msgstr "##Username or email##"
+
+#, python-format
+msgid "%(provider)s is now connected to your account."
+msgstr "##%(provider)s is now connected to your account.##"
+
+msgid "Username"
+msgstr "##Username##"
+
+msgid "Password"
+msgstr "##Password##"
+
+msgid "Display name"
+msgstr "##Display name##"
+
+msgid ""
+"What other players see. It doesn't have to be unique, and you can change it."
+msgstr ""
+"##What other players see. It doesn't have to be unique, and you can change "
+"it.##"
+
+msgid "What other players see. It doesn't have to be unique."
+msgstr "##What other players see. It doesn't have to be unique.##"
+
+msgid ""
+"You sign in with this. To change it, ask an admin with the button beside it."
+msgstr ""
+"##You sign in with this. To change it, ask an admin with the button beside "
+"it.##"
+
+msgid ""
+"For this site and for emails from it. Other Council sites are told your "
+"choice."
+msgstr ""
+"##For this site and for emails from it. Other Council sites are told your "
+"choice.##"
+
+msgid "Request Username Change"
+msgstr "##Request Username Change##"
+
+msgid "New username"
+msgstr "##New username##"
+
+msgid "3 to 30 letters, digits, underscores or hyphens."
+msgstr "##3 to 30 letters, digits, underscores or hyphens.##"
+
+msgid "Why you'd like to change"
+msgstr "##Why you'd like to change##"
+
+msgid "An admin reads this and decides. A sentence is enough."
+msgstr "##An admin reads this and decides. A sentence is enough.##"
+
+msgid "That is your username already."
+msgstr "##That is your username already.##"
+
+msgid "Code from the email"
+msgstr "##Code from the email##"
+
+msgid "username"
+msgstr "##username##"
+
+msgid "That username is taken."
+msgstr "##That username is taken.##"
+
+msgid "display name"
+msgstr "##display name##"
+
+msgid "language"
+msgstr "##language##"
+
+msgid "That username is reserved."
+msgstr "##That username is reserved.##"
+
+msgid "That username was in use recently and isn't available yet."
+msgstr "##That username was in use recently and isn't available yet.##"
+
+msgid "Two-factor sign-in was removed from your account"
+msgstr "##Two-factor sign-in was removed from your account##"
+
+msgid "Your username request"
+msgstr "##Your username request##"
+
+msgid "That account no longer exists. Mark the item addressed instead."
+msgstr "##That account no longer exists. Mark the item addressed instead.##"
+
+#, python-format
+msgid "%(previous)s is now %(requested)s, and has been emailed."
+msgstr "##%(previous)s is now %(requested)s, and has been emailed.##"
+
+#, python-format
+msgid "Declined. %(name)s has been emailed, with your note if you wrote one."
+msgstr ""
+"##Declined. %(name)s has been emailed, with your note if you wrote one.##"
+
+msgid "Username change"
+msgstr "##Username change##"
+
+#, python-format
+msgid "%(current)s asks to become %(requested)s"
+msgstr "##%(current)s asks to become %(requested)s##"
+
+msgid "Approve"
+msgstr "##Approve##"
+
+msgid "approved this"
+msgstr "##approved this##"
+
+msgid ""
+"Change this account's username now? Apps are told the new name the next time "
+"the person signs in."
+msgstr ""
+"##Change this account's username now? Apps are told the new name the next "
+"time the person signs in.##"
+
+msgid "Decline"
+msgstr "##Decline##"
+
+msgid "declined this"
+msgstr "##declined this##"
+
+msgid ""
+"Usernames are 3 to 30 characters: letters, digits, underscore and hyphen."
+msgstr ""
+"##Usernames are 3 to 30 characters: letters, digits, underscore and hyphen.##"
+
+msgid "Profile saved."
+msgstr "##Profile saved.##"
+
+msgid "Request withdrawn."
+msgstr "##Request withdrawn.##"
+
+msgid "You've asked several times today. Try again tomorrow."
+msgstr "##You've asked several times today. Try again tomorrow.##"
+
+msgid ""
+"Request sent. An admin will look at it, and you'll get an email either way."
+msgstr ""
+"##Request sent. An admin will look at it, and you'll get an email either way."
+"##"
+
+msgid "That isn't the password for this account."
+msgstr "##That isn't the password for this account.##"
+
+#, python-format
+msgid "Your code to connect %(provider)s"
+msgstr "##Your code to connect %(provider)s##"
+
+#, python-format
+msgid "We've emailed a code to %(email)s."
+msgstr "##We've emailed a code to %(email)s.##"
+
+msgid "Too many codes have been sent. Wait an hour, or use another way."
+msgstr "##Too many codes have been sent. Wait an hour, or use another way.##"
+
+msgid "That isn't the code we sent. Check the email and try again."
+msgstr "##That isn't the code we sent. Check the email and try again.##"
+
+msgid "That code has expired or been tried too often. Send a new one."
+msgstr "##That code has expired or been tried too often. Send a new one.##"
+
+#, python-format
+msgid "Verification email sent again to %(email)s."
+msgstr "##Verification email sent again to %(email)s.##"
+
+msgid ""
+"Staff accounts must switch on two-factor authentication before using the "
+"admin."
+msgstr ""
+"##Staff accounts must switch on two-factor authentication before using the "
+"admin.##"
+
+msgid "Signed in there"
+msgstr "##Signed in there##"
+
+msgid "Emailed code"
+msgstr "##Emailed code##"
+
+msgid "Created with this account"
+msgstr "##Created with this account##"
+
+msgid "An admin"
+msgstr "##An admin##"
+
+msgid "Open"
+msgstr "##Open##"
+
+msgid "Addressed"
+msgstr "##Addressed##"
+
+#, python-format
+msgid "Mod queue: %(title)s"
+msgstr "##Mod queue: %(title)s##"
+
+msgid "asked"
+msgstr "##asked##"
+
+msgid "marked this addressed"
+msgstr "##marked this addressed##"
+
+msgid "reopened this"
+msgstr "##reopened this##"
+
+msgid "added a note"
+msgstr "##added a note##"
+
+msgid "withdrew the request"
+msgstr "##withdrew the request##"
+
+msgid "All"
+msgstr "##All##"
+
+msgid "Marked addressed. It stays in the list under Addressed."
+msgstr "##Marked addressed. It stays in the list under Addressed.##"
+
+msgid "Reopened."
+msgstr "##Reopened.##"
+
+msgid "Note added."
+msgstr "##Note added.##"
+
+msgid "Write the note first."
+msgstr "##Write the note first.##"
+
+msgid "That can't be done to this item any more."
+msgstr "##That can't be done to this item any more.##"
+
+msgid "That request didn't make sense"
+msgstr "##That request didn't make sense##"
+
+msgid ""
+"Something about the request was malformed. Going back and trying again "
+"usually fixes it."
+msgstr ""
+"##Something about the request was malformed. Going back and trying again "
+"usually fixes it.##"
+
+msgid "Go to your account"
+msgstr "##Go to your account##"
+
+msgid "Not allowed"
+msgstr "##Not allowed##"
+
+msgid ""
+"You don't have access to this page, or the form you sent had expired. Go "
+"back, reload, and try again."
+msgstr ""
+"##You don't have access to this page, or the form you sent had expired. Go "
+"back, reload, and try again.##"
+
+msgid "Nothing here"
+msgstr "##Nothing here##"
+
+msgid "There's no page at this address."
+msgstr "##There's no page at this address.##"
+
+msgid "Too many tries"
+msgstr "##Too many tries##"
+
+msgid ""
+"That's more attempts than we allow in a short time. Wait a few minutes, then "
+"try again."
+msgstr ""
+"##That's more attempts than we allow in a short time. Wait a few minutes, "
+"then try again.##"
+
+msgid "Your Player's Council account"
+msgstr "##Your Player's Council account##"
+
+msgid "Privacy"
+msgstr "##Privacy##"
+
+msgid "Mod Queue"
+msgstr "##Mod Queue##"
+
+msgid "Main Site"
+msgstr "##Main Site##"
+
+msgid "Admin Dashboard"
+msgstr "##Admin Dashboard##"
+
+msgid "Sign Out"
+msgstr "##Sign Out##"
+
+msgid "Language"
+msgstr "##Language##"
+
+#, python-format
+msgid "Connect %(provider)s"
+msgstr "##Connect %(provider)s##"
+
+msgid "You Already Have An Account"
+msgstr "##You Already Have An Account##"
+
+#, python-format
+msgid ""
+"There's an Argonauth account with <strong>%(email)s</strong>. Show it's "
+"yours and %(provider)s will be connected to it, so you can sign in either "
+"way from now on."
+msgstr ""
+"##There's an Argonauth account with <strong>%(email)s</strong>. Show it's "
+"yours and %(provider)s will be connected to it, so you can sign in either "
+"way from now on.##"
+
+msgid "or"
+msgstr "##or##"
+
+msgid "Email me a new code"
+msgstr "##Email me a new code##"
+
+msgid "Email me a code instead"
+msgstr "##Email me a code instead##"
+
+#, python-format
+msgid "Sign in with %(other)s to connect %(provider)s"
+msgstr "##Sign in with %(other)s to connect %(provider)s##"
+
+msgid "Cancel, and don't connect anything"
+msgstr "##Cancel, and don't connect anything##"
+
+msgid "This page stops working after five minutes."
+msgstr "##This page stops working after five minutes.##"
+
+msgid "Email Addresses"
+msgstr "##Email Addresses##"
+
+msgid ""
+"Your primary address is where we write to you, and how you recover this "
+"account. Any verified address can be used to sign in."
+msgstr ""
+"##Your primary address is where we write to you, and how you recover this "
+"account. Any verified address can be used to sign in.##"
+
+msgid "Address"
+msgstr "##Address##"
+
+msgid "Status"
+msgstr "##Status##"
+
+msgid "Actions"
+msgstr "##Actions##"
+
+msgid "Primary"
+msgstr "##Primary##"
+
+msgid "Verified"
+msgstr "##Verified##"
+
+msgid "Unverified"
+msgstr "##Unverified##"
+
+msgid "Re-send Verification"
+msgstr "##Re-send Verification##"
+
+msgid "Make Primary"
+msgstr "##Make Primary##"
+
+#, python-format
+msgid "Remove %(email)s from your account?"
+msgstr "##Remove %(email)s from your account?##"
+
+msgid "Remove"
+msgstr "##Remove##"
+
+msgid "Add Email Address"
+msgstr "##Add Email Address##"
+
+msgid "Add Email"
+msgstr "##Add Email##"
+
+msgid "Argonauth, your Player's Council account"
+msgstr "##Argonauth, your Player's Council account##"
+
+#, python-format
+msgid ""
+"Someone signed in with %(provider)s using this email address and asked to "
+"connect it to your Argonauth account.\n"
+"\n"
+"If that was you, enter this code on the page you have open:\n"
+"\n"
+"    %(code)s\n"
+"\n"
+"It works for 15 minutes.\n"
+"\n"
+"If it wasn't you, ignore this email. Nothing has been connected, and nothing "
+"will be without the code."
+msgstr ""
+"##Someone signed in with %(provider)s using this email address and asked to "
+"connect it to your Argonauth account.\n"
+"\n"
+"If that was you, enter this code on the page you have open:\n"
+"\n"
+"    %(code)s\n"
+"\n"
+"It works for 15 minutes.\n"
+"\n"
+"If it wasn't you, ignore this email. Nothing has been connected, and nothing "
+"will be without the code.##"
+
+#, python-format
+msgid ""
+"An admin has removed two-factor sign-in from your Argonauth account "
+"(%(name)s), so you can sign in with your password alone.\n"
+"\n"
+"Once you are in, set it up again under Two-Factor Authentication, and keep "
+"the new recovery codes somewhere you won't lose them.\n"
+"\n"
+"If you did not ask for this, change your password and tell a Council admin "
+"straight away."
+msgstr ""
+"##An admin has removed two-factor sign-in from your Argonauth account "
+"(%(name)s), so you can sign in with your password alone.\n"
+"\n"
+"Once you are in, set it up again under Two-Factor Authentication, and keep "
+"the new recovery codes somewhere you won't lose them.\n"
+"\n"
+"If you did not ask for this, change your password and tell a Council admin "
+"straight away.##"
+
+#, python-format
+msgid ""
+"An admin approved your request: your Argonauth username is now %(name)s (it "
+"was %(previous)s).\n"
+"\n"
+"Sign in with the new name or with your email address. Your password is "
+"unchanged."
+msgstr ""
+"##An admin approved your request: your Argonauth username is now %(name)s "
+"(it was %(previous)s).\n"
+"\n"
+"Sign in with the new name or with your email address. Your password is "
+"unchanged.##"
+
+msgid "The admin's note:"
+msgstr "##The admin's note:##"
+
+#, python-format
+msgid ""
+"An admin declined your request to change your Argonauth username to "
+"%(requested)s. Your username is still %(name)s."
+msgstr ""
+"##An admin declined your request to change your Argonauth username to "
+"%(requested)s. Your username is still %(name)s.##"
+
+msgid "You're welcome to ask again for a different name."
+msgstr "##You're welcome to ask again for a different name.##"
+
+msgid "Sign In"
+msgstr "##Sign In##"
+
+msgid "One account for Gemp, Red Book and the rest of the Player's Council."
+msgstr ""
+"##One account for Gemp, Red Book and the rest of the Player's Council.##"
+
+msgid "Register"
+msgstr "##Register##"
+
+msgid "Verify Your Email Address"
+msgstr "##Verify Your Email Address##"
+
+msgid ""
+"We have sent you an email. Follow the link in it to finish. If it isn't in "
+"your inbox, look in your spam folder."
+msgstr ""
+"##We have sent you an email. Follow the link in it to finish. If it isn't in "
+"your inbox, look in your spam folder.##"
+
+msgid "Nothing after a minute or so?"
+msgstr "##Nothing after a minute or so?##"
+
+msgid "Send Again"
+msgstr "##Send Again##"
+
+msgid "You're signed in. Where to?"
+msgstr "##You're signed in. Where to?##"
+
+msgid "Profile"
+msgstr "##Profile##"
+
+#, python-format
+msgid ""
+"Your request to change your username to <strong>%(name)s</strong> is waiting "
+"for an admin."
+msgstr ""
+"##Your request to change your username to <strong>%(name)s</strong> is "
+"waiting for an admin.##"
+
+msgid "See Request"
+msgstr "##See Request##"
+
+msgid "Save Changes"
+msgstr "##Save Changes##"
+
+#, python-format
+msgid ""
+"You asked on %(date)s to change your username to <strong>%(name)s</strong>. "
+"An admin hasn't decided yet; you'll get an email when they do."
+msgstr ""
+"##You asked on %(date)s to change your username to <strong>%(name)s</"
+"strong>. An admin hasn't decided yet; you'll get an email when they do.##"
+
+msgid "Withdraw this request?"
+msgstr "##Withdraw this request?##"
+
+msgid "Withdraw"
+msgstr "##Withdraw##"
+
+msgid "Withdraw Request"
+msgstr "##Withdraw Request##"
+
+msgid "Back to Profile"
+msgstr "##Back to Profile##"
+
+#, python-format
+msgid ""
+"Your username is <strong>%(name)s</strong>. Usernames are changed by an "
+"admin: say which name you'd like and why, and you'll get an email with the "
+"decision."
+msgstr ""
+"##Your username is <strong>%(name)s</strong>. Usernames are changed by an "
+"admin: say which name you'd like and why, and you'll get an email with the "
+"decision.##"
+
+msgid "Send Request"
+msgstr "##Send Request##"
+
+msgid "Cancel"
+msgstr "##Cancel##"
+
+msgid "No, take me back"
+msgstr "##No, take me back##"
+
+#, python-format
+msgid "Continue with %(name)s"
+msgstr "##Continue with %(name)s##"
+
+msgid "JavaScript is switched off"
+msgstr "##JavaScript is switched off##"
+
+msgid ""
+"Argonauth needs JavaScript. Allow it for this site in your browser or script "
+"blocker, then reload the page."
+msgstr ""
+"##Argonauth needs JavaScript. Allow it for this site in your browser or "
+"script blocker, then reload the page.##"
+
+msgid "Confirm"
+msgstr "##Confirm##"
+
+msgid "Your account"
+msgstr "##Your account##"
+
+msgid "PC Accounts"
+msgstr "##PC Accounts##"
+
+msgid "Connected Logins"
+msgstr "##Connected Logins##"
+
+msgid "Two-Factor Authentication"
+msgstr "##Two-Factor Authentication##"
+
+msgid "Sessions"
+msgstr "##Sessions##"
+
+msgid "Sign in or register"
+msgstr "##Sign in or register##"
+
+msgid "These legacy PC accounts have all been claimed by you."
+msgstr "##These legacy PC accounts have all been claimed by you.##"
+
+msgid "Account"
+msgstr "##Account##"
+
+msgid "Shown to be yours by"
+msgstr "##Shown to be yours by##"
+
+msgid "Linked"
+msgstr "##Linked##"
+
+msgid "None linked."
+msgstr "##None linked.##"
+
+#, python-format
+msgid ""
+"Claim your historical accounts <a href=\"%(redbook_url)s\">on RedBook</a>."
+msgstr ""
+"##Claim your historical accounts <a href=\"%(redbook_url)s\">on RedBook</a>."
+"##"
+
+msgid "Link Account"
+msgstr "##Link Account##"
+
+msgid "Not available yet."
+msgstr "##Not available yet.##"
+
+msgid ""
+"Two-Factor Authentication is an optional additional layer of security on top "
+"of the use of your password.  You can link an authenticator app of your "
+"choice here; when set you will be prompted to provide its code whenever you "
+"log in, in addition to your password."
+msgstr ""
+"##Two-Factor Authentication is an optional additional layer of security on "
+"top of the use of your password.  You can link an authenticator app of your "
+"choice here; when set you will be prompted to provide its code whenever you "
+"log in, in addition to your password.##"
+
+msgid "Authenticator App"
+msgstr "##Authenticator App##"
+
+msgid "Authentication using an authenticator app is active."
+msgstr "##Authentication using an authenticator app is active.##"
+
+msgid "An authenticator app is not active."
+msgstr "##An authenticator app is not active.##"
+
+msgid "Deactivate"
+msgstr "##Deactivate##"
+
+msgid "Activate"
+msgstr "##Activate##"
+
+msgid "Security Keys"
+msgstr "##Security Keys##"
+
+#, python-format
+msgid "You have added %(count)s security key."
+msgid_plural "You have added %(count)s security keys."
+msgstr[0] "##You have added %(count)s security key.##"
+msgstr[1] "##You have added %(count)s security keys.##"
+
+msgid "No security keys have been added."
+msgstr "##No security keys have been added.##"
+
+msgid "Manage"
+msgstr "##Manage##"
+
+msgid "Add"
+msgstr "##Add##"
+
+msgid "Recovery Codes"
+msgstr "##Recovery Codes##"
+
+#, python-format
+msgid ""
+"There is %(unused_count)s out of %(total_count)s recovery codes available."
+msgid_plural ""
+"There are %(unused_count)s out of %(total_count)s recovery codes available."
+msgstr[0] ""
+"##There is %(unused_count)s out of %(total_count)s recovery codes available."
+"##"
+msgstr[1] ""
+"##There are %(unused_count)s out of %(total_count)s recovery codes available."
+"##"
+
+msgid "No recovery codes set up."
+msgstr "##No recovery codes set up.##"
+
+msgid "View"
+msgstr "##View##"
+
+msgid "Download"
+msgstr "##Download##"
+
+msgid "Generate"
+msgstr "##Generate##"
+
+msgid "A new item is waiting in the Argonauth mod queue:"
+msgstr "##A new item is waiting in the Argonauth mod queue:##"
+
+msgid "They wrote:"
+msgstr "##They wrote:##"
+
+msgid "See it and act on it here:"
+msgstr "##See it and act on it here:##"
+
+msgid "Search"
+msgstr "##Search##"
+
+msgid "Username, title or note"
+msgstr "##Username, title or note##"
+
+msgid "Show"
+msgstr "##Show##"
+
+msgid "Find"
+msgstr "##Find##"
+
+msgid "Showing one item. See the whole queue."
+msgstr "##Showing one item. See the whole queue.##"
+
+msgid "Note"
+msgstr "##Note##"
+
+msgid "Note (optional; kept with the item)"
+msgstr "##Note (optional; kept with the item)##"
+
+msgid "Mark Addressed"
+msgstr "##Mark Addressed##"
+
+msgid "Reopen"
+msgstr "##Reopen##"
+
+msgid "Add Note"
+msgstr "##Add Note##"
+
+msgid "Nothing is waiting."
+msgstr "##Nothing is waiting.##"
+
+msgid "Nothing matches."
+msgstr "##Nothing matches.##"
+
+msgid "Newer"
+msgstr "##Newer##"
+
+#, python-format
+msgid "Page %(n)s of %(of)s"
+msgstr "##Page %(n)s of %(of)s##"
+
+msgid "Older"
+msgstr "##Older##"
+
+#, python-format
+msgid "(now %(now)s)"
+msgstr "##(now %(now)s)##"
+
+msgid ""
+"Argonauth is the account manager for the Lord of the Rings TCG Player's "
+"Council. It permits you to have a single account across all PC applications."
+msgstr ""
+"##Argonauth is the account manager for the Lord of the Rings TCG Player's "
+"Council. It permits you to have a single account across all PC applications."
+"##"
+
+msgid "What We Keep"
+msgstr "##What We Keep##"
+
+msgid ""
+"We keep your username, display name(s), your email addresses, language "
+"preference and password. If you sign in via a third party account such as "
+"Discord, Facebook, or Google, the ID and email address that service gives us "
+"for you are stored, along with the various other account-related details it "
+"sends with them (for example your username, avatar and language setting on "
+"that service). We do not ask for your real name, birthday, or picture "
+"(though you are free to use your real name as your display name if you "
+"decide to do so)."
+msgstr ""
+"##We keep your username, display name(s), your email addresses, language "
+"preference and password. If you sign in via a third party account such as "
+"Discord, Facebook, or Google, the ID and email address that service gives us "
+"for you are stored, along with the various other account-related details it "
+"sends with them (for example your username, avatar and language setting on "
+"that service). We do not ask for your real name, birthday, or picture "
+"(though you are free to use your real name as your display name if you "
+"decide to do so).##"
+
+msgid ""
+"We also keep a list of all older accounts you have linked: Gemp, the wiki, "
+"the PC forum, and The Last Homely House / CobraCards.  If you had to prove "
+"ownership of those accounts, the proof is also stored.  You and the PC "
+"admins can see that list, but it is otherwise private and not shared "
+"publicly."
+msgstr ""
+"##We also keep a list of all older accounts you have linked: Gemp, the wiki, "
+"the PC forum, and The Last Homely House / CobraCards.  If you had to prove "
+"ownership of those accounts, the proof is also stored.  You and the PC "
+"admins can see that list, but it is otherwise private and not shared "
+"publicly.##"
+
+msgid ""
+"For security purposes we also track when and from which IP address you sign "
+"in, and a record of account changes (display name changes, account links, "
+"recovery email address changes, and so on)."
+msgstr ""
+"##For security purposes we also track when and from which IP address you "
+"sign in, and a record of account changes (display name changes, account "
+"links, recovery email address changes, and so on).##"
+
+msgid "What We Share"
+msgstr "##What We Share##"
+
+msgid ""
+"Nothing is sold, shared with advertisers, or used for tracking. There are no "
+"analytics on the PC network of sites."
+msgstr ""
+"##Nothing is sold, shared with advertisers, or used for tracking. There are "
+"no analytics on the PC network of sites.##"
+
+msgid "Removing Your Data"
+msgstr "##Removing Your Data##"
+
+msgid ""
+"If you wish to have your account deactivated or removed, email "
+"accounts@lotrtcgpc.net from an address on your account. An admin will erase "
+"your email addresses, names and sign-in methods. Your account ID and its "
+"links are kept, with nothing personal attached, so that nobody else can "
+"later claim your old accounts.  Publicly published information, such as "
+"posts on Redbook or replays on Gemp, are part of the community's heritage "
+"and will not be removed."
+msgstr ""
+"##If you wish to have your account deactivated or removed, email "
+"accounts@lotrtcgpc.net from an address on your account. An admin will erase "
+"your email addresses, names and sign-in methods. Your account ID and its "
+"links are kept, with nothing personal attached, so that nobody else can "
+"later claim your old accounts.  Publicly published information, such as "
+"posts on Redbook or replays on Gemp, are part of the community's heritage "
+"and will not be removed.##"
+
+msgid ""
+"You can use the below accounts to sign in to this Argonauth PC account.  "
+"They are used for signing in only; we do not access information on these "
+"accounts."
+msgstr ""
+"##You can use the below accounts to sign in to this Argonauth PC account.  "
+"They are used for signing in only; we do not access information on these "
+"accounts.##"
+
+msgid "Service"
+msgstr "##Service##"
+
+msgid "Connected"
+msgstr "##Connected##"
+
+#, python-format
+msgid "Remove %(name)s? You will no longer be able to sign in with it."
+msgstr "##Remove %(name)s? You will no longer be able to sign in with it.##"
+
+msgid "No third party logins are connected. You sign in with your password."
+msgstr ""
+"##No third party logins are connected. You sign in with your password.##"
+
+msgid "Add Third Party Login"
+msgstr "##Add Third Party Login##"
+
+#, python-format
+msgid ""
+"You'll sign in with %(provider_name)s from now on. Pick the names you'll go "
+"by here; both can be changed later."
+msgstr ""
+"##You'll sign in with %(provider_name)s from now on. Pick the names you'll "
+"go by here; both can be changed later.##"
+
+msgid "Afrikaans"
+msgstr "##Afrikaans##"
+
+msgid "Arabic"
+msgstr "##Arabic##"
+
+msgid "Algerian Arabic"
+msgstr "##Algerian Arabic##"
+
+msgid "Asturian"
+msgstr "##Asturian##"
+
+msgid "Azerbaijani"
+msgstr "##Azerbaijani##"
+
+msgid "Bulgarian"
+msgstr "##Bulgarian##"
+
+msgid "Belarusian"
+msgstr "##Belarusian##"
+
+msgid "Bengali"
+msgstr "##Bengali##"
+
+msgid "Breton"
+msgstr "##Breton##"
+
+msgid "Bosnian"
+msgstr "##Bosnian##"
+
+msgid "Catalan"
+msgstr "##Catalan##"
+
+msgid "Central Kurdish (Sorani)"
+msgstr "##Central Kurdish (Sorani)##"
+
+msgid "Czech"
+msgstr "##Czech##"
+
+msgid "Welsh"
+msgstr "##Welsh##"
+
+msgid "Danish"
+msgstr "##Danish##"
+
+msgid "German"
+msgstr "##German##"
+
+msgid "Lower Sorbian"
+msgstr "##Lower Sorbian##"
+
+msgid "Greek"
+msgstr "##Greek##"
+
+msgid "English"
+msgstr "##English##"
+
+msgid "Australian English"
+msgstr "##Australian English##"
+
+msgid "British English"
+msgstr "##British English##"
+
+msgid "Esperanto"
+msgstr "##Esperanto##"
+
+msgid "Spanish"
+msgstr "##Spanish##"
+
+msgid "Argentinian Spanish"
+msgstr "##Argentinian Spanish##"
+
+msgid "Colombian Spanish"
+msgstr "##Colombian Spanish##"
+
+msgid "Mexican Spanish"
+msgstr "##Mexican Spanish##"
+
+msgid "Nicaraguan Spanish"
+msgstr "##Nicaraguan Spanish##"
+
+msgid "Venezuelan Spanish"
+msgstr "##Venezuelan Spanish##"
+
+msgid "Estonian"
+msgstr "##Estonian##"
+
+msgid "Basque"
+msgstr "##Basque##"
+
+msgid "Persian"
+msgstr "##Persian##"
+
+msgid "Finnish"
+msgstr "##Finnish##"
+
+msgid "French"
+msgstr "##French##"
+
+msgid "Frisian"
+msgstr "##Frisian##"
+
+msgid "Irish"
+msgstr "##Irish##"
+
+msgid "Scottish Gaelic"
+msgstr "##Scottish Gaelic##"
+
+msgid "Galician"
+msgstr "##Galician##"
+
+msgid "Hebrew"
+msgstr "##Hebrew##"
+
+msgid "Hindi"
+msgstr "##Hindi##"
+
+msgid "Croatian"
+msgstr "##Croatian##"
+
+msgid "Upper Sorbian"
+msgstr "##Upper Sorbian##"
+
+msgid "Hungarian"
+msgstr "##Hungarian##"
+
+msgid "Armenian"
+msgstr "##Armenian##"
+
+msgid "Interlingua"
+msgstr "##Interlingua##"
+
+msgid "Indonesian"
+msgstr "##Indonesian##"
+
+msgid "Igbo"
+msgstr "##Igbo##"
+
+msgid "Ido"
+msgstr "##Ido##"
+
+msgid "Icelandic"
+msgstr "##Icelandic##"
+
+msgid "Italian"
+msgstr "##Italian##"
+
+msgid "Japanese"
+msgstr "##Japanese##"
+
+msgid "Georgian"
+msgstr "##Georgian##"
+
+msgid "Kabyle"
+msgstr "##Kabyle##"
+
+msgid "Kazakh"
+msgstr "##Kazakh##"
+
+msgid "Khmer"
+msgstr "##Khmer##"
+
+msgid "Kannada"
+msgstr "##Kannada##"
+
+msgid "Korean"
+msgstr "##Korean##"
+
+msgid "Kyrgyz"
+msgstr "##Kyrgyz##"
+
+msgid "Luxembourgish"
+msgstr "##Luxembourgish##"
+
+msgid "Lithuanian"
+msgstr "##Lithuanian##"
+
+msgid "Latvian"
+msgstr "##Latvian##"
+
+msgid "Macedonian"
+msgstr "##Macedonian##"
+
+msgid "Malayalam"
+msgstr "##Malayalam##"
+
+msgid "Mongolian"
+msgstr "##Mongolian##"
+
+msgid "Marathi"
+msgstr "##Marathi##"
+
+msgid "Malay"
+msgstr "##Malay##"
+
+msgid "Burmese"
+msgstr "##Burmese##"
+
+msgid "Norwegian Bokmål"
+msgstr "##Norwegian Bokmål##"
+
+msgid "Nepali"
+msgstr "##Nepali##"
+
+msgid "Dutch"
+msgstr "##Dutch##"
+
+msgid "Norwegian Nynorsk"
+msgstr "##Norwegian Nynorsk##"
+
+msgid "Ossetic"
+msgstr "##Ossetic##"
+
+msgid "Punjabi"
+msgstr "##Punjabi##"
+
+msgid "Polish"
+msgstr "##Polish##"
+
+msgid "Portuguese"
+msgstr "##Portuguese##"
+
+msgid "Brazilian Portuguese"
+msgstr "##Brazilian Portuguese##"
+
+msgid "Romanian"
+msgstr "##Romanian##"
+
+msgid "Russian"
+msgstr "##Russian##"
+
+msgid "Slovak"
+msgstr "##Slovak##"
+
+msgid "Slovenian"
+msgstr "##Slovenian##"
+
+msgid "Albanian"
+msgstr "##Albanian##"
+
+msgid "Serbian"
+msgstr "##Serbian##"
+
+msgid "Serbian Latin"
+msgstr "##Serbian Latin##"
+
+msgid "Swedish"
+msgstr "##Swedish##"
+
+msgid "Swahili"
+msgstr "##Swahili##"
+
+msgid "Tamil"
+msgstr "##Tamil##"
+
+msgid "Telugu"
+msgstr "##Telugu##"
+
+msgid "Tajik"
+msgstr "##Tajik##"
+
+msgid "Thai"
+msgstr "##Thai##"
+
+msgid "Turkmen"
+msgstr "##Turkmen##"
+
+msgid "Turkish"
+msgstr "##Turkish##"
+
+msgid "Tatar"
+msgstr "##Tatar##"
+
+msgid "Udmurt"
+msgstr "##Udmurt##"
+
+msgid "Uyghur"
+msgstr "##Uyghur##"
+
+msgid "Ukrainian"
+msgstr "##Ukrainian##"
+
+msgid "Urdu"
+msgstr "##Urdu##"
+
+msgid "Uzbek"
+msgstr "##Uzbek##"
+
+msgid "Vietnamese"
+msgstr "##Vietnamese##"
+
+msgid "Simplified Chinese"
+msgstr "##Simplified Chinese##"
+
+msgid "Traditional Chinese"
+msgstr "##Traditional Chinese##"
+
+msgid "Messages"
+msgstr "##Messages##"
+
+msgid "Site Maps"
+msgstr "##Site Maps##"
+
+msgid "Static Files"
+msgstr "##Static Files##"
+
+msgid "Syndication"
+msgstr "##Syndication##"
+
+#. Translators: String used to replace omitted page numbers in elided page
+#. range generated by paginators, e.g. [1, 2, '…', 5, 6, 7, '…', 9, 10].
+msgid "…"
+msgstr "##…##"
+
+msgid "That page number is not an integer"
+msgstr "##That page number is not an integer##"
+
+msgid "That page number is less than 1"
+msgstr "##That page number is less than 1##"
+
+msgid "That page contains no results"
+msgstr "##That page contains no results##"
+
+msgid "Enter a valid value."
+msgstr "##Enter a valid value.##"
+
+msgid "Enter a valid domain name."
+msgstr "##Enter a valid domain name.##"
+
+msgid "Enter a valid URL."
+msgstr "##Enter a valid URL.##"
+
+msgid "Enter a valid integer."
+msgstr "##Enter a valid integer.##"
+
+msgid "Enter a valid email address."
+msgstr "##Enter a valid email address.##"
+
+#. Translators: "letters" means latin letters: a-z and A-Z.
+msgid ""
+"Enter a valid “slug” consisting of letters, numbers, underscores or hyphens."
+msgstr ""
+"##Enter a valid “slug” consisting of letters, numbers, underscores or "
+"hyphens.##"
+
+msgid ""
+"Enter a valid “slug” consisting of Unicode letters, numbers, underscores, or "
+"hyphens."
+msgstr ""
+"##Enter a valid “slug” consisting of Unicode letters, numbers, underscores, "
+"or hyphens.##"
+
+#, python-format
+msgid "Enter a valid %(protocol)s address."
+msgstr "##Enter a valid %(protocol)s address.##"
+
+msgid "IPv4"
+msgstr "##IPv4##"
+
+msgid "IPv6"
+msgstr "##IPv6##"
+
+msgid "IPv4 or IPv6"
+msgstr "##IPv4 or IPv6##"
+
+msgid "Enter only digits separated by commas."
+msgstr "##Enter only digits separated by commas.##"
+
+#, python-format
+msgid "Ensure this value is %(limit_value)s (it is %(show_value)s)."
+msgstr "##Ensure this value is %(limit_value)s (it is %(show_value)s).##"
+
+#, python-format
+msgid "Ensure this value is less than or equal to %(limit_value)s."
+msgstr "##Ensure this value is less than or equal to %(limit_value)s.##"
+
+#, python-format
+msgid "Ensure this value is greater than or equal to %(limit_value)s."
+msgstr "##Ensure this value is greater than or equal to %(limit_value)s.##"
+
+#, python-format
+msgid "Ensure this value is a multiple of step size %(limit_value)s."
+msgstr "##Ensure this value is a multiple of step size %(limit_value)s.##"
+
+#, python-format
+msgid ""
+"Ensure this value is a multiple of step size %(limit_value)s, starting from "
+"%(offset)s, e.g. %(offset)s, %(valid_value1)s, %(valid_value2)s, and so on."
+msgstr ""
+"##Ensure this value is a multiple of step size %(limit_value)s, starting "
+"from %(offset)s, e.g. %(offset)s, %(valid_value1)s, %(valid_value2)s, and so "
+"on.##"
+
+#, python-format
+msgid ""
+"Ensure this value has at least %(limit_value)d character (it has "
+"%(show_value)d)."
+msgid_plural ""
+"Ensure this value has at least %(limit_value)d characters (it has "
+"%(show_value)d)."
+msgstr[0] ""
+"##Ensure this value has at least %(limit_value)d character (it has "
+"%(show_value)d).##"
+msgstr[1] ""
+"##Ensure this value has at least %(limit_value)d characters (it has "
+"%(show_value)d).##"
+
+#, python-format
+msgid ""
+"Ensure this value has at most %(limit_value)d character (it has "
+"%(show_value)d)."
+msgid_plural ""
+"Ensure this value has at most %(limit_value)d characters (it has "
+"%(show_value)d)."
+msgstr[0] ""
+"##Ensure this value has at most %(limit_value)d character (it has "
+"%(show_value)d).##"
+msgstr[1] ""
+"##Ensure this value has at most %(limit_value)d characters (it has "
+"%(show_value)d).##"
+
+msgid "Enter a number."
+msgstr "##Enter a number.##"
+
+#, python-format
+msgid "Ensure that there are no more than %(max)s digit in total."
+msgid_plural "Ensure that there are no more than %(max)s digits in total."
+msgstr[0] "##Ensure that there are no more than %(max)s digit in total.##"
+msgstr[1] "##Ensure that there are no more than %(max)s digits in total.##"
+
+#, python-format
+msgid "Ensure that there are no more than %(max)s decimal place."
+msgid_plural "Ensure that there are no more than %(max)s decimal places."
+msgstr[0] "##Ensure that there are no more than %(max)s decimal place.##"
+msgstr[1] "##Ensure that there are no more than %(max)s decimal places.##"
+
+#, python-format
+msgid ""
+"Ensure that there are no more than %(max)s digit before the decimal point."
+msgid_plural ""
+"Ensure that there are no more than %(max)s digits before the decimal point."
+msgstr[0] ""
+"##Ensure that there are no more than %(max)s digit before the decimal point."
+"##"
+msgstr[1] ""
+"##Ensure that there are no more than %(max)s digits before the decimal point."
+"##"
+
+#, python-format
+msgid ""
+"File extension “%(extension)s” is not allowed. Allowed extensions are: "
+"%(allowed_extensions)s."
+msgstr ""
+"##File extension “%(extension)s” is not allowed. Allowed extensions are: "
+"%(allowed_extensions)s.##"
+
+msgid "Null characters are not allowed."
+msgstr "##Null characters are not allowed.##"
+
+msgid "and"
+msgstr "##and##"
+
+#, python-format
+msgid "%(model_name)s with this %(field_labels)s already exists."
+msgstr "##%(model_name)s with this %(field_labels)s already exists.##"
+
+#, python-format
+msgid "Constraint “%(name)s” is violated."
+msgstr "##Constraint “%(name)s” is violated.##"
+
+#, python-format
+msgid "Value %(value)r is not a valid choice."
+msgstr "##Value %(value)r is not a valid choice.##"
+
+msgid "This field cannot be null."
+msgstr "##This field cannot be null.##"
+
+msgid "This field cannot be blank."
+msgstr "##This field cannot be blank.##"
+
+#, python-format
+msgid "%(model_name)s with this %(field_label)s already exists."
+msgstr "##%(model_name)s with this %(field_label)s already exists.##"
+
+#. Translators: The 'lookup_type' is one of 'date', 'year' or
+#. 'month'. Eg: "Title must be unique for pub_date year"
+#, python-format
+msgid ""
+"%(field_label)s must be unique for %(date_field_label)s %(lookup_type)s."
+msgstr ""
+"##%(field_label)s must be unique for %(date_field_label)s %(lookup_type)s.##"
+
+#, python-format
+msgid "Field of type: %(field_type)s"
+msgstr "##Field of type: %(field_type)s##"
+
+#, python-format
+msgid "“%(value)s” value must be either True or False."
+msgstr "##“%(value)s” value must be either True or False.##"
+
+#, python-format
+msgid "“%(value)s” value must be either True, False, or None."
+msgstr "##“%(value)s” value must be either True, False, or None.##"
+
+msgid "Boolean (Either True or False)"
+msgstr "##Boolean (Either True or False)##"
+
+#, python-format
+msgid "String (up to %(max_length)s)"
+msgstr "##String (up to %(max_length)s)##"
+
+msgid "String (unlimited)"
+msgstr "##String (unlimited)##"
+
+msgid "Comma-separated integers"
+msgstr "##Comma-separated integers##"
+
+#, python-format
+msgid ""
+"“%(value)s” value has an invalid date format. It must be in YYYY-MM-DD "
+"format."
+msgstr ""
+"##“%(value)s” value has an invalid date format. It must be in YYYY-MM-DD "
+"format.##"
+
+#, python-format
+msgid ""
+"“%(value)s” value has the correct format (YYYY-MM-DD) but it is an invalid "
+"date."
+msgstr ""
+"##“%(value)s” value has the correct format (YYYY-MM-DD) but it is an invalid "
+"date.##"
+
+msgid "Date (without time)"
+msgstr "##Date (without time)##"
+
+#, python-format
+msgid ""
+"“%(value)s” value has an invalid format. It must be in YYYY-MM-DD HH:MM[:ss[."
+"uuuuuu]][TZ] format."
+msgstr ""
+"##“%(value)s” value has an invalid format. It must be in YYYY-MM-DD HH:MM[:"
+"ss[.uuuuuu]][TZ] format.##"
+
+#, python-format
+msgid ""
+"“%(value)s” value has the correct format (YYYY-MM-DD HH:MM[:ss[.uuuuuu]]"
+"[TZ]) but it is an invalid date/time."
+msgstr ""
+"##“%(value)s” value has the correct format (YYYY-MM-DD HH:MM[:ss[.uuuuuu]]"
+"[TZ]) but it is an invalid date/time.##"
+
+msgid "Date (with time)"
+msgstr "##Date (with time)##"
+
+#, python-format
+msgid "“%(value)s” value must be a decimal number."
+msgstr "##“%(value)s” value must be a decimal number.##"
+
+msgid "Decimal number"
+msgstr "##Decimal number##"
+
+#, python-format
+msgid ""
+"“%(value)s” value has an invalid format. It must be in [DD] [[HH:]MM:]ss[."
+"uuuuuu] format."
+msgstr ""
+"##“%(value)s” value has an invalid format. It must be in [DD] [[HH:]MM:]ss[."
+"uuuuuu] format.##"
+
+msgid "Duration"
+msgstr "##Duration##"
+
+msgid "Email address"
+msgstr "##Email address##"
+
+msgid "File path"
+msgstr "##File path##"
+
+#, python-format
+msgid "“%(value)s” value must be a float."
+msgstr "##“%(value)s” value must be a float.##"
+
+msgid "Floating point number"
+msgstr "##Floating point number##"
+
+#, python-format
+msgid "“%(value)s” value must be an integer."
+msgstr "##“%(value)s” value must be an integer.##"
+
+msgid "Integer"
+msgstr "##Integer##"
+
+msgid "Big (8 byte) integer"
+msgstr "##Big (8 byte) integer##"
+
+msgid "Small integer"
+msgstr "##Small integer##"
+
+msgid "IPv4 address"
+msgstr "##IPv4 address##"
+
+msgid "IP address"
+msgstr "##IP address##"
+
+#, python-format
+msgid "“%(value)s” value must be either None, True or False."
+msgstr "##“%(value)s” value must be either None, True or False.##"
+
+msgid "Boolean (Either True, False or None)"
+msgstr "##Boolean (Either True, False or None)##"
+
+msgid "Positive big integer"
+msgstr "##Positive big integer##"
+
+msgid "Positive integer"
+msgstr "##Positive integer##"
+
+msgid "Positive small integer"
+msgstr "##Positive small integer##"
+
+#, python-format
+msgid "Slug (up to %(max_length)s)"
+msgstr "##Slug (up to %(max_length)s)##"
+
+msgid "Text"
+msgstr "##Text##"
+
+#, python-format
+msgid ""
+"“%(value)s” value has an invalid format. It must be in HH:MM[:ss[.uuuuuu]] "
+"format."
+msgstr ""
+"##“%(value)s” value has an invalid format. It must be in HH:MM[:ss[.uuuuuu]] "
+"format.##"
+
+#, python-format
+msgid ""
+"“%(value)s” value has the correct format (HH:MM[:ss[.uuuuuu]]) but it is an "
+"invalid time."
+msgstr ""
+"##“%(value)s” value has the correct format (HH:MM[:ss[.uuuuuu]]) but it is "
+"an invalid time.##"
+
+msgid "Time"
+msgstr "##Time##"
+
+msgid "URL"
+msgstr "##URL##"
+
+msgid "Raw binary data"
+msgstr "##Raw binary data##"
+
+#, python-format
+msgid "“%(value)s” is not a valid UUID."
+msgstr "##“%(value)s” is not a valid UUID.##"
+
+msgid "Universally unique identifier"
+msgstr "##Universally unique identifier##"
+
+msgid "File"
+msgstr "##File##"
+
+msgid "Image"
+msgstr "##Image##"
+
+msgid "A JSON object"
+msgstr "##A JSON object##"
+
+msgid "Value must be valid JSON."
+msgstr "##Value must be valid JSON.##"
+
+#, python-format
+msgid "%(model)s instance with %(field)s %(value)r is not a valid choice."
+msgstr "##%(model)s instance with %(field)s %(value)r is not a valid choice.##"
+
+msgid "Foreign Key (type determined by related field)"
+msgstr "##Foreign Key (type determined by related field)##"
+
+msgid "One-to-one relationship"
+msgstr "##One-to-one relationship##"
+
+#, python-format
+msgid "%(from)s-%(to)s relationship"
+msgstr "##%(from)s-%(to)s relationship##"
+
+#, python-format
+msgid "%(from)s-%(to)s relationships"
+msgstr "##%(from)s-%(to)s relationships##"
+
+msgid "Many-to-many relationship"
+msgstr "##Many-to-many relationship##"
+
+#. Translators: If found as last label character, these punctuation
+#. characters will prevent the default label_suffix to be appended to the label
+msgid ":?.!"
+msgstr "##:?.!##"
+
+msgid "This field is required."
+msgstr "##This field is required.##"
+
+msgid "Enter a whole number."
+msgstr "##Enter a whole number.##"
+
+msgid "Enter a valid date."
+msgstr "##Enter a valid date.##"
+
+msgid "Enter a valid time."
+msgstr "##Enter a valid time.##"
+
+msgid "Enter a valid date/time."
+msgstr "##Enter a valid date/time.##"
+
+msgid "Enter a valid duration."
+msgstr "##Enter a valid duration.##"
+
+#, python-brace-format
+msgid "The number of days must be between {min_days} and {max_days}."
+msgstr "##The number of days must be between {min_days} and {max_days}.##"
+
+msgid "No file was submitted. Check the encoding type on the form."
+msgstr "##No file was submitted. Check the encoding type on the form.##"
+
+msgid "No file was submitted."
+msgstr "##No file was submitted.##"
+
+msgid "The submitted file is empty."
+msgstr "##The submitted file is empty.##"
+
+#, python-format
+msgid "Ensure this filename has at most %(max)d character (it has %(length)d)."
+msgid_plural ""
+"Ensure this filename has at most %(max)d characters (it has %(length)d)."
+msgstr[0] ""
+"##Ensure this filename has at most %(max)d character (it has %(length)d).##"
+msgstr[1] ""
+"##Ensure this filename has at most %(max)d characters (it has %(length)d).##"
+
+msgid "Please either submit a file or check the clear checkbox, not both."
+msgstr "##Please either submit a file or check the clear checkbox, not both.##"
+
+msgid ""
+"Upload a valid image. The file you uploaded was either not an image or a "
+"corrupted image."
+msgstr ""
+"##Upload a valid image. The file you uploaded was either not an image or a "
+"corrupted image.##"
+
+#, python-format
+msgid "Select a valid choice. %(value)s is not one of the available choices."
+msgstr ""
+"##Select a valid choice. %(value)s is not one of the available choices.##"
+
+msgid "Enter a list of values."
+msgstr "##Enter a list of values.##"
+
+msgid "Enter a complete value."
+msgstr "##Enter a complete value.##"
+
+msgid "Enter a valid UUID."
+msgstr "##Enter a valid UUID.##"
+
+msgid "Enter a valid JSON."
+msgstr "##Enter a valid JSON.##"
+
+#. Translators: This is the default suffix added to form field labels
+msgid ":"
+msgstr "##:##"
+
+#, python-format
+msgid "(Hidden field %(name)s) %(error)s"
+msgstr "##(Hidden field %(name)s) %(error)s##"
+
+#, python-format
+msgid ""
+"ManagementForm data is missing or has been tampered with. Missing fields: "
+"%(field_names)s. You may need to file a bug report if the issue persists."
+msgstr ""
+"##ManagementForm data is missing or has been tampered with. Missing fields: "
+"%(field_names)s. You may need to file a bug report if the issue persists.##"
+
+#, python-format
+msgid "Please submit at most %(num)d form."
+msgid_plural "Please submit at most %(num)d forms."
+msgstr[0] "##Please submit at most %(num)d form.##"
+msgstr[1] "##Please submit at most %(num)d forms.##"
+
+#, python-format
+msgid "Please submit at least %(num)d form."
+msgid_plural "Please submit at least %(num)d forms."
+msgstr[0] "##Please submit at least %(num)d form.##"
+msgstr[1] "##Please submit at least %(num)d forms.##"
+
+msgid "Order"
+msgstr "##Order##"
+
+msgid "Delete"
+msgstr "##Delete##"
+
+#, python-format
+msgid "Please correct the duplicate data for %(field)s."
+msgstr "##Please correct the duplicate data for %(field)s.##"
+
+#, python-format
+msgid "Please correct the duplicate data for %(field)s, which must be unique."
+msgstr ""
+"##Please correct the duplicate data for %(field)s, which must be unique.##"
+
+#, python-format
+msgid ""
+"Please correct the duplicate data for %(field_name)s which must be unique "
+"for the %(lookup)s in %(date_field)s."
+msgstr ""
+"##Please correct the duplicate data for %(field_name)s which must be unique "
+"for the %(lookup)s in %(date_field)s.##"
+
+msgid "Please correct the duplicate values below."
+msgstr "##Please correct the duplicate values below.##"
+
+msgid "The inline value did not match the parent instance."
+msgstr "##The inline value did not match the parent instance.##"
+
+msgid "Select a valid choice. That choice is not one of the available choices."
+msgstr ""
+"##Select a valid choice. That choice is not one of the available choices.##"
+
+#, python-format
+msgid "“%(pk)s” is not a valid value."
+msgstr "##“%(pk)s” is not a valid value.##"
+
+#, python-format
+msgid ""
+"%(datetime)s couldn’t be interpreted in time zone %(current_timezone)s; it "
+"may be ambiguous or it may not exist."
+msgstr ""
+"##%(datetime)s couldn’t be interpreted in time zone %(current_timezone)s; it "
+"may be ambiguous or it may not exist.##"
+
+msgid "Clear"
+msgstr "##Clear##"
+
+msgid "Currently"
+msgstr "##Currently##"
+
+msgid "Change"
+msgstr "##Change##"
+
+msgid "Unknown"
+msgstr "##Unknown##"
+
+msgid "Yes"
+msgstr "##Yes##"
+
+msgid "No"
+msgstr "##No##"
+
+#. Translators: Please do not add spaces around commas.
+msgid "yes,no,maybe"
+msgstr "##yes,no,maybe##"
+
+#, python-format
+msgid "%(size)d byte"
+msgid_plural "%(size)d bytes"
+msgstr[0] "##%(size)d byte##"
+msgstr[1] "##%(size)d bytes##"
+
+#, python-format
+msgid "%s KB"
+msgstr "##%s KB##"
+
+#, python-format
+msgid "%s MB"
+msgstr "##%s MB##"
+
+#, python-format
+msgid "%s GB"
+msgstr "##%s GB##"
+
+#, python-format
+msgid "%s TB"
+msgstr "##%s TB##"
+
+#, python-format
+msgid "%s PB"
+msgstr "##%s PB##"
+
+msgid "p.m."
+msgstr "##p.m.##"
+
+msgid "a.m."
+msgstr "##a.m.##"
+
+msgid "PM"
+msgstr "##PM##"
+
+msgid "AM"
+msgstr "##AM##"
+
+msgid "midnight"
+msgstr "##midnight##"
+
+msgid "noon"
+msgstr "##noon##"
+
+msgid "Monday"
+msgstr "##Monday##"
+
+msgid "Tuesday"
+msgstr "##Tuesday##"
+
+msgid "Wednesday"
+msgstr "##Wednesday##"
+
+msgid "Thursday"
+msgstr "##Thursday##"
+
+msgid "Friday"
+msgstr "##Friday##"
+
+msgid "Saturday"
+msgstr "##Saturday##"
+
+msgid "Sunday"
+msgstr "##Sunday##"
+
+msgid "Mon"
+msgstr "##Mon##"
+
+msgid "Tue"
+msgstr "##Tue##"
+
+msgid "Wed"
+msgstr "##Wed##"
+
+msgid "Thu"
+msgstr "##Thu##"
+
+msgid "Fri"
+msgstr "##Fri##"
+
+msgid "Sat"
+msgstr "##Sat##"
+
+msgid "Sun"
+msgstr "##Sun##"
+
+msgid "January"
+msgstr "##January##"
+
+msgid "February"
+msgstr "##February##"
+
+msgid "March"
+msgstr "##March##"
+
+msgid "April"
+msgstr "##April##"
+
+msgid "May"
+msgstr "##May##"
+
+msgid "June"
+msgstr "##June##"
+
+msgid "July"
+msgstr "##July##"
+
+msgid "August"
+msgstr "##August##"
+
+msgid "September"
+msgstr "##September##"
+
+msgid "October"
+msgstr "##October##"
+
+msgid "November"
+msgstr "##November##"
+
+msgid "December"
+msgstr "##December##"
+
+msgid "jan"
+msgstr "##jan##"
+
+msgid "feb"
+msgstr "##feb##"
+
+msgid "mar"
+msgstr "##mar##"
+
+msgid "apr"
+msgstr "##apr##"
+
+msgid "may"
+msgstr "##may##"
+
+msgid "jun"
+msgstr "##jun##"
+
+msgid "jul"
+msgstr "##jul##"
+
+msgid "aug"
+msgstr "##aug##"
+
+msgid "sep"
+msgstr "##sep##"
+
+msgid "oct"
+msgstr "##oct##"
+
+msgid "nov"
+msgstr "##nov##"
+
+msgid "dec"
+msgstr "##dec##"
+
+msgctxt "abbrev. month"
+msgid "Jan."
+msgstr "##Jan.##"
+
+msgctxt "abbrev. month"
+msgid "Feb."
+msgstr "##Feb.##"
+
+msgctxt "abbrev. month"
+msgid "March"
+msgstr "##March##"
+
+msgctxt "abbrev. month"
+msgid "April"
+msgstr "##April##"
+
+msgctxt "abbrev. month"
+msgid "May"
+msgstr "##May##"
+
+msgctxt "abbrev. month"
+msgid "June"
+msgstr "##June##"
+
+msgctxt "abbrev. month"
+msgid "July"
+msgstr "##July##"
+
+msgctxt "abbrev. month"
+msgid "Aug."
+msgstr "##Aug.##"
+
+msgctxt "abbrev. month"
+msgid "Sept."
+msgstr "##Sept.##"
+
+msgctxt "abbrev. month"
+msgid "Oct."
+msgstr "##Oct.##"
+
+msgctxt "abbrev. month"
+msgid "Nov."
+msgstr "##Nov.##"
+
+msgctxt "abbrev. month"
+msgid "Dec."
+msgstr "##Dec.##"
+
+msgctxt "alt. month"
+msgid "January"
+msgstr "##January##"
+
+msgctxt "alt. month"
+msgid "February"
+msgstr "##February##"
+
+msgctxt "alt. month"
+msgid "March"
+msgstr "##March##"
+
+msgctxt "alt. month"
+msgid "April"
+msgstr "##April##"
+
+msgctxt "alt. month"
+msgid "May"
+msgstr "##May##"
+
+msgctxt "alt. month"
+msgid "June"
+msgstr "##June##"
+
+msgctxt "alt. month"
+msgid "July"
+msgstr "##July##"
+
+msgctxt "alt. month"
+msgid "August"
+msgstr "##August##"
+
+msgctxt "alt. month"
+msgid "September"
+msgstr "##September##"
+
+msgctxt "alt. month"
+msgid "October"
+msgstr "##October##"
+
+msgctxt "alt. month"
+msgid "November"
+msgstr "##November##"
+
+msgctxt "alt. month"
+msgid "December"
+msgstr "##December##"
+
+msgid "This is not a valid IPv6 address."
+msgstr "##This is not a valid IPv6 address.##"
+
+#, python-format
+msgctxt "String to return when truncating text"
+msgid "%(truncated_text)s…"
+msgstr "##%(truncated_text)s…##"
+
+#. Translators: This string is used as a separator between list elements
+msgid ", "
+msgstr "##,## "
+
+#, python-format
+msgid "%(num)d year"
+msgid_plural "%(num)d years"
+msgstr[0] "##%(num)d year##"
+msgstr[1] "##%(num)d years##"
+
+#, python-format
+msgid "%(num)d month"
+msgid_plural "%(num)d months"
+msgstr[0] "##%(num)d month##"
+msgstr[1] "##%(num)d months##"
+
+#, python-format
+msgid "%(num)d week"
+msgid_plural "%(num)d weeks"
+msgstr[0] "##%(num)d week##"
+msgstr[1] "##%(num)d weeks##"
+
+#, python-format
+msgid "%(num)d day"
+msgid_plural "%(num)d days"
+msgstr[0] "##%(num)d day##"
+msgstr[1] "##%(num)d days##"
+
+#, python-format
+msgid "%(num)d hour"
+msgid_plural "%(num)d hours"
+msgstr[0] "##%(num)d hour##"
+msgstr[1] "##%(num)d hours##"
+
+#, python-format
+msgid "%(num)d minute"
+msgid_plural "%(num)d minutes"
+msgstr[0] "##%(num)d minute##"
+msgstr[1] "##%(num)d minutes##"
+
+msgid "Forbidden"
+msgstr "##Forbidden##"
+
+msgid "CSRF verification failed. Request aborted."
+msgstr "##CSRF verification failed. Request aborted.##"
+
+msgid ""
+"You are seeing this message because this HTTPS site requires a “Referer "
+"header” to be sent by your web browser, but none was sent. This header is "
+"required for security reasons, to ensure that your browser is not being "
+"hijacked by third parties."
+msgstr ""
+"##You are seeing this message because this HTTPS site requires a “Referer "
+"header” to be sent by your web browser, but none was sent. This header is "
+"required for security reasons, to ensure that your browser is not being "
+"hijacked by third parties.##"
+
+msgid ""
+"If you have configured your browser to disable “Referer” headers, please re-"
+"enable them, at least for this site, or for HTTPS connections, or for “same-"
+"origin” requests."
+msgstr ""
+"##If you have configured your browser to disable “Referer” headers, please "
+"re-enable them, at least for this site, or for HTTPS connections, or for "
+"“same-origin” requests.##"
+
+msgid ""
+"If you are using the <meta name=\"referrer\" content=\"no-referrer\"> tag or "
+"including the “Referrer-Policy: no-referrer” header, please remove them. The "
+"CSRF protection requires the “Referer” header to do strict referer checking. "
+"If you’re concerned about privacy, use alternatives like <a "
+"rel=\"noreferrer\" …> for links to third-party sites."
+msgstr ""
+"##If you are using the <meta name=\"referrer\" content=\"no-referrer\"> tag "
+"or including the “Referrer-Policy: no-referrer” header, please remove them. "
+"The CSRF protection requires the “Referer” header to do strict referer "
+"checking. If you’re concerned about privacy, use alternatives like <a "
+"rel=\"noreferrer\" …> for links to third-party sites.##"
+
+msgid ""
+"You are seeing this message because this site requires a CSRF cookie when "
+"submitting forms. This cookie is required for security reasons, to ensure "
+"that your browser is not being hijacked by third parties."
+msgstr ""
+"##You are seeing this message because this site requires a CSRF cookie when "
+"submitting forms. This cookie is required for security reasons, to ensure "
+"that your browser is not being hijacked by third parties.##"
+
+msgid ""
+"If you have configured your browser to disable cookies, please re-enable "
+"them, at least for this site, or for “same-origin” requests."
+msgstr ""
+"##If you have configured your browser to disable cookies, please re-enable "
+"them, at least for this site, or for “same-origin” requests.##"
+
+msgid "More information is available with DEBUG=True."
+msgstr "##More information is available with DEBUG=True.##"
+
+msgid "No year specified"
+msgstr "##No year specified##"
+
+msgid "Date out of range"
+msgstr "##Date out of range##"
+
+msgid "No month specified"
+msgstr "##No month specified##"
+
+msgid "No day specified"
+msgstr "##No day specified##"
+
+msgid "No week specified"
+msgstr "##No week specified##"
+
+#, python-format
+msgid "No %(verbose_name_plural)s available"
+msgstr "##No %(verbose_name_plural)s available##"
+
+#, python-format
+msgid ""
+"Future %(verbose_name_plural)s not available because %(class_name)s."
+"allow_future is False."
+msgstr ""
+"##Future %(verbose_name_plural)s not available because %(class_name)s."
+"allow_future is False.##"
+
+#, python-format
+msgid "Invalid date string “%(datestr)s” given format “%(format)s”"
+msgstr "##Invalid date string “%(datestr)s” given format “%(format)s”##"
+
+#, python-format
+msgid "No %(verbose_name)s found matching the query"
+msgstr "##No %(verbose_name)s found matching the query##"
+
+msgid "Page is not “last”, nor can it be converted to an int."
+msgstr "##Page is not “last”, nor can it be converted to an int.##"
+
+#, python-format
+msgid "Invalid page (%(page_number)s): %(message)s"
+msgstr "##Invalid page (%(page_number)s): %(message)s##"
+
+#, python-format
+msgid "Empty list and “%(class_name)s.allow_empty” is False."
+msgstr "##Empty list and “%(class_name)s.allow_empty” is False.##"
+
+msgid "Directory indexes are not allowed here."
+msgstr "##Directory indexes are not allowed here.##"
+
+#, python-format
+msgid "“%(path)s” does not exist"
+msgstr "##“%(path)s” does not exist##"
+
+#, python-format
+msgid "Index of %(directory)s"
+msgstr "##Index of %(directory)s##"
+
+msgid "The install worked successfully! Congratulations!"
+msgstr "##The install worked successfully! Congratulations!##"
+
+#, python-format
+msgid ""
+"View <a href=\"https://docs.djangoproject.com/en/%(version)s/releases/\" "
+"target=\"_blank\" rel=\"noopener\">release notes</a> for Django %(version)s"
+msgstr ""
+"##View <a href=\"https://docs.djangoproject.com/en/%(version)s/releases/\" "
+"target=\"_blank\" rel=\"noopener\">release notes</a> for Django %(version)s##"
+
+#, python-format
+msgid ""
+"You are seeing this page because <a href=\"https://docs.djangoproject.com/en/"
+"%(version)s/ref/settings/#debug\" target=\"_blank\" "
+"rel=\"noopener\">DEBUG=True</a> is in your settings file and you have not "
+"configured any URLs."
+msgstr ""
+"##You are seeing this page because <a href=\"https://docs.djangoproject.com/"
+"en/%(version)s/ref/settings/#debug\" target=\"_blank\" "
+"rel=\"noopener\">DEBUG=True</a> is in your settings file and you have not "
+"configured any URLs.##"
+
+msgid "Django Documentation"
+msgstr "##Django Documentation##"
+
+msgid "Topics, references, &amp; how-to’s"
+msgstr "##Topics, references, &amp; how-to’s##"
+
+msgid "Tutorial: A Polling App"
+msgstr "##Tutorial: A Polling App##"
+
+msgid "Get started with Django"
+msgstr "##Get started with Django##"
+
+msgid "Django Community"
+msgstr "##Django Community##"
+
+msgid "Connect, get help, or contribute"
+msgstr "##Connect, get help, or contribute##"
+
+#, python-format
+msgid "Delete selected %(verbose_name_plural)s"
+msgstr "##Delete selected %(verbose_name_plural)s##"
+
+#, python-format
+msgid "Successfully deleted %(count)d %(items)s."
+msgstr "##Successfully deleted %(count)d %(items)s.##"
+
+#, python-format
+msgid "Cannot delete %(name)s"
+msgstr "##Cannot delete %(name)s##"
+
+msgid "Delete multiple objects"
+msgstr "##Delete multiple objects##"
+
+msgid "Administration"
+msgstr "##Administration##"
+
+msgid "Any date"
+msgstr "##Any date##"
+
+msgid "Today"
+msgstr "##Today##"
+
+msgid "Past 7 days"
+msgstr "##Past 7 days##"
+
+msgid "This month"
+msgstr "##This month##"
+
+msgid "This year"
+msgstr "##This year##"
+
+msgid "No date"
+msgstr "##No date##"
+
+msgid "Has date"
+msgstr "##Has date##"
+
+msgid "Empty"
+msgstr "##Empty##"
+
+msgid "Not empty"
+msgstr "##Not empty##"
+
+#, python-format
+msgid ""
+"Please enter the correct %(username)s and password for a staff account. Note "
+"that both fields may be case-sensitive."
+msgstr ""
+"##Please enter the correct %(username)s and password for a staff account. "
+"Note that both fields may be case-sensitive.##"
+
+msgid "Action:"
+msgstr "##Action:##"
+
+#, python-format
+msgid "Add another %(verbose_name)s"
+msgstr "##Add another %(verbose_name)s##"
+
+msgid "Addition"
+msgstr "##Addition##"
+
+msgid "Deletion"
+msgstr "##Deletion##"
+
+msgid "action time"
+msgstr "##action time##"
+
+msgid "user"
+msgstr "##user##"
+
+msgid "content type"
+msgstr "##content type##"
+
+msgid "object id"
+msgstr "##object id##"
+
+#. Translators: 'repr' means representation
+#. (https://docs.python.org/library/functions.html#repr)
+msgid "object repr"
+msgstr "##object repr##"
+
+msgid "action flag"
+msgstr "##action flag##"
+
+msgid "change message"
+msgstr "##change message##"
+
+msgid "log entry"
+msgstr "##log entry##"
+
+msgid "log entries"
+msgstr "##log entries##"
+
+#, python-format
+msgid "Added “%(object)s”."
+msgstr "##Added “%(object)s”.##"
+
+#, python-format
+msgid "Changed “%(object)s” — %(changes)s"
+msgstr "##Changed “%(object)s” — %(changes)s##"
+
+#, python-format
+msgid "Deleted “%(object)s.”"
+msgstr "##Deleted “%(object)s.”##"
+
+msgid "LogEntry Object"
+msgstr "##LogEntry Object##"
+
+#, python-brace-format
+msgid "Added {name} “{object}”."
+msgstr "##Added {name} “{object}”.##"
+
+msgid "Added."
+msgstr "##Added.##"
+
+#, python-brace-format
+msgid "Changed {fields} for {name} “{object}”."
+msgstr "##Changed {fields} for {name} “{object}”.##"
+
+#, python-brace-format
+msgid "Changed {fields}."
+msgstr "##Changed {fields}.##"
+
+#, python-brace-format
+msgid "Deleted {name} “{object}”."
+msgstr "##Deleted {name} “{object}”.##"
+
+msgid "No fields changed."
+msgstr "##No fields changed.##"
+
+msgid "None"
+msgstr "##None##"
+
+msgid "Hold down “Control”, or “Command” on a Mac, to select more than one."
+msgstr ""
+"##Hold down “Control”, or “Command” on a Mac, to select more than one.##"
+
+msgid "Select this object for an action - {}"
+msgstr "##Select this object for an action - {}##"
+
+#, python-brace-format
+msgid "The {name} “{obj}” was added successfully."
+msgstr "##The {name} “{obj}” was added successfully.##"
+
+msgid "You may edit it again below."
+msgstr "##You may edit it again below.##"
+
+#, python-brace-format
+msgid ""
+"The {name} “{obj}” was added successfully. You may add another {name} below."
+msgstr ""
+"##The {name} “{obj}” was added successfully. You may add another {name} "
+"below.##"
+
+#, python-brace-format
+msgid ""
+"The {name} “{obj}” was changed successfully. You may edit it again below."
+msgstr ""
+"##The {name} “{obj}” was changed successfully. You may edit it again below.##"
+
+#, python-brace-format
+msgid ""
+"The {name} “{obj}” was changed successfully. You may add another {name} "
+"below."
+msgstr ""
+"##The {name} “{obj}” was changed successfully. You may add another {name} "
+"below.##"
+
+#, python-brace-format
+msgid "The {name} “{obj}” was changed successfully."
+msgstr "##The {name} “{obj}” was changed successfully.##"
+
+msgid ""
+"Items must be selected in order to perform actions on them. No items have "
+"been changed."
+msgstr ""
+"##Items must be selected in order to perform actions on them. No items have "
+"been changed.##"
+
+msgid "No action selected."
+msgstr "##No action selected.##"
+
+#, python-format
+msgid "The %(name)s “%(obj)s” was deleted successfully."
+msgstr "##The %(name)s “%(obj)s” was deleted successfully.##"
+
+#, python-format
+msgid "%(name)s with ID “%(key)s” doesn’t exist. Perhaps it was deleted?"
+msgstr "##%(name)s with ID “%(key)s” doesn’t exist. Perhaps it was deleted?##"
+
+#, python-format
+msgid "Add %s"
+msgstr "##Add %s##"
+
+#, python-format
+msgid "Change %s"
+msgstr "##Change %s##"
+
+#, python-format
+msgid "View %s"
+msgstr "##View %s##"
+
+msgid "Database error"
+msgstr "##Database error##"
+
+#, python-format
+msgid "%(count)s %(name)s was changed successfully."
+msgid_plural "%(count)s %(name)s were changed successfully."
+msgstr[0] "##%(count)s %(name)s was changed successfully.##"
+msgstr[1] "##%(count)s %(name)s were changed successfully.##"
+
+#, python-format
+msgid "%(total_count)s selected"
+msgid_plural "All %(total_count)s selected"
+msgstr[0] "##%(total_count)s selected##"
+msgstr[1] "##All %(total_count)s selected##"
+
+#, python-format
+msgid "0 of %(cnt)s selected"
+msgstr "##0 of %(cnt)s selected##"
+
+#, python-format
+msgid "Change history: %s"
+msgstr "##Change history: %s##"
+
+#. Translators: Model verbose name and instance
+#. representation, suitable to be an item in a
+#. list.
+#, python-format
+msgid "%(class_name)s %(instance)s"
+msgstr "##%(class_name)s %(instance)s##"
+
+#, python-format
+msgid ""
+"Deleting %(class_name)s %(instance)s would require deleting the following "
+"protected related objects: %(related_objects)s"
+msgstr ""
+"##Deleting %(class_name)s %(instance)s would require deleting the following "
+"protected related objects: %(related_objects)s##"
+
+msgid "Django site admin"
+msgstr "##Django site admin##"
+
+msgid "Django administration"
+msgstr "##Django administration##"
+
+msgid "Site administration"
+msgstr "##Site administration##"
+
+msgid "Log in"
+msgstr "##Log in##"
+
+#, python-format
+msgid "%(app)s administration"
+msgstr "##%(app)s administration##"
+
+msgid "Page not found"
+msgstr "##Page not found##"
+
+msgid "We’re sorry, but the requested page could not be found."
+msgstr "##We’re sorry, but the requested page could not be found.##"
+
+msgid "Home"
+msgstr "##Home##"
+
+msgid "Server error"
+msgstr "##Server error##"
+
+msgid "Server error (500)"
+msgstr "##Server error (500)##"
+
+msgid "Server Error <em>(500)</em>"
+msgstr "##Server Error <em>(500)</em>##"
+
+msgid ""
+"There’s been an error. It’s been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience."
+msgstr ""
+"##There’s been an error. It’s been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience.##"
+
+msgid "Run the selected action"
+msgstr "##Run the selected action##"
+
+msgid "Go"
+msgstr "##Go##"
+
+msgid "Click here to select the objects across all pages"
+msgstr "##Click here to select the objects across all pages##"
+
+#, python-format
+msgid "Select all %(total_count)s %(module_name)s"
+msgstr "##Select all %(total_count)s %(module_name)s##"
+
+msgid "Clear selection"
+msgstr "##Clear selection##"
+
+msgid "Breadcrumbs"
+msgstr "##Breadcrumbs##"
+
+#, python-format
+msgid "Models in the %(name)s application"
+msgstr "##Models in the %(name)s application##"
+
+msgid "Model name"
+msgstr "##Model name##"
+
+msgid "Add link"
+msgstr "##Add link##"
+
+msgid "Change or view list link"
+msgstr "##Change or view list link##"
+
+msgid "You don’t have permission to view or edit anything."
+msgstr "##You don’t have permission to view or edit anything.##"
+
+msgid "After you’ve created a user, you’ll be able to edit more user options."
+msgstr ""
+"##After you’ve created a user, you’ll be able to edit more user options.##"
+
+msgid "Error:"
+msgstr "##Error:##"
+
+msgid "Change password"
+msgstr "##Change password##"
+
+msgid "Set password"
+msgstr "##Set password##"
+
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] "##Please correct the error below.##"
+msgstr[1] "##Please correct the errors below.##"
+
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr "##Enter a new password for the user <strong>%(username)s</strong>.##"
+
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+"##This action will <strong>enable</strong> password-based authentication for "
+"this user.##"
+
+msgid "Disable password-based authentication"
+msgstr "##Disable password-based authentication##"
+
+msgid "Enable password-based authentication"
+msgstr "##Enable password-based authentication##"
+
+msgid "Skip to main content"
+msgstr "##Skip to main content##"
+
+msgid "Welcome,"
+msgstr "##Welcome,##"
+
+msgid "View site"
+msgstr "##View site##"
+
+msgid "Documentation"
+msgstr "##Documentation##"
+
+msgid "Log out"
+msgstr "##Log out##"
+
+#, python-format
+msgid "Add %(name)s"
+msgstr "##Add %(name)s##"
+
+msgid "History"
+msgstr "##History##"
+
+msgid "View on site"
+msgstr "##View on site##"
+
+msgid "Filter"
+msgstr "##Filter##"
+
+msgid "Hide counts"
+msgstr "##Hide counts##"
+
+msgid "Show counts"
+msgstr "##Show counts##"
+
+msgid "Clear all filters"
+msgstr "##Clear all filters##"
+
+msgid "Remove from sorting"
+msgstr "##Remove from sorting##"
+
+#, python-format
+msgid "Sorting priority: %(priority_number)s"
+msgstr "##Sorting priority: %(priority_number)s##"
+
+msgid "Toggle sorting"
+msgstr "##Toggle sorting##"
+
+msgid "Toggle theme (current theme: auto)"
+msgstr "##Toggle theme (current theme: auto)##"
+
+msgid "Toggle theme (current theme: light)"
+msgstr "##Toggle theme (current theme: light)##"
+
+msgid "Toggle theme (current theme: dark)"
+msgstr "##Toggle theme (current theme: dark)##"
+
+#, python-format
+msgid ""
+"Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+"related objects, but your account doesn't have permission to delete the "
+"following types of objects:"
+msgstr ""
+"##Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+"related objects, but your account doesn't have permission to delete the "
+"following types of objects:##"
+
+#, python-format
+msgid ""
+"Deleting the %(object_name)s '%(escaped_object)s' would require deleting the "
+"following protected related objects:"
+msgstr ""
+"##Deleting the %(object_name)s '%(escaped_object)s' would require deleting "
+"the following protected related objects:##"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr ""
+"##Are you sure you want to delete the %(object_name)s "
+"\"%(escaped_object)s\"? All of the following related items will be deleted:##"
+
+msgid "Objects"
+msgstr "##Objects##"
+
+msgid "Yes, I’m sure"
+msgstr "##Yes, I’m sure##"
+
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would result in deleting related "
+"objects, but your account doesn't have permission to delete the following "
+"types of objects:"
+msgstr ""
+"##Deleting the selected %(objects_name)s would result in deleting related "
+"objects, but your account doesn't have permission to delete the following "
+"types of objects:##"
+
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would require deleting the following "
+"protected related objects:"
+msgstr ""
+"##Deleting the selected %(objects_name)s would require deleting the "
+"following protected related objects:##"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the selected %(objects_name)s? All of the "
+"following objects and their related items will be deleted:"
+msgstr ""
+"##Are you sure you want to delete the selected %(objects_name)s? All of the "
+"following objects and their related items will be deleted:##"
+
+msgid "Delete?"
+msgstr "##Delete?##"
+
+#, python-format
+msgid " By %(filter_title)s "
+msgstr " ##By %(filter_title)s## "
+
+msgid "Summary"
+msgstr "##Summary##"
+
+msgid "Recent actions"
+msgstr "##Recent actions##"
+
+msgid "My actions"
+msgstr "##My actions##"
+
+msgid "None available"
+msgstr "##None available##"
+
+msgid "Added:"
+msgstr "##Added:##"
+
+msgid "Changed:"
+msgstr "##Changed:##"
+
+msgid "Deleted:"
+msgstr "##Deleted:##"
+
+msgid "Unknown content"
+msgstr "##Unknown content##"
+
+msgid ""
+"Something’s wrong with your database installation. Make sure the appropriate "
+"database tables have been created, and make sure the database is readable by "
+"the appropriate user."
+msgstr ""
+"##Something’s wrong with your database installation. Make sure the "
+"appropriate database tables have been created, and make sure the database is "
+"readable by the appropriate user.##"
+
+#, python-format
+msgid ""
+"You are authenticated as %(username)s, but are not authorized to access this "
+"page. Would you like to login to a different account?"
+msgstr ""
+"##You are authenticated as %(username)s, but are not authorized to access "
+"this page. Would you like to login to a different account?##"
+
+msgid "Forgotten your login credentials?"
+msgstr "##Forgotten your login credentials?##"
+
+msgid "Toggle navigation"
+msgstr "##Toggle navigation##"
+
+msgid "Sidebar"
+msgstr "##Sidebar##"
+
+msgid "Start typing to filter…"
+msgstr "##Start typing to filter…##"
+
+msgid "Filter navigation items"
+msgstr "##Filter navigation items##"
+
+msgid "Date/time"
+msgstr "##Date/time##"
+
+msgid "User"
+msgstr "##User##"
+
+msgid "Action"
+msgstr "##Action##"
+
+msgid "entry"
+msgid_plural "entries"
+msgstr[0] "##entry##"
+msgstr[1] "##entries##"
+
+msgid ""
+"This object doesn’t have a change history. It probably wasn’t added via this "
+"admin site."
+msgstr ""
+"##This object doesn’t have a change history. It probably wasn’t added via "
+"this admin site.##"
+
+msgid "Show all"
+msgstr "##Show all##"
+
+msgid "Save"
+msgstr "##Save##"
+
+msgid "Popup closing…"
+msgstr "##Popup closing…##"
+
+#, python-format
+msgid "%(counter)s result"
+msgid_plural "%(counter)s results"
+msgstr[0] "##%(counter)s result##"
+msgstr[1] "##%(counter)s results##"
+
+#, python-format
+msgid "%(full_result_count)s total"
+msgstr "##%(full_result_count)s total##"
+
+msgid "Save as new"
+msgstr "##Save as new##"
+
+msgid "Save and add another"
+msgstr "##Save and add another##"
+
+msgid "Save and continue editing"
+msgstr "##Save and continue editing##"
+
+msgid "Save and view"
+msgstr "##Save and view##"
+
+msgid "Close"
+msgstr "##Close##"
+
+#, python-format
+msgid "Change selected %(model)s"
+msgstr "##Change selected %(model)s##"
+
+#, python-format
+msgid "Add another %(model)s"
+msgstr "##Add another %(model)s##"
+
+#, python-format
+msgid "Delete selected %(model)s"
+msgstr "##Delete selected %(model)s##"
+
+#, python-format
+msgid "View selected %(model)s"
+msgstr "##View selected %(model)s##"
+
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "##Thanks for spending some quality time with the web site today.##"
+
+msgid "Log in again"
+msgstr "##Log in again##"
+
+msgid "Password change"
+msgstr "##Password change##"
+
+msgid "Your password was changed."
+msgstr "##Your password was changed.##"
+
+msgid ""
+"Please enter your old password, for security’s sake, and then enter your new "
+"password twice so we can verify you typed it in correctly."
+msgstr ""
+"##Please enter your old password, for security’s sake, and then enter your "
+"new password twice so we can verify you typed it in correctly.##"
+
+msgid "Change my password"
+msgstr "##Change my password##"
+
+msgid "Password reset"
+msgstr "##Password reset##"
+
+msgid "Your password has been set.  You may go ahead and log in now."
+msgstr "##Your password has been set.  You may go ahead and log in now.##"
+
+msgid "Password reset confirmation"
+msgstr "##Password reset confirmation##"
+
+msgid ""
+"Please enter your new password twice so we can verify you typed it in "
+"correctly."
+msgstr ""
+"##Please enter your new password twice so we can verify you typed it in "
+"correctly.##"
+
+msgid "New password:"
+msgstr "##New password:##"
+
+msgid "Confirm password:"
+msgstr "##Confirm password:##"
+
+msgid ""
+"The password reset link was invalid, possibly because it has already been "
+"used.  Please request a new password reset."
+msgstr ""
+"##The password reset link was invalid, possibly because it has already been "
+"used.  Please request a new password reset.##"
+
+msgid ""
+"We’ve emailed you instructions for setting your password, if an account "
+"exists with the email you entered. You should receive them shortly."
+msgstr ""
+"##We’ve emailed you instructions for setting your password, if an account "
+"exists with the email you entered. You should receive them shortly.##"
+
+msgid ""
+"If you don’t receive an email, please make sure you’ve entered the address "
+"you registered with, and check your spam folder."
+msgstr ""
+"##If you don’t receive an email, please make sure you’ve entered the address "
+"you registered with, and check your spam folder.##"
+
+#, python-format
+msgid ""
+"You're receiving this email because you requested a password reset for your "
+"user account at %(site_name)s."
+msgstr ""
+"##You're receiving this email because you requested a password reset for "
+"your user account at %(site_name)s.##"
+
+msgid "Please go to the following page and choose a new password:"
+msgstr "##Please go to the following page and choose a new password:##"
+
+msgid "In case you’ve forgotten, you are:"
+msgstr "##In case you’ve forgotten, you are:##"
+
+msgid "Thanks for using our site!"
+msgstr "##Thanks for using our site!##"
+
+#, python-format
+msgid "The %(site_name)s team"
+msgstr "##The %(site_name)s team##"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we’ll email "
+"instructions for setting a new one."
+msgstr ""
+"##Forgotten your password? Enter your email address below, and we’ll email "
+"instructions for setting a new one.##"
+
+msgid "Email address:"
+msgstr "##Email address:##"
+
+msgid "Reset my password"
+msgstr "##Reset my password##"
+
+msgid "Select all objects on this page for an action"
+msgstr "##Select all objects on this page for an action##"
+
+msgid "All dates"
+msgstr "##All dates##"
+
+#, python-format
+msgid "Select %s"
+msgstr "##Select %s##"
+
+#, python-format
+msgid "Select %s to change"
+msgstr "##Select %s to change##"
+
+#, python-format
+msgid "Select %s to view"
+msgstr "##Select %s to view##"
+
+msgid "Date:"
+msgstr "##Date:##"
+
+msgid "Time:"
+msgstr "##Time:##"
+
+msgid "Lookup"
+msgstr "##Lookup##"
+
+msgid "Currently:"
+msgstr "##Currently:##"
+
+msgid "Change:"
+msgstr "##Change:##"
+
+msgid "Administrative Documentation"
+msgstr "##Administrative Documentation##"
+
+msgid "Bookmarklets"
+msgstr "##Bookmarklets##"
+
+msgid "Documentation bookmarklets"
+msgstr "##Documentation bookmarklets##"
+
+msgid ""
+"To install bookmarklets, drag the link to your bookmarks toolbar, or right-"
+"click the link and add it to your bookmarks. Now you can select the "
+"bookmarklet from any page in the site."
+msgstr ""
+"##To install bookmarklets, drag the link to your bookmarks toolbar, or right-"
+"click the link and add it to your bookmarks. Now you can select the "
+"bookmarklet from any page in the site.##"
+
+msgid "Documentation for this page"
+msgstr "##Documentation for this page##"
+
+msgid ""
+"Jumps you from any page to the documentation for the view that generates "
+"that page."
+msgstr ""
+"##Jumps you from any page to the documentation for the view that generates "
+"that page.##"
+
+msgid "Tags"
+msgstr "##Tags##"
+
+msgid "List of all the template tags and their functions."
+msgstr "##List of all the template tags and their functions.##"
+
+msgid "Filters"
+msgstr "##Filters##"
+
+msgid ""
+"Filters are actions which can be applied to variables in a template to alter "
+"the output."
+msgstr ""
+"##Filters are actions which can be applied to variables in a template to "
+"alter the output.##"
+
+msgid "Models"
+msgstr "##Models##"
+
+msgid ""
+"Models are descriptions of all the objects in the system and their "
+"associated fields. Each model has a list of fields which can be accessed as "
+"template variables"
+msgstr ""
+"##Models are descriptions of all the objects in the system and their "
+"associated fields. Each model has a list of fields which can be accessed as "
+"template variables##"
+
+msgid "Views"
+msgstr "##Views##"
+
+msgid ""
+"Each page on the public site is generated by a view. The view defines which "
+"template is used to generate the page and which objects are available to "
+"that template."
+msgstr ""
+"##Each page on the public site is generated by a view. The view defines "
+"which template is used to generate the page and which objects are available "
+"to that template.##"
+
+msgid "Tools for your browser to quickly access admin functionality."
+msgstr "##Tools for your browser to quickly access admin functionality.##"
+
+msgid "Please install docutils"
+msgstr "##Please install docutils##"
+
+#, python-format
+msgid ""
+"The admin documentation system requires Python’s <a "
+"href=\"%(link)s\">docutils</a> library."
+msgstr ""
+"##The admin documentation system requires Python’s <a "
+"href=\"%(link)s\">docutils</a> library.##"
+
+#, python-format
+msgid ""
+"Please ask your administrators to install <a href=\"%(link)s\">docutils</a>."
+msgstr ""
+"##Please ask your administrators to install <a href=\"%(link)s\">docutils</"
+"a>.##"
+
+#, python-format
+msgid "Model: %(name)s"
+msgstr "##Model: %(name)s##"
+
+msgid "Fields"
+msgstr "##Fields##"
+
+msgid "Field"
+msgstr "##Field##"
+
+msgid "Type"
+msgstr "##Type##"
+
+msgid "Description"
+msgstr "##Description##"
+
+msgid "Methods with arguments"
+msgstr "##Methods with arguments##"
+
+msgid "Method"
+msgstr "##Method##"
+
+msgid "Arguments"
+msgstr "##Arguments##"
+
+msgid "Back to Model documentation"
+msgstr "##Back to Model documentation##"
+
+msgid "Model documentation"
+msgstr "##Model documentation##"
+
+msgid "Model groups"
+msgstr "##Model groups##"
+
+msgid "Templates"
+msgstr "##Templates##"
+
+#, python-format
+msgid "Template: %(name)s"
+msgstr "##Template: %(name)s##"
+
+#, python-format
+msgid "Template: <q>%(name)s</q>"
+msgstr "##Template: <q>%(name)s</q>##"
+
+#. Translators: Search is not a verb here, it qualifies path (a search path)
+#, python-format
+msgid "Search path for template <q>%(name)s</q>:"
+msgstr "##Search path for template <q>%(name)s</q>:##"
+
+msgid "(does not exist)"
+msgstr "##(does not exist)##"
+
+msgid "Back to Documentation"
+msgstr "##Back to Documentation##"
+
+msgid "Template filters"
+msgstr "##Template filters##"
+
+msgid "Template filter documentation"
+msgstr "##Template filter documentation##"
+
+msgid "Built-in filters"
+msgstr "##Built-in filters##"
+
+#, python-format
+msgid ""
+"To use these filters, put <code>%(code)s</code> in your template before "
+"using the filter."
+msgstr ""
+"##To use these filters, put <code>%(code)s</code> in your template before "
+"using the filter.##"
+
+msgid "Template tags"
+msgstr "##Template tags##"
+
+msgid "Template tag documentation"
+msgstr "##Template tag documentation##"
+
+msgid "Built-in tags"
+msgstr "##Built-in tags##"
+
+#, python-format
+msgid ""
+"To use these tags, put <code>%(code)s</code> in your template before using "
+"the tag."
+msgstr ""
+"##To use these tags, put <code>%(code)s</code> in your template before using "
+"the tag.##"
+
+#, python-format
+msgid "View: %(name)s"
+msgstr "##View: %(name)s##"
+
+msgid "Context:"
+msgstr "##Context:##"
+
+msgid "Templates:"
+msgstr "##Templates:##"
+
+msgid "Back to View documentation"
+msgstr "##Back to View documentation##"
+
+msgid "View documentation"
+msgstr "##View documentation##"
+
+msgid "Jump to namespace"
+msgstr "##Jump to namespace##"
+
+msgid "Empty namespace"
+msgstr "##Empty namespace##"
+
+#, python-format
+msgid "Views by namespace %(name)s"
+msgstr "##Views by namespace %(name)s##"
+
+msgid "Views by empty namespace"
+msgstr "##Views by empty namespace##"
+
+#, python-format
+msgid ""
+"\n"
+"    View function: <code>%(full_name)s</code>. Name: <code>%(url_name)s</"
+"code>.\n"
+msgstr ""
+"\n"
+"    ##View function: <code>%(full_name)s</code>. Name: <code>%(url_name)s</"
+"code>.##\n"
+
+msgid "tag:"
+msgstr "##tag:##"
+
+msgid "filter:"
+msgstr "##filter:##"
+
+msgid "view:"
+msgstr "##view:##"
+
+#, python-format
+msgid "App %(app_label)r not found"
+msgstr "##App %(app_label)r not found##"
+
+#, python-format
+msgid "Model %(model_name)r not found in app %(app_label)r"
+msgstr "##Model %(model_name)r not found in app %(app_label)r##"
+
+msgid "model:"
+msgstr "##model:##"
+
+#, python-format
+msgid "the related `%(app_label)s.%(data_type)s` object"
+msgstr "##the related `%(app_label)s.%(data_type)s` object##"
+
+#, python-format
+msgid "related `%(app_label)s.%(object_name)s` objects"
+msgstr "##related `%(app_label)s.%(object_name)s` objects##"
+
+#, python-format
+msgid "all %s"
+msgstr "##all %s##"
+
+#, python-format
+msgid "number of %s"
+msgstr "##number of %s##"
+
+#, python-format
+msgid "%s does not appear to be a urlpattern object"
+msgstr "##%s does not appear to be a urlpattern object##"
+
+msgid "Personal info"
+msgstr "##Personal info##"
+
+msgid "Permissions"
+msgstr "##Permissions##"
+
+msgid "Important dates"
+msgstr "##Important dates##"
+
+#, python-format
+msgid "%(name)s object with primary key %(key)r does not exist."
+msgstr "##%(name)s object with primary key %(key)r does not exist.##"
+
+msgid "Conflicting form data submitted. Please try again."
+msgstr "##Conflicting form data submitted. Please try again.##"
+
+msgid "Password changed successfully."
+msgstr "##Password changed successfully.##"
+
+msgid "Password-based authentication was disabled."
+msgstr "##Password-based authentication was disabled.##"
+
+#, python-format
+msgid "Change password: %s"
+msgstr "##Change password: %s##"
+
+#, python-format
+msgid "Set password: %s"
+msgstr "##Set password: %s##"
+
+msgid "Authentication and Authorization"
+msgstr "##Authentication and Authorization##"
+
+msgid "password"
+msgstr "##password##"
+
+msgid "last login"
+msgstr "##last login##"
+
+msgid "Invalid password format or unknown hashing algorithm."
+msgstr "##Invalid password format or unknown hashing algorithm.##"
+
+msgid "No password set."
+msgstr "##No password set.##"
+
+msgid "Reset password"
+msgstr "##Reset password##"
+
+msgid "The two password fields didn’t match."
+msgstr "##The two password fields didn’t match.##"
+
+msgid "Password confirmation"
+msgstr "##Password confirmation##"
+
+msgid "Enter the same password as before, for verification."
+msgstr "##Enter the same password as before, for verification.##"
+
+msgid ""
+"Whether the user will be able to authenticate using a password or not. If "
+"disabled, they may still be able to authenticate using other backends, such "
+"as Single Sign-On or LDAP."
+msgstr ""
+"##Whether the user will be able to authenticate using a password or not. If "
+"disabled, they may still be able to authenticate using other backends, such "
+"as Single Sign-On or LDAP.##"
+
+msgid "Password-based authentication"
+msgstr "##Password-based authentication##"
+
+msgid "Enabled"
+msgstr "##Enabled##"
+
+msgid "Disabled"
+msgstr "##Disabled##"
+
+msgid ""
+"Raw passwords are not stored, so there is no way to see the user’s password."
+msgstr ""
+"##Raw passwords are not stored, so there is no way to see the user’s "
+"password.##"
+
+msgid ""
+"Enable password-based authentication for this user by setting a password."
+msgstr ""
+"##Enable password-based authentication for this user by setting a password.##"
+
+#, python-format
+msgid ""
+"Please enter a correct %(username)s and password. Note that both fields may "
+"be case-sensitive."
+msgstr ""
+"##Please enter a correct %(username)s and password. Note that both fields "
+"may be case-sensitive.##"
+
+msgid "This account is inactive."
+msgstr "##This account is inactive.##"
+
+msgid "Email"
+msgstr "##Email##"
+
+msgid "New password"
+msgstr "##New password##"
+
+msgid "New password confirmation"
+msgstr "##New password confirmation##"
+
+msgid "Your old password was entered incorrectly. Please enter it again."
+msgstr "##Your old password was entered incorrectly. Please enter it again.##"
+
+msgid "Old password"
+msgstr "##Old password##"
+
+msgid "algorithm"
+msgstr "##algorithm##"
+
+msgid "iterations"
+msgstr "##iterations##"
+
+msgid "salt"
+msgstr "##salt##"
+
+msgid "hash"
+msgstr "##hash##"
+
+msgid "variety"
+msgstr "##variety##"
+
+msgid "version"
+msgstr "##version##"
+
+msgid "memory cost"
+msgstr "##memory cost##"
+
+msgid "time cost"
+msgstr "##time cost##"
+
+msgid "parallelism"
+msgstr "##parallelism##"
+
+msgid "work factor"
+msgstr "##work factor##"
+
+msgid "checksum"
+msgstr "##checksum##"
+
+msgid "block size"
+msgstr "##block size##"
+
+msgid "name"
+msgstr "##name##"
+
+msgid "codename"
+msgstr "##codename##"
+
+msgid "permission"
+msgstr "##permission##"
+
+msgid "permissions"
+msgstr "##permissions##"
+
+msgid "group"
+msgstr "##group##"
+
+msgid "groups"
+msgstr "##groups##"
+
+msgid "superuser status"
+msgstr "##superuser status##"
+
+msgid ""
+"Designates that this user has all permissions without explicitly assigning "
+"them."
+msgstr ""
+"##Designates that this user has all permissions without explicitly assigning "
+"them.##"
+
+msgid ""
+"The groups this user belongs to. A user will get all permissions granted to "
+"each of their groups."
+msgstr ""
+"##The groups this user belongs to. A user will get all permissions granted "
+"to each of their groups.##"
+
+msgid "user permissions"
+msgstr "##user permissions##"
+
+msgid "Specific permissions for this user."
+msgstr "##Specific permissions for this user.##"
+
+msgid "Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only."
+msgstr ""
+"##Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.##"
+
+msgid "A user with that username already exists."
+msgstr "##A user with that username already exists.##"
+
+msgid "first name"
+msgstr "##first name##"
+
+msgid "last name"
+msgstr "##last name##"
+
+msgid "email address"
+msgstr "##email address##"
+
+msgid "staff status"
+msgstr "##staff status##"
+
+msgid "Designates whether the user can log into this admin site."
+msgstr "##Designates whether the user can log into this admin site.##"
+
+msgid "active"
+msgstr "##active##"
+
+msgid ""
+"Designates whether this user should be treated as active. Unselect this "
+"instead of deleting accounts."
+msgstr ""
+"##Designates whether this user should be treated as active. Unselect this "
+"instead of deleting accounts.##"
+
+msgid "date joined"
+msgstr "##date joined##"
+
+msgid "users"
+msgstr "##users##"
+
+#, python-format
+msgid "This password is too short. It must contain at least %d character."
+msgid_plural ""
+"This password is too short. It must contain at least %d characters."
+msgstr[0] ""
+"##This password is too short. It must contain at least %d character.##"
+msgstr[1] ""
+"##This password is too short. It must contain at least %d characters.##"
+
+#, python-format
+msgid "Your password must contain at least %(min_length)d character."
+msgid_plural "Your password must contain at least %(min_length)d characters."
+msgstr[0] "##Your password must contain at least %(min_length)d character.##"
+msgstr[1] "##Your password must contain at least %(min_length)d characters.##"
+
+#, python-format
+msgid "The password is too similar to the %(verbose_name)s."
+msgstr "##The password is too similar to the %(verbose_name)s.##"
+
+msgid "Your password can’t be too similar to your other personal information."
+msgstr ""
+"##Your password can’t be too similar to your other personal information.##"
+
+msgid "This password is too common."
+msgstr "##This password is too common.##"
+
+msgid "Your password can’t be a commonly used password."
+msgstr "##Your password can’t be a commonly used password.##"
+
+msgid "This password is entirely numeric."
+msgstr "##This password is entirely numeric.##"
+
+msgid "Your password can’t be entirely numeric."
+msgstr "##Your password can’t be entirely numeric.##"
+
+#, python-format
+msgid "Password reset on %(site_name)s"
+msgstr "##Password reset on %(site_name)s##"
+
+msgid ""
+"Enter a valid username. This value may contain only unaccented lowercase a-z "
+"and uppercase A-Z letters, numbers, and @/./+/-/_ characters."
+msgstr ""
+"##Enter a valid username. This value may contain only unaccented lowercase a-"
+"z and uppercase A-Z letters, numbers, and @/./+/-/_ characters.##"
+
+msgid ""
+"Enter a valid username. This value may contain only letters, numbers, and "
+"@/./+/-/_ characters."
+msgstr ""
+"##Enter a valid username. This value may contain only letters, numbers, and "
+"@/./+/-/_ characters.##"
+
+msgid "Logged out"
+msgstr "##Logged out##"
+
+msgid "Password reset sent"
+msgstr "##Password reset sent##"
+
+msgid "Enter new password"
+msgstr "##Enter new password##"
+
+msgid "Password reset unsuccessful"
+msgstr "##Password reset unsuccessful##"
+
+msgid "Password reset complete"
+msgstr "##Password reset complete##"
+
+msgid "Password change successful"
+msgstr "##Password change successful##"
+
+msgid "Content Types"
+msgstr "##Content Types##"
+
+msgid "python model class name"
+msgstr "##python model class name##"
+
+msgid "content types"
+msgstr "##content types##"
+
+#, python-format
+msgid "Content type %(ct_id)s object has no associated model"
+msgstr "##Content type %(ct_id)s object has no associated model##"
+
+#, python-format
+msgid "Content type %(ct_id)s object %(obj_id)s doesn’t exist"
+msgstr "##Content type %(ct_id)s object %(obj_id)s doesn’t exist##"
+
+#, python-format
+msgid "%(ct_name)s objects don’t have a get_absolute_url() method"
+msgstr "##%(ct_name)s objects don’t have a get_absolute_url() method##"
+
+msgid "Advanced options"
+msgstr "##Advanced options##"
+
+msgid "Flat Pages"
+msgstr "##Flat Pages##"
+
+msgid ""
+"Example: “/about/contact/”. Make sure to have leading and trailing slashes."
+msgstr ""
+"##Example: “/about/contact/”. Make sure to have leading and trailing slashes."
+"##"
+
+msgid ""
+"This value must contain only letters, numbers, dots, underscores, dashes, "
+"slashes or tildes."
+msgstr ""
+"##This value must contain only letters, numbers, dots, underscores, dashes, "
+"slashes or tildes.##"
+
+msgid "Example: “/about/contact”. Make sure to have a leading slash."
+msgstr "##Example: “/about/contact”. Make sure to have a leading slash.##"
+
+msgid "URL is missing a leading slash."
+msgstr "##URL is missing a leading slash.##"
+
+msgid "URL is missing a trailing slash."
+msgstr "##URL is missing a trailing slash.##"
+
+#, python-format
+msgid "Flatpage with url %(url)s already exists for site %(site)s"
+msgstr "##Flatpage with url %(url)s already exists for site %(site)s##"
+
+msgid "title"
+msgstr "##title##"
+
+msgid "content"
+msgstr "##content##"
+
+msgid "enable comments"
+msgstr "##enable comments##"
+
+msgid "template name"
+msgstr "##template name##"
+
+msgid ""
+"Example: “flatpages/contact_page.html”. If this isn’t provided, the system "
+"will use “flatpages/default.html”."
+msgstr ""
+"##Example: “flatpages/contact_page.html”. If this isn’t provided, the system "
+"will use “flatpages/default.html”.##"
+
+msgid "registration required"
+msgstr "##registration required##"
+
+msgid "If this is checked, only logged-in users will be able to view the page."
+msgstr ""
+"##If this is checked, only logged-in users will be able to view the page.##"
+
+msgid "sites"
+msgstr "##sites##"
+
+msgid "flat page"
+msgstr "##flat page##"
+
+msgid "flat pages"
+msgstr "##flat pages##"
+
+msgid "GIS"
+msgstr "##GIS##"
+
+msgid "The base GIS field."
+msgstr "##The base GIS field.##"
+
+msgid ""
+"The base Geometry field — maps to the OpenGIS Specification Geometry type."
+msgstr ""
+"##The base Geometry field — maps to the OpenGIS Specification Geometry type."
+"##"
+
+msgid "Point"
+msgstr "##Point##"
+
+msgid "Line string"
+msgstr "##Line string##"
+
+msgid "Polygon"
+msgstr "##Polygon##"
+
+msgid "Multi-point"
+msgstr "##Multi-point##"
+
+msgid "Multi-line string"
+msgstr "##Multi-line string##"
+
+msgid "Multi polygon"
+msgstr "##Multi polygon##"
+
+msgid "Geometry collection"
+msgstr "##Geometry collection##"
+
+msgid "Extent Aggregate Field"
+msgstr "##Extent Aggregate Field##"
+
+msgid "Raster Field"
+msgstr "##Raster Field##"
+
+msgid "No geometry value provided."
+msgstr "##No geometry value provided.##"
+
+msgid "Invalid geometry value."
+msgstr "##Invalid geometry value.##"
+
+msgid "Invalid geometry type."
+msgstr "##Invalid geometry type.##"
+
+msgid ""
+"An error occurred when transforming the geometry to the SRID of the geometry "
+"form field."
+msgstr ""
+"##An error occurred when transforming the geometry to the SRID of the "
+"geometry form field.##"
+
+msgid "Delete all Features"
+msgstr "##Delete all Features##"
+
+msgid "Debugging window (serialized value)"
+msgstr "##Debugging window (serialized value)##"
+
+msgid "No feeds are registered."
+msgstr "##No feeds are registered.##"
+
+#, python-format
+msgid "Slug %r isn’t registered."
+msgstr "##Slug %r isn’t registered.##"
+
+msgid "Humanize"
+msgstr "##Humanize##"
+
+#. Translators: Ordinal format for 11 (11th), 12 (12th), and 13 (13th).
+msgctxt "ordinal 11, 12, 13"
+msgid "{}th"
+msgstr "##{}th##"
+
+#. Translators: Ordinal format when value ends with 0, e.g. 80th.
+msgctxt "ordinal 0"
+msgid "{}th"
+msgstr "##{}th##"
+
+#. Translators: Ordinal format when value ends with 1, e.g. 81st, except 11.
+msgctxt "ordinal 1"
+msgid "{}st"
+msgstr "##{}st##"
+
+#. Translators: Ordinal format when value ends with 2, e.g. 82nd, except 12.
+msgctxt "ordinal 2"
+msgid "{}nd"
+msgstr "##{}nd##"
+
+#. Translators: Ordinal format when value ends with 3, e.g. 83rd, except 13.
+msgctxt "ordinal 3"
+msgid "{}rd"
+msgstr "##{}rd##"
+
+#. Translators: Ordinal format when value ends with 4, e.g. 84th.
+msgctxt "ordinal 4"
+msgid "{}th"
+msgstr "##{}th##"
+
+#. Translators: Ordinal format when value ends with 5, e.g. 85th.
+msgctxt "ordinal 5"
+msgid "{}th"
+msgstr "##{}th##"
+
+#. Translators: Ordinal format when value ends with 6, e.g. 86th.
+msgctxt "ordinal 6"
+msgid "{}th"
+msgstr "##{}th##"
+
+#. Translators: Ordinal format when value ends with 7, e.g. 87th.
+msgctxt "ordinal 7"
+msgid "{}th"
+msgstr "##{}th##"
+
+#. Translators: Ordinal format when value ends with 8, e.g. 88th.
+msgctxt "ordinal 8"
+msgid "{}th"
+msgstr "##{}th##"
+
+#. Translators: Ordinal format when value ends with 9, e.g. 89th.
+msgctxt "ordinal 9"
+msgid "{}th"
+msgstr "##{}th##"
+
+#, python-format
+msgid "%(value)s million"
+msgid_plural "%(value)s million"
+msgstr[0] "##%(value)s million##"
+msgstr[1] "##%(value)s million##"
+
+#, python-format
+msgid "%(value)s billion"
+msgid_plural "%(value)s billion"
+msgstr[0] "##%(value)s billion##"
+msgstr[1] "##%(value)s billion##"
+
+#, python-format
+msgid "%(value)s trillion"
+msgid_plural "%(value)s trillion"
+msgstr[0] "##%(value)s trillion##"
+msgstr[1] "##%(value)s trillion##"
+
+#, python-format
+msgid "%(value)s quadrillion"
+msgid_plural "%(value)s quadrillion"
+msgstr[0] "##%(value)s quadrillion##"
+msgstr[1] "##%(value)s quadrillion##"
+
+#, python-format
+msgid "%(value)s quintillion"
+msgid_plural "%(value)s quintillion"
+msgstr[0] "##%(value)s quintillion##"
+msgstr[1] "##%(value)s quintillion##"
+
+#, python-format
+msgid "%(value)s sextillion"
+msgid_plural "%(value)s sextillion"
+msgstr[0] "##%(value)s sextillion##"
+msgstr[1] "##%(value)s sextillion##"
+
+#, python-format
+msgid "%(value)s septillion"
+msgid_plural "%(value)s septillion"
+msgstr[0] "##%(value)s septillion##"
+msgstr[1] "##%(value)s septillion##"
+
+#, python-format
+msgid "%(value)s octillion"
+msgid_plural "%(value)s octillion"
+msgstr[0] "##%(value)s octillion##"
+msgstr[1] "##%(value)s octillion##"
+
+#, python-format
+msgid "%(value)s nonillion"
+msgid_plural "%(value)s nonillion"
+msgstr[0] "##%(value)s nonillion##"
+msgstr[1] "##%(value)s nonillion##"
+
+#, python-format
+msgid "%(value)s decillion"
+msgid_plural "%(value)s decillion"
+msgstr[0] "##%(value)s decillion##"
+msgstr[1] "##%(value)s decillion##"
+
+#, python-format
+msgid "%(value)s googol"
+msgid_plural "%(value)s googol"
+msgstr[0] "##%(value)s googol##"
+msgstr[1] "##%(value)s googol##"
+
+msgid "one"
+msgstr "##one##"
+
+msgid "two"
+msgstr "##two##"
+
+msgid "three"
+msgstr "##three##"
+
+msgid "four"
+msgstr "##four##"
+
+msgid "five"
+msgstr "##five##"
+
+msgid "six"
+msgstr "##six##"
+
+msgid "seven"
+msgstr "##seven##"
+
+msgid "eight"
+msgstr "##eight##"
+
+msgid "nine"
+msgstr "##nine##"
+
+msgid "today"
+msgstr "##today##"
+
+msgid "tomorrow"
+msgstr "##tomorrow##"
+
+msgid "yesterday"
+msgstr "##yesterday##"
+
+#. Translators: delta will contain a string like '2 months' or '1 month, 2 weeks'
+#, python-format
+msgid "%(delta)s ago"
+msgstr "##%(delta)s ago##"
+
+#. Translators: please keep a non-breaking space (U+00A0) between count
+#. and time unit.
+#, python-format
+msgid "an hour ago"
+msgid_plural "%(count)s hours ago"
+msgstr[0] "##an hour ago##"
+msgstr[1] "##%(count)s hours ago##"
+
+#. Translators: please keep a non-breaking space (U+00A0) between count
+#. and time unit.
+#, python-format
+msgid "a minute ago"
+msgid_plural "%(count)s minutes ago"
+msgstr[0] "##a minute ago##"
+msgstr[1] "##%(count)s minutes ago##"
+
+#. Translators: please keep a non-breaking space (U+00A0) between count
+#. and time unit.
+#, python-format
+msgid "a second ago"
+msgid_plural "%(count)s seconds ago"
+msgstr[0] "##a second ago##"
+msgstr[1] "##%(count)s seconds ago##"
+
+msgid "now"
+msgstr "##now##"
+
+#. Translators: please keep a non-breaking space (U+00A0) between count
+#. and time unit.
+#, python-format
+msgid "a second from now"
+msgid_plural "%(count)s seconds from now"
+msgstr[0] "##a second from now##"
+msgstr[1] "##%(count)s seconds from now##"
+
+#. Translators: please keep a non-breaking space (U+00A0) between count
+#. and time unit.
+#, python-format
+msgid "a minute from now"
+msgid_plural "%(count)s minutes from now"
+msgstr[0] "##a minute from now##"
+msgstr[1] "##%(count)s minutes from now##"
+
+#. Translators: please keep a non-breaking space (U+00A0) between count
+#. and time unit.
+#, python-format
+msgid "an hour from now"
+msgid_plural "%(count)s hours from now"
+msgstr[0] "##an hour from now##"
+msgstr[1] "##%(count)s hours from now##"
+
+#. Translators: delta will contain a string like '2 months' or '1 month, 2 weeks'
+#, python-format
+msgid "%(delta)s from now"
+msgstr "##%(delta)s from now##"
+
+#. Translators: 'naturaltime-past' strings will be included in '%(delta)s ago'
+#, python-format
+msgctxt "naturaltime-past"
+msgid "%(num)d year"
+msgid_plural "%(num)d years"
+msgstr[0] "##%(num)d year##"
+msgstr[1] "##%(num)d years##"
+
+#, python-format
+msgctxt "naturaltime-past"
+msgid "%(num)d month"
+msgid_plural "%(num)d months"
+msgstr[0] "##%(num)d month##"
+msgstr[1] "##%(num)d months##"
+
+#, python-format
+msgctxt "naturaltime-past"
+msgid "%(num)d week"
+msgid_plural "%(num)d weeks"
+msgstr[0] "##%(num)d week##"
+msgstr[1] "##%(num)d weeks##"
+
+#, python-format
+msgctxt "naturaltime-past"
+msgid "%(num)d day"
+msgid_plural "%(num)d days"
+msgstr[0] "##%(num)d day##"
+msgstr[1] "##%(num)d days##"
+
+#, python-format
+msgctxt "naturaltime-past"
+msgid "%(num)d hour"
+msgid_plural "%(num)d hours"
+msgstr[0] "##%(num)d hour##"
+msgstr[1] "##%(num)d hours##"
+
+#, python-format
+msgctxt "naturaltime-past"
+msgid "%(num)d minute"
+msgid_plural "%(num)d minutes"
+msgstr[0] "##%(num)d minute##"
+msgstr[1] "##%(num)d minutes##"
+
+#. Translators: 'naturaltime-future' strings will be included in '%(delta)s from now'
+#, python-format
+msgctxt "naturaltime-future"
+msgid "%(num)d year"
+msgid_plural "%(num)d years"
+msgstr[0] "##%(num)d year##"
+msgstr[1] "##%(num)d years##"
+
+#, python-format
+msgctxt "naturaltime-future"
+msgid "%(num)d month"
+msgid_plural "%(num)d months"
+msgstr[0] "##%(num)d month##"
+msgstr[1] "##%(num)d months##"
+
+#, python-format
+msgctxt "naturaltime-future"
+msgid "%(num)d week"
+msgid_plural "%(num)d weeks"
+msgstr[0] "##%(num)d week##"
+msgstr[1] "##%(num)d weeks##"
+
+#, python-format
+msgctxt "naturaltime-future"
+msgid "%(num)d day"
+msgid_plural "%(num)d days"
+msgstr[0] "##%(num)d day##"
+msgstr[1] "##%(num)d days##"
+
+#, python-format
+msgctxt "naturaltime-future"
+msgid "%(num)d hour"
+msgid_plural "%(num)d hours"
+msgstr[0] "##%(num)d hour##"
+msgstr[1] "##%(num)d hours##"
+
+#, python-format
+msgctxt "naturaltime-future"
+msgid "%(num)d minute"
+msgid_plural "%(num)d minutes"
+msgstr[0] "##%(num)d minute##"
+msgstr[1] "##%(num)d minutes##"
+
+msgid "PostgreSQL extensions"
+msgstr "##PostgreSQL extensions##"
+
+#, python-format
+msgid "Item %(nth)s in the array did not validate:"
+msgstr "##Item %(nth)s in the array did not validate:##"
+
+msgid "Nested arrays must have the same length."
+msgstr "##Nested arrays must have the same length.##"
+
+msgid "Map of strings to strings/nulls"
+msgstr "##Map of strings to strings/nulls##"
+
+#, python-format
+msgid "The value of “%(key)s” is not a string or null."
+msgstr "##The value of “%(key)s” is not a string or null.##"
+
+msgid "Could not load JSON data."
+msgstr "##Could not load JSON data.##"
+
+msgid "Input must be a JSON dictionary."
+msgstr "##Input must be a JSON dictionary.##"
+
+msgid "Enter two valid values."
+msgstr "##Enter two valid values.##"
+
+msgid "The start of the range must not exceed the end of the range."
+msgstr "##The start of the range must not exceed the end of the range.##"
+
+msgid "Enter two whole numbers."
+msgstr "##Enter two whole numbers.##"
+
+msgid "Enter two numbers."
+msgstr "##Enter two numbers.##"
+
+msgid "Enter two valid date/times."
+msgstr "##Enter two valid date/times.##"
+
+msgid "Enter two valid dates."
+msgstr "##Enter two valid dates.##"
+
+#, python-format
+msgid ""
+"List contains %(show_value)d item, it should contain no more than "
+"%(limit_value)d."
+msgid_plural ""
+"List contains %(show_value)d items, it should contain no more than "
+"%(limit_value)d."
+msgstr[0] ""
+"##List contains %(show_value)d item, it should contain no more than "
+"%(limit_value)d.##"
+msgstr[1] ""
+"##List contains %(show_value)d items, it should contain no more than "
+"%(limit_value)d.##"
+
+#, python-format
+msgid ""
+"List contains %(show_value)d item, it should contain no fewer than "
+"%(limit_value)d."
+msgid_plural ""
+"List contains %(show_value)d items, it should contain no fewer than "
+"%(limit_value)d."
+msgstr[0] ""
+"##List contains %(show_value)d item, it should contain no fewer than "
+"%(limit_value)d.##"
+msgstr[1] ""
+"##List contains %(show_value)d items, it should contain no fewer than "
+"%(limit_value)d.##"
+
+#, python-format
+msgid "Some keys were missing: %(keys)s"
+msgstr "##Some keys were missing: %(keys)s##"
+
+#, python-format
+msgid "Some unknown keys were provided: %(keys)s"
+msgstr "##Some unknown keys were provided: %(keys)s##"
+
+#, python-format
+msgid ""
+"Ensure that the upper bound of the range is not greater than %(limit_value)s."
+msgstr ""
+"##Ensure that the upper bound of the range is not greater than "
+"%(limit_value)s.##"
+
+#, python-format
+msgid ""
+"Ensure that the lower bound of the range is not less than %(limit_value)s."
+msgstr ""
+"##Ensure that the lower bound of the range is not less than %(limit_value)s."
+"##"
+
+msgid "Redirects"
+msgstr "##Redirects##"
+
+msgid "site"
+msgstr "##site##"
+
+msgid "redirect from"
+msgstr "##redirect from##"
+
+msgid ""
+"This should be an absolute path, excluding the domain name. Example: “/"
+"events/search/”."
+msgstr ""
+"##This should be an absolute path, excluding the domain name. Example: “/"
+"events/search/”.##"
+
+msgid "redirect to"
+msgstr "##redirect to##"
+
+msgid ""
+"This can be either an absolute path (as above) or a full URL starting with a "
+"scheme such as “https://”."
+msgstr ""
+"##This can be either an absolute path (as above) or a full URL starting with "
+"a scheme such as “https://”.##"
+
+msgid "redirect"
+msgstr "##redirect##"
+
+msgid "redirects"
+msgstr "##redirects##"
+
+msgid "session key"
+msgstr "##session key##"
+
+msgid "session data"
+msgstr "##session data##"
+
+msgid "expire date"
+msgstr "##expire date##"
+
+msgid "session"
+msgstr "##session##"
+
+msgid "sessions"
+msgstr "##sessions##"
+
+msgid "Sites"
+msgstr "##Sites##"
+
+msgid "The domain name cannot contain any spaces or tabs."
+msgstr "##The domain name cannot contain any spaces or tabs.##"
+
+msgid "domain name"
+msgstr "##domain name##"
+
+msgid "This account is currently inactive."
+msgstr "##This account is currently inactive.##"
+
+msgid "You cannot remove your primary email address."
+msgstr "##You cannot remove your primary email address.##"
+
+msgid "This email address is already associated with this account."
+msgstr "##This email address is already associated with this account.##"
+
+msgid "The email address and/or password you specified are not correct."
+msgstr "##The email address and/or password you specified are not correct.##"
+
+msgid "The phone number and/or password you specified are not correct."
+msgstr "##The phone number and/or password you specified are not correct.##"
+
+msgid "A user is already registered with this email address."
+msgstr "##A user is already registered with this email address.##"
+
+msgid "Please type your current password."
+msgstr "##Please type your current password.##"
+
+msgid "Incorrect code."
+msgstr "##Incorrect code.##"
+
+msgid "Incorrect password."
+msgstr "##Incorrect password.##"
+
+msgid "Invalid or expired key."
+msgstr "##Invalid or expired key.##"
+
+msgid "Invalid login."
+msgstr "##Invalid login.##"
+
+msgid "The password reset token was invalid."
+msgstr "##The password reset token was invalid.##"
+
+#, python-format
+msgid "You cannot add more than %d email addresses."
+msgstr "##You cannot add more than %d email addresses.##"
+
+msgid "A user is already registered with this phone number."
+msgstr "##A user is already registered with this phone number.##"
+
+msgid "Too many failed login attempts. Try again later."
+msgstr "##Too many failed login attempts. Try again later.##"
+
+msgid "The email address is not assigned to any user account."
+msgstr "##The email address is not assigned to any user account.##"
+
+msgid "The phone number is not assigned to any user account."
+msgstr "##The phone number is not assigned to any user account.##"
+
+msgid "Your primary email address must be verified."
+msgstr "##Your primary email address must be verified.##"
+
+msgid "Username can not be used. Please use other username."
+msgstr "##Username can not be used. Please use other username.##"
+
+msgid "The username and/or password you specified are not correct."
+msgstr "##The username and/or password you specified are not correct.##"
+
+msgid "Please select only one."
+msgstr "##Please select only one.##"
+
+msgid "The new value must be different from the current one."
+msgstr "##The new value must be different from the current one.##"
+
+msgid "Be patient, you are sending too many requests."
+msgstr "##Be patient, you are sending too many requests.##"
+
+msgid "Use your password"
+msgstr "##Use your password##"
+
+msgid "Send me a sign-in code"
+msgstr "##Send me a sign-in code##"
+
+msgid "Use authenticator app or code"
+msgstr "##Use authenticator app or code##"
+
+msgid "Use a security key"
+msgstr "##Use a security key##"
+
+#, python-brace-format
+msgid "Marked {email} as verified."
+msgstr "##Marked {email} as verified.##"
+
+#, python-brace-format
+msgid "Failed to mark {email} as verified."
+msgstr "##Failed to mark {email} as verified.##"
+
+msgid "Mark selected email addresses as verified"
+msgstr "##Mark selected email addresses as verified##"
+
+msgid "Accounts"
+msgstr "##Accounts##"
+
+msgid "Forgot your password?"
+msgstr "##Forgot your password?##"
+
+msgid "Enter a phone number including country code (e.g. +1 for the US)."
+msgstr "##Enter a phone number including country code (e.g. +1 for the US).##"
+
+msgid "Phone"
+msgstr "##Phone##"
+
+msgid "You must type the same password each time."
+msgstr "##You must type the same password each time.##"
+
+msgid "Remember Me"
+msgstr "##Remember Me##"
+
+msgctxt "field label"
+msgid "Login"
+msgstr "##Login##"
+
+msgid "Username, email or phone"
+msgstr "##Username, email or phone##"
+
+msgid "Username or phone"
+msgstr "##Username or phone##"
+
+msgid "Email or phone"
+msgstr "##Email or phone##"
+
+msgid "Email (again)"
+msgstr "##Email (again)##"
+
+msgid "Email address confirmation"
+msgstr "##Email address confirmation##"
+
+msgid "Email (optional)"
+msgstr "##Email (optional)##"
+
+msgid "Username (optional)"
+msgstr "##Username (optional)##"
+
+msgid "You must type the same email each time."
+msgstr "##You must type the same email each time.##"
+
+msgid "Password (again)"
+msgstr "##Password (again)##"
+
+msgid "Current Password"
+msgstr "##Current Password##"
+
+msgid "New Password"
+msgstr "##New Password##"
+
+msgid "New Password (again)"
+msgstr "##New Password (again)##"
+
+msgid "Code"
+msgstr "##Code##"
+
+msgid "verified"
+msgstr "##verified##"
+
+msgid "primary"
+msgstr "##primary##"
+
+msgid "email addresses"
+msgstr "##email addresses##"
+
+msgid "created"
+msgstr "##created##"
+
+msgid "sent"
+msgstr "##sent##"
+
+msgid "key"
+msgstr "##key##"
+
+msgid "email confirmation"
+msgstr "##email confirmation##"
+
+msgid "email confirmations"
+msgstr "##email confirmations##"
+
+msgid "Headless"
+msgstr "##Headless##"
+
+msgid "View your user ID"
+msgstr "##View your user ID##"
+
+msgid "View your email address"
+msgstr "##View your email address##"
+
+msgid "View your basic profile information"
+msgstr "##View your basic profile information##"
+
+msgid "Grant permissions"
+msgstr "##Grant permissions##"
+
+msgid "Wildcards are not allowed unless 'Allow URI wildcards' is enabled."
+msgstr "##Wildcards are not allowed unless 'Allow URI wildcards' is enabled.##"
+
+msgid ""
+"URI '{}' contains more than one wildcard (*). Only one wildcard per URI is "
+"allowed."
+msgstr ""
+"##URI '{}' contains more than one wildcard (*). Only one wildcard per URI is "
+"allowed.##"
+
+msgid "Wildcards are only allowed in the hostname portion of the URI."
+msgstr "##Wildcards are only allowed in the hostname portion of the URI.##"
+
+msgid "Authorization code"
+msgstr "##Authorization code##"
+
+msgid "Device code"
+msgstr "##Device code##"
+
+msgid "Client credentials"
+msgstr "##Client credentials##"
+
+msgid "Refresh token"
+msgstr "##Refresh token##"
+
+msgid "Token"
+msgstr "##Token##"
+
+msgid "ID token"
+msgstr "##ID token##"
+
+msgid "ID token token"
+msgstr "##ID token token##"
+
+msgid "Code token"
+msgstr "##Code token##"
+
+msgid "Code ID token"
+msgstr "##Code ID token##"
+
+msgid "Code ID token token"
+msgstr "##Code ID token token##"
+
+msgid "Confidential"
+msgstr "##Confidential##"
+
+msgid "Public"
+msgstr "##Public##"
+
+msgid "Client secret basic"
+msgstr "##Client secret basic##"
+
+msgid "Client secret post"
+msgstr "##Client secret post##"
+
+msgid ""
+"The scope(s) the client is allowed to request. Provide one value per line, e."
+"g.: openid(ENTER)profile(ENTER)email(ENTER)"
+msgstr ""
+"##The scope(s) the client is allowed to request. Provide one value per line, "
+"e.g.: openid(ENTER)profile(ENTER)email(ENTER)##"
+
+msgid ""
+"In case the client does not specify any scope, these default scopes are "
+"used. Provide one value per line, e.g.: "
+"openid(ENTER)profile(ENTER)email(ENTER)"
+msgstr ""
+"##In case the client does not specify any scope, these default scopes are "
+"used. Provide one value per line, e.g.: "
+"openid(ENTER)profile(ENTER)email(ENTER)##"
+
+msgid ""
+"A list of allowed grant types. Provide one value per line, e.g.: "
+"authorization_code(ENTER)client_credentials(ENTER)refresh_token(ENTER)"
+msgstr ""
+"##A list of allowed grant types. Provide one value per line, e.g.: "
+"authorization_code(ENTER)client_credentials(ENTER)refresh_token(ENTER)##"
+
+msgid "A list of allowed origins for cross-origin requests, one per line."
+msgstr "##A list of allowed origins for cross-origin requests, one per line.##"
+
+msgid ""
+"Allow wildcards (*) in redirect URIs and CORS origins. When enabled, URIs "
+"can contain a single asterisk to match subdomains."
+msgstr ""
+"##Allow wildcards (*) in redirect URIs and CORS origins. When enabled, URIs "
+"can contain a single asterisk to match subdomains.##"
+
+msgid ""
+"A list of allowed response types. Provide one value per line, e.g.: "
+"code(ENTER)id_token token(ENTER)"
+msgstr ""
+"##A list of allowed response types. Provide one value per line, e.g.: "
+"code(ENTER)id_token token(ENTER)##"
+
+msgid "client"
+msgstr "##client##"
+
+msgid "clients"
+msgstr "##clients##"
+
+msgid ""
+"You cannot add an email address to an account protected by two-factor "
+"authentication."
+msgstr ""
+"##You cannot add an email address to an account protected by two-factor "
+"authentication.##"
+
+msgid "You cannot deactivate two-factor authentication."
+msgstr "##You cannot deactivate two-factor authentication.##"
+
+msgid ""
+"You cannot generate recovery codes without having two-factor authentication "
+"enabled."
+msgstr ""
+"##You cannot generate recovery codes without having two-factor "
+"authentication enabled.##"
+
+msgid ""
+"You cannot activate two-factor authentication until you have verified your "
+"email address."
+msgstr ""
+"##You cannot activate two-factor authentication until you have verified your "
+"email address.##"
+
+msgid "Master key"
+msgstr "##Master key##"
+
+msgid "Backup key"
+msgstr "##Backup key##"
+
+#, python-brace-format
+msgid "Key nr. {number}"
+msgstr "##Key nr. {number}##"
+
+msgid "MFA"
+msgstr "##MFA##"
+
+msgid "Recovery codes"
+msgstr "##Recovery codes##"
+
+msgid "TOTP Authenticator"
+msgstr "##TOTP Authenticator##"
+
+msgid "WebAuthn"
+msgstr "##WebAuthn##"
+
+msgid "Authenticator code"
+msgstr "##Authenticator code##"
+
+msgid "Passwordless"
+msgstr "##Passwordless##"
+
+msgid ""
+"Enabling passwordless operation allows you to sign in using just this key, "
+"but imposes additional requirements such as biometrics or PIN protection."
+msgstr ""
+"##Enabling passwordless operation allows you to sign in using just this key, "
+"but imposes additional requirements such as biometrics or PIN protection.##"
+
+#, python-format
+msgid ""
+"An account already exists with this email address. Please sign in to that "
+"account first, then connect your %s account."
+msgstr ""
+"##An account already exists with this email address. Please sign in to that "
+"account first, then connect your %s account.##"
+
+msgid "Invalid token."
+msgstr "##Invalid token.##"
+
+msgid "Your account has no password set up."
+msgstr "##Your account has no password set up.##"
+
+msgid "Your account has no verified email address."
+msgstr "##Your account has no verified email address.##"
+
+msgid "You cannot disconnect your last remaining third-party account."
+msgstr "##You cannot disconnect your last remaining third-party account.##"
+
+msgid "The third-party account is already connected to a different account."
+msgstr ""
+"##The third-party account is already connected to a different account.##"
+
+msgid "Social Accounts"
+msgstr "##Social Accounts##"
+
+msgid "provider"
+msgstr "##provider##"
+
+msgid "provider ID"
+msgstr "##provider ID##"
+
+msgid "client id"
+msgstr "##client id##"
+
+msgid "App ID, or consumer key"
+msgstr "##App ID, or consumer key##"
+
+msgid "secret key"
+msgstr "##secret key##"
+
+msgid "API secret, client secret, or consumer secret"
+msgstr "##API secret, client secret, or consumer secret##"
+
+msgid "Key"
+msgstr "##Key##"
+
+msgid "social application"
+msgstr "##social application##"
+
+msgid "social applications"
+msgstr "##social applications##"
+
+msgid "uid"
+msgstr "##uid##"
+
+msgid "extra data"
+msgstr "##extra data##"
+
+msgid "social account"
+msgstr "##social account##"
+
+msgid "social accounts"
+msgstr "##social accounts##"
+
+msgid "token"
+msgstr "##token##"
+
+msgid "\"oauth_token\" (OAuth1) or access token (OAuth2)"
+msgstr "##\"oauth_token\" (OAuth1) or access token (OAuth2)##"
+
+msgid "token secret"
+msgstr "##token secret##"
+
+msgid "\"oauth_token_secret\" (OAuth1) or refresh token (OAuth2)"
+msgstr "##\"oauth_token_secret\" (OAuth1) or refresh token (OAuth2)##"
+
+msgid "expires at"
+msgstr "##expires at##"
+
+msgid "social application token"
+msgstr "##social application token##"
+
+msgid "social application tokens"
+msgstr "##social application tokens##"
+
+msgid "Invalid profile data"
+msgstr "##Invalid profile data##"
+
+msgid "Login"
+msgstr "##Login##"
+
+#, python-format
+msgid ""
+"Invalid response while obtaining request token from \"%s\". Response was: %s."
+msgstr ""
+"##Invalid response while obtaining request token from \"%s\". Response was: "
+"%s.##"
+
+#, python-format
+msgid "Invalid response while obtaining access token from \"%s\"."
+msgstr "##Invalid response while obtaining access token from \"%s\".##"
+
+#, python-format
+msgid "No request token saved for \"%s\"."
+msgstr "##No request token saved for \"%s\".##"
+
+#, python-format
+msgid "No access token saved for \"%s\"."
+msgstr "##No access token saved for \"%s\".##"
+
+#, python-format
+msgid "No access to private resources at \"%s\"."
+msgstr "##No access to private resources at \"%s\".##"
+
+#, python-format
+msgid "Invalid response while obtaining request token from \"%s\"."
+msgstr "##Invalid response while obtaining request token from \"%s\".##"
+
+msgid "Account Inactive"
+msgstr "##Account Inactive##"
+
+#, python-format
+msgid ""
+"We've sent a code to %(recipient)s. The code expires shortly, so please "
+"enter it soon."
+msgstr ""
+"##We've sent a code to %(recipient)s. The code expires shortly, so please "
+"enter it soon.##"
+
+msgid "Request new code"
+msgstr "##Request new code##"
+
+msgid "Confirm Access"
+msgstr "##Confirm Access##"
+
+msgid "Please reauthenticate to safeguard your account."
+msgstr "##Please reauthenticate to safeguard your account.##"
+
+msgid "Alternative options"
+msgstr "##Alternative options##"
+
+msgid "Email Verification"
+msgstr "##Email Verification##"
+
+msgid "Enter Email Verification Code"
+msgstr "##Enter Email Verification Code##"
+
+msgid "Use a different email address"
+msgstr "##Use a different email address##"
+
+msgid "Enter Sign-In Code"
+msgstr "##Enter Sign-In Code##"
+
+msgid "Password Reset"
+msgstr "##Password Reset##"
+
+msgid "Enter Password Reset Code"
+msgstr "##Enter Password Reset Code##"
+
+msgid "Phone Verification"
+msgstr "##Phone Verification##"
+
+msgid "Enter Phone Verification Code"
+msgstr "##Enter Phone Verification Code##"
+
+msgid "Use a different phone number"
+msgstr "##Use a different phone number##"
+
+msgid "The following email addresses are associated with your account:"
+msgstr "##The following email addresses are associated with your account:##"
+
+msgid "Do you really want to remove the selected email address?"
+msgstr "##Do you really want to remove the selected email address?##"
+
+#, python-format
+msgid ""
+"You are receiving this email because you or someone else tried to signup for "
+"an\n"
+"account using email address:\n"
+"\n"
+"%(email)s\n"
+"\n"
+"However, an account using that email address already exists.  In case you "
+"have\n"
+"forgotten about this, please use the password forgotten procedure to "
+"recover\n"
+"your account:\n"
+"\n"
+"%(password_reset_url)s"
+msgstr ""
+"##You are receiving this email because you or someone else tried to signup "
+"for an\n"
+"account using email address:\n"
+"\n"
+"%(email)s\n"
+"\n"
+"However, an account using that email address already exists.  In case you "
+"have\n"
+"forgotten about this, please use the password forgotten procedure to "
+"recover\n"
+"your account:\n"
+"\n"
+"%(password_reset_url)s##"
+
+msgid "Account Already Exists"
+msgstr "##Account Already Exists##"
+
+#, python-format
+msgid "Hello from %(site_name)s!"
+msgstr "##Hello from %(site_name)s!##"
+
+#, python-format
+msgid ""
+"Thank you for using %(site_name)s!\n"
+"%(site_domain)s"
+msgstr ""
+"##Thank you for using %(site_name)s!\n"
+"%(site_domain)s##"
+
+msgid ""
+"You are receiving this mail because the following change was made to your "
+"account:"
+msgstr ""
+"##You are receiving this mail because the following change was made to your "
+"account:##"
+
+#, python-format
+msgid ""
+"If you do not recognize this change then please take proper security "
+"precautions immediately. The change to your account originates from:\n"
+"\n"
+"- IP address: %(ip)s\n"
+"- Browser: %(user_agent)s\n"
+"- Date: %(timestamp)s"
+msgstr ""
+"##If you do not recognize this change then please take proper security "
+"precautions immediately. The change to your account originates from:\n"
+"\n"
+"- IP address: %(ip)s\n"
+"- Browser: %(user_agent)s\n"
+"- Date: %(timestamp)s##"
+
+#, python-format
+msgid "Your email has been changed from %(from_email)s to %(to_email)s."
+msgstr "##Your email has been changed from %(from_email)s to %(to_email)s.##"
+
+msgid "Email Changed"
+msgstr "##Email Changed##"
+
+msgid "Your email has been confirmed."
+msgstr "##Your email has been confirmed.##"
+
+msgid "Email Confirmation"
+msgstr "##Email Confirmation##"
+
+#, python-format
+msgid ""
+"You're receiving this email because user %(user_display)s has given your "
+"email address to register an account on %(site_domain)s."
+msgstr ""
+"##You're receiving this email because user %(user_display)s has given your "
+"email address to register an account on %(site_domain)s.##"
+
+msgid ""
+"Your email verification code is listed below. Please enter it in your open "
+"browser window."
+msgstr ""
+"##Your email verification code is listed below. Please enter it in your open "
+"browser window.##"
+
+#, python-format
+msgid "To confirm this is correct, go to %(activate_url)s"
+msgstr "##To confirm this is correct, go to %(activate_url)s##"
+
+msgid "Please Confirm Your Email Address"
+msgstr "##Please Confirm Your Email Address##"
+
+#, python-format
+msgid "Email address %(deleted_email)s has been removed from your account."
+msgstr ""
+"##Email address %(deleted_email)s has been removed from your account.##"
+
+msgid "Email Removed"
+msgstr "##Email Removed##"
+
+msgid ""
+"Your sign-in code is listed below. Please enter it in your open browser "
+"window."
+msgstr ""
+"##Your sign-in code is listed below. Please enter it in your open browser "
+"window.##"
+
+msgid "This mail can be safely ignored if you did not initiate this action."
+msgstr ""
+"##This mail can be safely ignored if you did not initiate this action.##"
+
+msgid "Sign-In Code"
+msgstr "##Sign-In Code##"
+
+msgid "Your password has been changed."
+msgstr "##Your password has been changed.##"
+
+msgid "Password Changed"
+msgstr "##Password Changed##"
+
+msgid ""
+"Your password reset code is listed below. Please enter it in your open "
+"browser window."
+msgstr ""
+"##Your password reset code is listed below. Please enter it in your open "
+"browser window.##"
+
+msgid "Password Reset Code"
+msgstr "##Password Reset Code##"
+
+msgid ""
+"You're receiving this email because you or someone else has requested a "
+"password reset for your user account.\n"
+"It can be safely ignored if you did not request a password reset. Click the "
+"link below to reset your password."
+msgstr ""
+"##You're receiving this email because you or someone else has requested a "
+"password reset for your user account.\n"
+"It can be safely ignored if you did not request a password reset. Click the "
+"link below to reset your password.##"
+
+#, python-format
+msgid "In case you forgot, your username is %(username)s."
+msgstr "##In case you forgot, your username is %(username)s.##"
+
+msgid "Password Reset Email"
+msgstr "##Password Reset Email##"
+
+msgid "Your password has been reset."
+msgstr "##Your password has been reset.##"
+
+msgid "Your password has been set."
+msgstr "##Your password has been set.##"
+
+msgid "Password Set"
+msgstr "##Password Set##"
+
+#, python-format
+msgid ""
+"You are receiving this email because you, or someone else, tried to access "
+"an account with email %(email)s. However, we do not have any record of such "
+"an account in our database."
+msgstr ""
+"##You are receiving this email because you, or someone else, tried to access "
+"an account with email %(email)s. However, we do not have any record of such "
+"an account in our database.##"
+
+msgid "If it was you, you can sign up for an account using the link below."
+msgstr ""
+"##If it was you, you can sign up for an account using the link below.##"
+
+msgid "Unknown Account"
+msgstr "##Unknown Account##"
+
+msgid "Email Address"
+msgstr "##Email Address##"
+
+msgid "Current email"
+msgstr "##Current email##"
+
+msgid "Changing to"
+msgstr "##Changing to##"
+
+msgid "Your email address is still pending verification."
+msgstr "##Your email address is still pending verification.##"
+
+msgid "Cancel Change"
+msgstr "##Cancel Change##"
+
+msgid "Change to"
+msgstr "##Change to##"
+
+msgid "Change Email"
+msgstr "##Change Email##"
+
+msgid "Confirm Email Address"
+msgstr "##Confirm Email Address##"
+
+#, python-format
+msgid ""
+"Please confirm that <a href=\"mailto:%(email)s\">%(email)s</a> is an email "
+"address for user %(user_display)s."
+msgstr ""
+"##Please confirm that <a href=\"mailto:%(email)s\">%(email)s</a> is an email "
+"address for user %(user_display)s.##"
+
+#, python-format
+msgid ""
+"Unable to confirm %(email)s because it is already confirmed by a different "
+"account."
+msgstr ""
+"##Unable to confirm %(email)s because it is already confirmed by a different "
+"account.##"
+
+#, python-format
+msgid ""
+"This email confirmation link expired or is invalid. Please <a "
+"href=\"%(email_url)s\">issue a new email confirmation request</a>."
+msgstr ""
+"##This email confirmation link expired or is invalid. Please <a "
+"href=\"%(email_url)s\">issue a new email confirmation request</a>.##"
+
+#, python-format
+msgid ""
+"If you have not created an account yet, then please %(link)ssign "
+"up%(end_link)s first."
+msgstr ""
+"##If you have not created an account yet, then please %(link)ssign "
+"up%(end_link)s first.##"
+
+msgid "Sign in with a passkey"
+msgstr "##Sign in with a passkey##"
+
+msgid "Are you sure you want to sign out?"
+msgstr "##Are you sure you want to sign out?##"
+
+#, python-format
+msgid "You cannot remove your primary email address (%(email)s)."
+msgstr "##You cannot remove your primary email address (%(email)s).##"
+
+#, python-format
+msgid "Confirmation email sent to %(email)s."
+msgstr "##Confirmation email sent to %(email)s.##"
+
+#, python-format
+msgid "You have confirmed %(email)s."
+msgstr "##You have confirmed %(email)s.##"
+
+#, python-format
+msgid "Removed email address %(email)s."
+msgstr "##Removed email address %(email)s.##"
+
+#, python-format
+msgid "Successfully signed in as %(name)s."
+msgstr "##Successfully signed in as %(name)s.##"
+
+msgid "You have signed out."
+msgstr "##You have signed out.##"
+
+#, python-format
+msgid "A sign-in code has been sent to %(recipient)s."
+msgstr "##A sign-in code has been sent to %(recipient)s.##"
+
+msgid "Password successfully changed."
+msgstr "##Password successfully changed.##"
+
+msgid "Password successfully set."
+msgstr "##Password successfully set.##"
+
+#, python-format
+msgid "A verification code has been sent to %(phone)s."
+msgstr "##A verification code has been sent to %(phone)s.##"
+
+#, python-format
+msgid "You have verified phone number %(phone)s."
+msgstr "##You have verified phone number %(phone)s.##"
+
+msgid "Primary email address set."
+msgstr "##Primary email address set.##"
+
+msgid "Change Password"
+msgstr "##Change Password##"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we'll send you "
+"an email allowing you to reset it."
+msgstr ""
+"##Forgotten your password? Enter your email address below, and we'll send "
+"you an email allowing you to reset it.##"
+
+msgid "Reset My Password"
+msgstr "##Reset My Password##"
+
+msgid "Please contact us if you have any trouble resetting your password."
+msgstr "##Please contact us if you have any trouble resetting your password.##"
+
+msgid ""
+"We have sent you an email. If you have not received it please check your "
+"spam folder. Otherwise contact us if you do not receive it in a few minutes."
+msgstr ""
+"##We have sent you an email. If you have not received it please check your "
+"spam folder. Otherwise contact us if you do not receive it in a few minutes."
+"##"
+
+msgid "Bad Token"
+msgstr "##Bad Token##"
+
+#, python-format
+msgid ""
+"The password reset link was invalid, possibly because it has already been "
+"used.  Please request a <a href=\"%(passwd_reset_url)s\">new password reset</"
+"a>."
+msgstr ""
+"##The password reset link was invalid, possibly because it has already been "
+"used.  Please request a <a href=\"%(passwd_reset_url)s\">new password reset</"
+"a>.##"
+
+msgid "Your password is now changed."
+msgstr "##Your password is now changed.##"
+
+msgid "Set Password"
+msgstr "##Set Password##"
+
+msgid "Change Phone"
+msgstr "##Change Phone##"
+
+msgid "Current phone"
+msgstr "##Current phone##"
+
+msgid "Your phone number is still pending verification."
+msgstr "##Your phone number is still pending verification.##"
+
+msgctxt "action"
+msgid "Change Phone"
+msgstr "##Change Phone##"
+
+msgid "Enter your password:"
+msgstr "##Enter your password:##"
+
+msgid "You will receive a special code for a password-free sign-in."
+msgstr "##You will receive a special code for a password-free sign-in.##"
+
+msgid "Request Code"
+msgstr "##Request Code##"
+
+msgid "Other sign-in options"
+msgstr "##Other sign-in options##"
+
+msgid "Signup"
+msgstr "##Signup##"
+
+msgid "Sign Up"
+msgstr "##Sign Up##"
+
+#, python-format
+msgid "Already have an account? Then please %(link)ssign in%(end_link)s."
+msgstr "##Already have an account? Then please %(link)ssign in%(end_link)s.##"
+
+msgid "Sign up using a passkey"
+msgstr "##Sign up using a passkey##"
+
+msgid "Passkey Sign Up"
+msgstr "##Passkey Sign Up##"
+
+msgid "Other options"
+msgstr "##Other options##"
+
+msgid "Sign Up Closed"
+msgstr "##Sign Up Closed##"
+
+msgid "We are sorry, but the sign up is currently closed."
+msgstr "##We are sorry, but the sign up is currently closed.##"
+
+#, python-format
+msgid "You are already logged in as %(user_display)s."
+msgstr "##You are already logged in as %(user_display)s.##"
+
+msgid "Warning:"
+msgstr "##Warning:##"
+
+msgid ""
+"You currently do not have any email address set up. You should really add an "
+"email address so you can receive notifications, reset your password, etc."
+msgstr ""
+"##You currently do not have any email address set up. You should really add "
+"an email address so you can receive notifications, reset your password, etc."
+"##"
+
+msgid ""
+"We have sent an email to you for verification. Follow the link provided to "
+"finalize the signup process. If you do not see the verification email in "
+"your main inbox, check your spam folder. Please contact us if you do not "
+"receive the verification email within a few minutes."
+msgstr ""
+"##We have sent an email to you for verification. Follow the link provided to "
+"finalize the signup process. If you do not see the verification email in "
+"your main inbox, check your spam folder. Please contact us if you do not "
+"receive the verification email within a few minutes.##"
+
+msgid ""
+"This part of the site requires us to verify that\n"
+"you are who you claim to be. For this purpose, we require that you\n"
+"verify ownership of your email address. "
+msgstr ""
+"##This part of the site requires us to verify that\n"
+"you are who you claim to be. For this purpose, we require that you\n"
+"verify ownership of your email address.## "
+
+msgid ""
+"We have sent an email to you for\n"
+"verification. Please click on the link inside that email. If you do not see "
+"the verification email in your main inbox, check your spam folder. "
+"Otherwise\n"
+"contact us if you do not receive it within a few minutes."
+msgstr ""
+"##We have sent an email to you for\n"
+"verification. Please click on the link inside that email. If you do not see "
+"the verification email in your main inbox, check your spam folder. "
+"Otherwise\n"
+"contact us if you do not receive it within a few minutes.##"
+
+#, python-format
+msgid ""
+"<strong>Note:</strong> you can still <a href=\"%(email_url)s\">change your "
+"email address</a>."
+msgstr ""
+"##<strong>Note:</strong> you can still <a href=\"%(email_url)s\">change your "
+"email address</a>.##"
+
+msgid "Messages:"
+msgstr "##Messages:##"
+
+msgid "Menu:"
+msgstr "##Menu:##"
+
+msgid "Account Connections"
+msgstr "##Account Connections##"
+
+msgid "Authorize"
+msgstr "##Authorize##"
+
+#, python-format
+msgid "%(client_name)s wants to access your %(site_name)s account."
+msgstr "##%(client_name)s wants to access your %(site_name)s account.##"
+
+msgid "Enter Device Code"
+msgstr "##Enter Device Code##"
+
+msgid "Enter the code displayed on your device."
+msgstr "##Enter the code displayed on your device.##"
+
+msgid "Continue"
+msgstr "##Continue##"
+
+msgid "Confirm Device"
+msgstr "##Confirm Device##"
+
+#, python-format
+msgid ""
+"Please confirm the code shown on your %(client_name)s to authorize this "
+"device."
+msgstr ""
+"##Please confirm the code shown on your %(client_name)s to authorize this "
+"device.##"
+
+msgid "Deny"
+msgstr "##Deny##"
+
+msgid "Device Authorized"
+msgstr "##Device Authorized##"
+
+#, python-format
+msgid "You successfully authorized your %(client_name)s device."
+msgstr "##You successfully authorized your %(client_name)s device.##"
+
+msgid "Device Denied"
+msgstr "##Device Denied##"
+
+#, python-format
+msgid "Authorization for your %(client_name)s device has been denied."
+msgstr "##Authorization for your %(client_name)s device has been denied.##"
+
+msgid "Error"
+msgstr "##Error##"
+
+msgid "Stay Signed In"
+msgstr "##Stay Signed In##"
+
+msgid ""
+"Your account is protected by two-factor authentication. Please enter an "
+"authenticator code:"
+msgstr ""
+"##Your account is protected by two-factor authentication. Please enter an "
+"authenticator code:##"
+
+msgid ""
+"A new set of Two-Factor Authentication recovery codes has been generated."
+msgstr ""
+"##A new set of Two-Factor Authentication recovery codes has been generated.##"
+
+msgid "New Recovery Codes Generated"
+msgstr "##New Recovery Codes Generated##"
+
+msgid "Authenticator app activated."
+msgstr "##Authenticator app activated.##"
+
+msgid "Authenticator App Activated"
+msgstr "##Authenticator App Activated##"
+
+msgid "Authenticator app deactivated."
+msgstr "##Authenticator app deactivated.##"
+
+msgid "Authenticator App Deactivated"
+msgstr "##Authenticator App Deactivated##"
+
+msgid "A new security key has been added."
+msgstr "##A new security key has been added.##"
+
+msgid "Security Key Added"
+msgstr "##Security Key Added##"
+
+msgid "A security key has been removed."
+msgstr "##A security key has been removed.##"
+
+msgid "Security Key Removed"
+msgstr "##Security Key Removed##"
+
+msgid "A new set of recovery codes has been generated."
+msgstr "##A new set of recovery codes has been generated.##"
+
+msgid "Save them  in a secure location now — they won't be shown again."
+msgstr "##Save them  in a secure location now — they won't be shown again.##"
+
+msgid "Security key added."
+msgstr "##Security key added.##"
+
+msgid "Security key removed."
+msgstr "##Security key removed.##"
+
+msgid "Enter an authenticator code:"
+msgstr "##Enter an authenticator code:##"
+
+msgid "You are about to generate a new set of recovery codes for your account."
+msgstr ""
+"##You are about to generate a new set of recovery codes for your account.##"
+
+msgid "This action will invalidate your existing codes."
+msgstr "##This action will invalidate your existing codes.##"
+
+msgid "Are you sure?"
+msgstr "##Are you sure?##"
+
+msgid "Unused codes"
+msgstr "##Unused codes##"
+
+msgid "Download codes"
+msgstr "##Download codes##"
+
+msgid "Generate new codes"
+msgstr "##Generate new codes##"
+
+msgid "I have saved my recovery codes"
+msgstr "##I have saved my recovery codes##"
+
+msgid "Activate Authenticator App"
+msgstr "##Activate Authenticator App##"
+
+msgid ""
+"To protect your account with two-factor authentication, scan the QR code "
+"below with your authenticator app. Then, input the verification code "
+"generated by the app below."
+msgstr ""
+"##To protect your account with two-factor authentication, scan the QR code "
+"below with your authenticator app. Then, input the verification code "
+"generated by the app below.##"
+
+msgid "Authenticator secret"
+msgstr "##Authenticator secret##"
+
+msgid ""
+"You can store this secret and use it to reinstall your authenticator app at "
+"a later time."
+msgstr ""
+"##You can store this secret and use it to reinstall your authenticator app "
+"at a later time.##"
+
+msgid "Deactivate Authenticator App"
+msgstr "##Deactivate Authenticator App##"
+
+msgid ""
+"You are about to deactivate authenticator app based authentication. Are you "
+"sure?"
+msgstr ""
+"##You are about to deactivate authenticator app based authentication. Are "
+"you sure?##"
+
+msgid "Trust this Browser?"
+msgstr "##Trust this Browser?##"
+
+msgid ""
+"If you choose to trust this browser, you will not be asked for a "
+"verification code the next time you sign in."
+msgstr ""
+"##If you choose to trust this browser, you will not be asked for a "
+"verification code the next time you sign in.##"
+
+#, python-format
+msgid "Trust for %(period)s"
+msgstr "##Trust for %(period)s##"
+
+msgid "Don't Trust"
+msgstr "##Don't Trust##"
+
+msgid "Add Security Key"
+msgstr "##Add Security Key##"
+
+msgid "Remove Security Key"
+msgstr "##Remove Security Key##"
+
+msgid "Are you sure you want to remove this security key?"
+msgstr "##Are you sure you want to remove this security key?##"
+
+msgid "Usage"
+msgstr "##Usage##"
+
+msgid "Passkey"
+msgstr "##Passkey##"
+
+msgid "Security key"
+msgstr "##Security key##"
+
+msgid "This key does not indicate whether it is a passkey."
+msgstr "##This key does not indicate whether it is a passkey.##"
+
+msgid "Unspecified"
+msgstr "##Unspecified##"
+
+#, python-format
+msgid "Added on %(created_at)s"
+msgstr "##Added on %(created_at)s##"
+
+#, python-format
+msgid "Last used %(last_used)s"
+msgstr "##Last used %(last_used)s##"
+
+msgid "Edit"
+msgstr "##Edit##"
+
+msgid "Edit Security Key"
+msgstr "##Edit Security Key##"
+
+msgid "Create Passkey"
+msgstr "##Create Passkey##"
+
+msgid ""
+"You are about to create a passkey for your account. As you can add "
+"additional keys later on, you can use a descriptive name to tell the keys "
+"apart."
+msgstr ""
+"##You are about to create a passkey for your account. As you can add "
+"additional keys later on, you can use a descriptive name to tell the keys "
+"apart.##"
+
+msgid "Create"
+msgstr "##Create##"
+
+msgid "This functionality requires JavaScript."
+msgstr "##This functionality requires JavaScript.##"
+
+msgid "Third-Party Login Failure"
+msgstr "##Third-Party Login Failure##"
+
+msgid ""
+"An error occurred while attempting to login via your third-party account."
+msgstr ""
+"##An error occurred while attempting to login via your third-party account.##"
+
+msgid ""
+"You can sign in to your account using any of the following third-party "
+"accounts:"
+msgstr ""
+"##You can sign in to your account using any of the following third-party "
+"accounts:##"
+
+msgid "You currently have no third-party accounts connected to this account."
+msgstr ""
+"##You currently have no third-party accounts connected to this account.##"
+
+msgid "Add a Third-Party Account"
+msgstr "##Add a Third-Party Account##"
+
+#, python-format
+msgid ""
+"A third-party account from %(provider)s has been connected to your account."
+msgstr ""
+"##A third-party account from %(provider)s has been connected to your account."
+"##"
+
+msgid "Third-Party Account Connected"
+msgstr "##Third-Party Account Connected##"
+
+#, python-format
+msgid ""
+"A third-party account from %(provider)s has been disconnected from your "
+"account."
+msgstr ""
+"##A third-party account from %(provider)s has been disconnected from your "
+"account.##"
+
+msgid "Third-Party Account Disconnected"
+msgstr "##Third-Party Account Disconnected##"
+
+#, python-format
+msgid "You are about to connect a new third-party account from %(provider)s."
+msgstr ""
+"##You are about to connect a new third-party account from %(provider)s.##"
+
+#, python-format
+msgid "Sign In Via %(provider)s"
+msgstr "##Sign In Via %(provider)s##"
+
+#, python-format
+msgid "You are about to sign in using a third-party account from %(provider)s."
+msgstr ""
+"##You are about to sign in using a third-party account from %(provider)s.##"
+
+msgid "Login Cancelled"
+msgstr "##Login Cancelled##"
+
+#, python-format
+msgid ""
+"You decided to cancel logging in to our site using one of your existing "
+"accounts. If this was a mistake, please proceed to <a "
+"href=\"%(login_url)s\">sign in</a>."
+msgstr ""
+"##You decided to cancel logging in to our site using one of your existing "
+"accounts. If this was a mistake, please proceed to <a "
+"href=\"%(login_url)s\">sign in</a>.##"
+
+msgid "The third-party account has been connected."
+msgstr "##The third-party account has been connected.##"
+
+msgid "The third-party account has been disconnected."
+msgstr "##The third-party account has been disconnected.##"
+
+#, python-format
+msgid ""
+"You are about to use your %(provider_name)s account to login to\n"
+"%(site_name)s. As a final step, please complete the following form:"
+msgstr ""
+"##You are about to use your %(provider_name)s account to login to\n"
+"%(site_name)s. As a final step, please complete the following form:##"
+
+msgid "Or use a third-party"
+msgstr "##Or use a third-party##"
+
+msgid "Signed out of all other sessions."
+msgstr "##Signed out of all other sessions.##"
+
+msgid "Started At"
+msgstr "##Started At##"
+
+msgid "IP Address"
+msgstr "##IP Address##"
+
+msgid "Browser"
+msgstr "##Browser##"
+
+msgid "Last seen at"
+msgstr "##Last seen at##"
+
+msgid "Current"
+msgstr "##Current##"
+
+msgid "Sign Out Other Sessions"
+msgstr "##Sign Out Other Sessions##"
+
+msgid "User Sessions"
+msgstr "##User Sessions##"

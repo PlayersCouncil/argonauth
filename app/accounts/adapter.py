@@ -3,6 +3,7 @@ from django.utils import translation
 
 from allauth.account.adapter import DefaultAccountAdapter
 
+from . import verification
 from .reserved import check_username_available
 
 
@@ -21,3 +22,9 @@ class AccountAdapter(DefaultAccountAdapter):
         if language in dict(settings.LANGUAGES):
             user.language = language
         return super().save_user(request, user, form, commit=commit)
+
+    def respond_email_verification_sent(self, request, user):
+        # Remember whose email this browser is waiting on, for the "Send Again" button
+        # on the page it is about to see (accounts/verification.py)
+        verification.waiting_on(request, user)
+        return super().respond_email_verification_sent(request, user)

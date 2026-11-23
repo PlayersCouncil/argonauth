@@ -1,0 +1,17 @@
+{% extends "account/base_entrance.html" %}
+{% load i18n allauth %}
+{% block head_title %}{% trans "Verify Your Email Address" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Verify Your Email Address" %}</h1>
+    <p>{% blocktranslate %}We have sent you an email. Follow the link in it to finish. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
+    {% if waiting %}
+        {# Sends it again; waits out the time between sends, counting down (argonauth.js) #}
+        <form method="post" action="{% url 'verification_send_again' %}">
+            {% csrf_token %}
+            <p>{% trans "Nothing after a minute or so?" %}</p>
+            <div class="actions">
+                <button type="submit" class="secondary" data-countdown="{{ waiting.seconds_left }}">{% trans "Send Again" %}</button>
+            </div>
+        </form>
+    {% endif %}
+{% endblock content %}

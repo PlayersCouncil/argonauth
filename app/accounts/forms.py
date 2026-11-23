@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 
@@ -35,6 +36,11 @@ class ProfileForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # Shown, not editable: a disabled field ignores whatever is posted for it.
         # A change is asked for (username_requests) and made by an admin.
+        if not self.instance.is_staff:
+            # DevLang (dev machines only) is offered to admins only
+            self.fields["language"].choices = [c for c in self.fields["language"].choices if c[0] != settings.DEVLANG]
+        # Each language is named in itself: not something to translate
+        self.fields["language"].widget.attrs["translate"] = "no"
         self.fields["username"].disabled = True
         # Drawn beside the field by snippets/field.html
         self.fields["username"].aside = {"url": reverse_lazy("username_request"), "label": _("Request Username Change")}

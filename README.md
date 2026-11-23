@@ -92,7 +92,7 @@ sign-in, password reset, profile, email addresses, two-factor, sessions, linked 
 social sign-up and connecting, the "you already have an account" flow, and an app signing
 in through the reference client.
 
-    python -m playwright install chromium        (once)
+    python -m playwright install chromium firefox        (once)
     cd docker && docker compose up --build       (leave running, in another terminal)
     python -m pytest e2e
 
@@ -103,6 +103,33 @@ in hundreds of times a minute from one address) and adds a pretend social provid
 "Dummy", which shows a username-and-password page in place of Discord. Any username works
 and the password is not checked; the username `frodo` arrives as `frodo@example.com`, which
 is how to see the "you already have an account" page.
+
+### DevLang
+
+On a dev machine there is one language more than in production: **DevLang**, offered in the
+profile's language list to admins only. Every sentence in it is the English one with `##` at
+each end. Anything on a page in DevLang that is *not* between `##` marks is text no translator
+could ever be given: a sentence someone forgot to mark for translation, or English stored
+somewhere it should not be. `e2e/test_every_page.py` goes through every page in DevLang and
+fails on any such words.
+
+DevLang is an ordinary, complete language as far as Django is concerned: a real catalog at
+`app/locale/xx/LC_MESSAGES/django.po` (and its compiled `.mo`), holding Argonauth's, allauth's
+and Django's sentences. Nothing is made up as pages are served. After adding or changing any
+text on the site, rebuild it and commit both files:
+
+    python manage.py make_devlang        (from app/; needs GNU gettext: apt install gettext)
+
+`tests/test_round_4.py` fails if a template has a sentence the catalog lacks. Words that are
+names and not sentences (people, sites, languages, addresses) carry the standard HTML
+`translate="no"` in the templates, which the DevLang test skips.
+
+### Firefox
+
+`e2e/test_firefox_flash.py` always runs in Firefox, whatever browser the rest of the run uses
+(skipped if Playwright's Firefox is not installed). It guards against the flash of bare text
+Firefox shows when stylesheets arrive a moment late: the page's `<body>` is `hidden` until
+the last stylesheet un-hides it.
 
 ## Layout
 

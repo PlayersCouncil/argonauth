@@ -1,0 +1,16 @@
+{% load i18n %}
+{% comment %}
+    The Council's sites, one click away for someone who has just signed in (Ketura, 2026-11-23).
+    Each link starts that site's own sign-in with Argonauth, so they arrive signed in.
+    The list is settings.APP_LINKS. Their names are names: not translated.
+{% endcomment %}
+{% if app_links %}
+    <nav class="where-next" aria-labelledby="where-next-title">
+        <h2 id="where-next-title">{% trans "You're signed in. Where to?" %}</h2>
+        <ul>
+            {% for app in app_links %}
+                <li><a class="button" href="{{ app.url }}" data-app="{{ app.key }}" translate="no">{{ app.label }}</a></li>
+            {% endfor %}
+        </ul>
+    </nav>
+{% endif %}

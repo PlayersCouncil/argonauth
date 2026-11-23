@@ -1,6 +1,7 @@
 /* Argonauth's only script. Hand-written, no dependencies, no build.
-   Two jobs: the language picker acts when a language is chosen, and every
-   "are you sure?" uses the site's own dialog, never the browser's. */
+   Three jobs: the language picker acts when a language is chosen, a button can
+   wait out a countdown, and every "are you sure?" uses the site's own dialog,
+   never the browser's. */
 (function () {
   "use strict";
 
@@ -10,6 +11,25 @@
     if (el.matches && el.matches("select[data-autosubmit]") && el.form) {
       el.form.submit();
     }
+  });
+
+  // <button data-countdown="60">Send Again</button>: disabled for that many seconds,
+  // showing them run down ("Send Again (42)"), then itself again.
+  Array.prototype.forEach.call(document.querySelectorAll("button[data-countdown]"), function (button) {
+    var label = button.textContent;
+    var until = Date.now() + 1000 * parseInt(button.dataset.countdown, 10);
+    function tick() {
+      var left = Math.ceil((until - Date.now()) / 1000);
+      if (left > 0) {
+        button.disabled = true;
+        button.textContent = label + " (" + left + ")";
+        setTimeout(tick, 250);
+      } else {
+        button.disabled = false;
+        button.textContent = label;
+      }
+    }
+    tick();
   });
 
   // <form data-confirm="Question?" data-confirm-button="Remove">: ask first.

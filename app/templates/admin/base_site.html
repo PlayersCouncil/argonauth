@@ -1,8 +1,10 @@
 {% extends "admin/base.html" %}
 {% load static %}
-{# Django's admin in the site's clothes: the same header and footer as every
+{% comment %}
+Django's admin in the site's clothes: the same header and footer as every
    other page (the shared partials), and the site's colours laid over Django's
-   own admin stylesheet (argonauth-admin.css). One theme: no light/dark switch. #}
+   own admin stylesheet (argonauth-admin.css). One theme: no light/dark switch.
+{% endcomment %}
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} · {{ site_title }}{% endblock %}
 {% block dark-mode-vars %}{% endblock %}
 {% block extrastyle %}

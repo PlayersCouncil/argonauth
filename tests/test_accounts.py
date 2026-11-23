@@ -137,5 +137,6 @@ def test_an_account_keeps_the_language_it_was_registered_in(client, language):
 
 
 def test_a_browser_asking_for_a_language_we_do_not_have_gets_an_english_account(client):
-    assert sign_up(client, HTTP_ACCEPT_LANGUAGE="ja").status_code == 302
+    client.defaults["HTTP_ACCEPT_LANGUAGE"] = "ja"
+    assert sign_up(client).status_code == 302
     assert User.objects.get().language == "en"

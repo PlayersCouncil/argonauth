@@ -6,11 +6,12 @@ addressed item can still be looked up later. (The one exception is erasing an
 account, which removes that account's items along with its other personal data.)
 """
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class Item(models.Model):
     OPEN, ADDRESSED = "open", "addressed"
-    STATUSES = [(OPEN, "Open"), (ADDRESSED, "Addressed")]
+    STATUSES = [(OPEN, _("Open")), (ADDRESSED, _("Addressed"))]
 
     # What sort of thing it is: a key of modqueue.kinds.KINDS
     kind = models.CharField(max_length=30)

@@ -6,7 +6,12 @@
 
 * { box-sizing: border-box; }
 html { height: 100%; }
-body {
+/* First paint. The page's <body> carries the `hidden` attribute, which the browser's own
+   stylesheet turns into display:none. This rule is what un-hides it, so nothing is drawn
+   until this file (the last of the three) is in: no flash of bare text in Firefox.
+   (Measured: with stylesheets 250ms late, Firefox painted bare text on half of all page
+   loads; with this, on none. e2e/test_firefox_flash.py.) */
+body, body[hidden] {
   min-height: 100%;
   margin: 0;
   display: flex;
@@ -310,3 +315,12 @@ main { overflow-wrap: break-word; }
 .queue-act textarea { margin: 0; resize: vertical; }
 .queue-act .actions { margin-top: .6rem; }
 .pager { display: flex; gap: 1rem; align-items: baseline; max-width: none; }
+
+/* ---------- where to next: the Council's sites, on the page after sign-in ---------- */
+.where-next { margin: 0 0 2rem; padding: 1rem 1.1rem 1.1rem; background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.where-next h2 { margin: 0 0 .75rem; font-size: var(--t-h3); color: var(--text); }
+.where-next ul { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.where-next .button { min-width: 8.5rem; text-align: center; }
+
+/* ---------- a button that waits (verification email: Send Again) ---------- */
+button[data-countdown]:disabled { opacity: .6; cursor: default; }

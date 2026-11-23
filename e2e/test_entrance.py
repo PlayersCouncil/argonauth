@@ -259,24 +259,38 @@ def test_a_signed_in_visitor_is_sent_on_from_sign_in_and_register(page: Page, ba
         expect(page).to_have_url(base_url + "/")
 
 
-def test_signing_in_unverified_is_blocked_and_sends_the_email_again(page: Page, base_url, person, mail):
-    """ENT-18. There is no re-send button: signing in again sends it, at most once per 20 seconds here
-    (3 minutes in production)."""
+def test_the_verification_email_can_be_sent_again_after_a_countdown(page: Page, base_url, person, mail):
+    """ENT-18 (Ketura, 2026-11-23): a Send Again button that disables itself and counts down.
+    The wait is a minute; 20 seconds on a dev machine (ARGONAUTH_RESEND_SECONDS in docker/.env)."""
     page.goto(base_url + "/accounts/signup/")
     fill_register(page, person)
     expect(page.locator("h1")).to_contain_text("Verify")
-    assert mail.count(person.email) == 1
     first = mail.link(person.email, r"http://\S+/accounts/confirm-email/\S+")
 
-    sign_in(page, base_url, person.username, person.password)
-    expect(page.locator("h1")).to_contain_text("Verify")
-    page.goto(base_url + "/")
-    expect(page).to_have_url(re.compile(r"/accounts/login/"))
-    assert mail.count(person.email) == 1  # asked again too soon: not sent twice
+    again = page.locator("button[data-countdown]")
+    expect(again).to_be_disabled()
+    expect(again).to_have_text(re.compile(r"^Send Again \((\d+)\)$"))
+    seconds = lambda: int(re.search(r"\d+", again.inner_text()).group(0))  # noqa: E731
+    start = seconds()
+    assert 15 <= start <= LOCKOUT_SECONDS, "is ARGONAUTH_RESEND_SECONDS=20 in docker/.env (see .env.local.example)?"
+    time.sleep(3)
+    assert start - 5 <= seconds() <= start - 2  # it is counting
 
-    time.sleep(LOCKOUT_SECONDS + 1.5)
+    # Leaving and coming back does not reset it: signing in unverified lands on the same page, still waiting
     sign_in(page, base_url, person.username, person.password)
     expect(page.locator("h1")).to_contain_text("Verify")
+    expect(again).to_be_disabled()
+    assert seconds() <= start - 3
+    assert mail.count(person.email) == 1  # and nothing more was sent meanwhile
+    page.goto(base_url + "/")
+    expect(page).to_have_url(re.compile(r"/accounts/login/"))  # still not in
+
+    page.goto(base_url + "/accounts/confirm-email/")
+    expect(again).to_be_enabled(timeout=(LOCKOUT_SECONDS + 3) * 1000)
+    expect(again).to_have_text("Send Again")
+    again.click()
+    expect(page.locator(".messages")).to_contain_text(f"Verification email sent again to {person.email}.")
+    expect(again).to_be_disabled()  # and it waits again
     mail.wait_for_count(person.email, 2)
     second = mail.link(person.email, r"http://\S+/accounts/confirm-email/\S+")
     assert second != first
@@ -284,6 +298,28 @@ def test_signing_in_unverified_is_blocked_and_sends_the_email_again(page: Page, 
     submit(page)
     sign_in(page, base_url, person.username, person.password)
     expect(page.locator("h1")).to_have_text("Profile")
+
+
+def test_send_again_gives_nothing_away_about_a_taken_address(page: Page, base_url, person, mail):
+    """ENT-18 with ENT-05: registering with someone else's address shows the same page and the same button."""
+    before = mail.count("frodo@example.com")
+    person.email = "frodo@example.com"
+    page.goto(base_url + "/accounts/signup/")
+    fill_register(page, person)
+    expect(page.locator("h1")).to_contain_text("Verify")
+    again = page.locator("button[data-countdown]")
+    expect(again).to_be_disabled()
+    expect(again).to_have_text(re.compile(r"^Send Again \((\d+)\)$"))
+    expect(again).to_be_enabled(timeout=(LOCKOUT_SECONDS + 3) * 1000)
+    again.click()
+    expect(page.locator(".messages")).to_contain_text("Verification email sent again to frodo@example.com.")
+    expect(again).to_be_disabled()
+    # The owner hears about it; no link in either email would verify anything
+    mail.wait_for_count("frodo@example.com", before + 2)
+    for message in mail.all("frodo@example.com")[:2]:
+        assert "/accounts/confirm-email/" not in message["Text"]
+    sign_in(page, base_url, person.username, person.password)  # no such account was made
+    expect(page.locator("h1")).not_to_have_text("Profile")
 
 
 def test_a_verification_link_verifies_only_its_own_account(page: Page, base_url, person, mail, elsewhere):

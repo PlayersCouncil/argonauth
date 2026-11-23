@@ -8,6 +8,7 @@ from django.db import transaction
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import translation
+from django.utils.translation import gettext as _
 
 from . import kinds
 from .models import Event, Item
@@ -44,12 +45,12 @@ def _tell_staff(item, note):
     for admin in staff().exclude(email=""):
         try:
             with translation.override(admin.language):
+                title = kinds.get(item.kind).title_of(item)
                 send_mail(
-                    f"{settings.ACCOUNT_EMAIL_SUBJECT_PREFIX}Mod queue: {item.title}",
+                    settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _("Mod queue: %(title)s") % {"title": title},
                     render_to_string(
                         "modqueue/email/new_item.txt",
-                        {"item": item, "kind": kinds.get(item.kind), "note": note, "url": item_url(item),
-                         "site_url": settings.SITE_URL},
+                        {"item": item, "title": title, "note": note, "url": item_url(item), "site_url": settings.SITE_URL},
                     ),
                     None,
                     [admin.email],

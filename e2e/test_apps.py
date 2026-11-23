@@ -9,7 +9,7 @@ from playwright.sync_api import Page, expect
 
 from .conftest import (
     SEED_PASSWORD, admin_find_user, dummy_sign_in, enable_two_factor, fresh_code, new_uid, reenter_password,
-    sign_out, submit,
+    sign_in, sign_out, submit,
 )
 
 
@@ -130,8 +130,10 @@ def test_app_login_through_a_provider_by_someone_with_an_account(page: Page, bas
     assert info["preferred_username"] == member.username and info["email"] == member.email
 
 
-def test_app_login_with_a_forgotten_password_on_the_way(page: Page, base_url, reference_client, member, mail):
-    """APP-07"""
+def test_after_a_reset_the_app_is_one_click_from_the_page_you_land_on(page: Page, base_url, reference_client, member, mail):
+    """APP-07 (Ketura, 2026-11-23). A reset signs nobody in and cannot know which app the person
+    came from (the emailed link may be opened anywhere). So the page they land on after signing
+    in offers each Council site, and one click there arrives signed in."""
     sign_out(page, base_url)
     page.goto(reference_client + "/login")
     page.get_by_role("link", name="Forgot your password?").click()
@@ -142,14 +144,34 @@ def test_app_login_with_a_forgotten_password_on_the_way(page: Page, base_url, re
     page.fill("#id_password1", new_password)
     page.fill("#id_password2", new_password)
     submit(page)
-    # The reset signs nobody in and does not remember the app: the person goes back to the app and signs in
-    expect(page).not_to_have_url(re.compile(re.escape(reference_client)))
-    page.goto(reference_client + "/login")
-    page.fill("#id_login", member.username)
-    page.fill("#id_password", new_password)
-    submit(page)
+
+    sign_in(page, base_url, member.username, new_password)
+    expect(page).to_have_url(base_url + "/")
+    where = page.locator("nav.where-next")
+    expect(where.locator("h2")).to_have_text("You're signed in. Where to?")
+    page.set_viewport_size({"width": 1280, "height": 720})
+    expect(where).to_be_in_viewport(ratio=1)  # nothing to scroll for
+    assert where.bounding_box()["y"] < page.locator("main h1").bounding_box()["y"]  # ahead of the page's own content
+    where.get_by_role("link", name="Reference Client").click()  # locally the stand-in for a Council site
     expect(page).to_have_url(re.compile(re.escape(reference_client) + r"/callback"))
     assert userinfo(page)["preferred_username"] == member.username
+
+
+def test_the_page_after_sign_in_offers_each_council_site(page: Page, base_url, member):
+    """APP-07: Gemp, Red Book, the wiki and the forum, as buttons, in that order."""
+    links = page.locator("nav.where-next a.button")
+    expect(links).to_have_text(["GEMP", "Red Book", "LOTR-TCG Wiki", "PC Forum", "Reference Client"])
+    hosts = [urllib.parse.urlsplit(links.nth(i).get_attribute("href")).netloc for i in range(4)]
+    assert hosts == ["play.lotrtcgpc.net", "redbook.lotrtcgpc.net", "wiki.lotrtcgpc.net", "forum.lotrtcgpc.net"]
+    for size in ({"width": 1280, "height": 720}, {"width": 360, "height": 740}):
+        page.set_viewport_size(size)
+        for i in range(4):
+            expect(links.nth(i)).to_be_in_viewport(ratio=1)
+        overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        assert overflow <= 0
+    # Only there: the other account pages are not a launch pad
+    page.goto(base_url + "/accounts/email/")
+    expect(page.locator("nav.where-next")).to_have_count(0)
 
 
 @pytest.mark.parametrize("target", ["https://evil.example/", "http://localhost:1632/elsewhere", "//evil.example/"])

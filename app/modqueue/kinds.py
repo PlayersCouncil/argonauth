@@ -29,6 +29,12 @@ class Kind:
     decisions: tuple = field(default_factory=tuple)
     # Template drawn inside an item's row to show its data
     template: str = ""
+    # fn(item) -> the item's title in the reader's language. Without one, the title
+    # stored when the item was made (English) is shown.
+    title: callable = None
+
+    def title_of(self, item):
+        return self.title(item) if self.title else item.title
 
     def decision(self, key):
         return next((d for d in self.decisions if d.key == key), None)

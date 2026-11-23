@@ -6,7 +6,7 @@ import urllib.parse
 import pytest
 from playwright.sync_api import Page, expect
 
-from .conftest import reenter_password, sign_in, sign_out, sign_up
+from .conftest import admin_find_user, enable_two_factor, reenter_password, sign_in, sign_out, sign_up
 
 SIGNED_OUT = ["/accounts/login/", "/accounts/signup/", "/accounts/password/reset/", "/privacy/", "/no/such/page"]
 SIGNED_IN = [
@@ -122,10 +122,9 @@ def check_text(page: Page, language):
 
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_every_page_in_every_language(page: Page, base_url, language, person, mail):
-    """LAY-09. What this can check today: each page draws in each language with the right
-    `lang`, no template or placeholder text left showing, nothing overflowing, no script errors.
-    What it cannot: that nothing is left in English. Only allauth's and Django's own sentences
-    have translations so far; Argonauth's own are not translated yet."""
+    """LAY-09: each page draws in each real language with the right `lang`, no template or
+    placeholder text left showing, nothing overflowing, no script errors. Whether anything is
+    left untranslatable is the DevLang test's job, further down."""
     page.goto(base_url + "/accounts/login/")
     page.select_option("#lang-select", language)
     expect(page.locator("html")).to_have_attribute("lang", language)
@@ -246,3 +245,134 @@ def test_every_email_goes_to_the_right_person_with_links_to_this_site(page: Page
     for subject, address in expected.items():
         assert any(m["Subject"] == subject for m in mail.all(address)), subject
     assert mail.count(person.email) == 4 and mail.count(second) == 1
+
+
+# --- DevLang (Ketura, 2026-11-23): nothing on a page is out of the translators' reach ------
+#
+# DevLang exists on dev machines and is offered to admins. In it every sentence is the
+# English one between ## marks, from a real catalog (app/locale/xx). So on a page shown in
+# DevLang, any words outside the marks are words no translator could ever be given.
+#
+# Words that are not sentences are marked in the templates with the standard translate="no":
+# names of people, sites and languages, addresses, codes. The checks below skip those.
+
+DEVLANG = "xx"
+READ_PAGE = """
+() => {
+  const skip = el => el.closest('[translate=no], script, style, noscript, template, [hidden]:not(body), input, textarea, select');
+  const text = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!skip(node.parentElement)) text.push(node.textContent);
+  }
+  const attrs = [];
+  for (const el of document.body.querySelectorAll('[placeholder], [title], [aria-label], [alt], input[type=submit], input[type=button]')) {
+    if (el.closest('[translate=no]')) continue;
+    for (const name of ['placeholder', 'title', 'aria-label', 'alt']) if (el.getAttribute(name)) attrs.push(el.getAttribute(name));
+    if (el.matches('input[type=submit], input[type=button]') && el.value) attrs.push(el.value);
+  }
+  for (const el of document.body.querySelectorAll('select:not([translate=no]) option')) attrs.push(el.textContent);
+  return {text: text.join(' '), attrs, title: document.title};
+}
+"""
+
+
+def untranslatable(page: Page, known=()):
+    """Words on the page that are outside the ## marks. `known` are the person's own details."""
+    found = page.evaluate(READ_PAGE)
+    problems = []
+    # A translated word inside a translated sentence ("##You asked on 23 ##November## 2026...##")
+    # goes first, or its marks would be paired with the sentence's
+    outside = re.sub(r"##[^\s#]+##", " ", found["text"])
+    outside = re.sub(r"##.*?##", " ", outside, flags=re.S)
+    for value in known:
+        outside = outside.replace(value, " ")
+    words = re.findall(r"[^\W\d_]{2,}", outside)
+    if words:
+        problems.append("text: " + " ".join(words[:12]))
+    # The browser tab reads "<page> · Argonauth": the site's name is not a sentence
+    for value in found["attrs"] + [re.sub(r" · Argonauth$", "", found["title"])]:
+        rest = re.sub(r"##.*?##", "", value, flags=re.S)
+        for own in known:
+            rest = rest.replace(own, "")
+        if re.search(r"[^\W\d_]{2,}", rest):
+            problems.append(f"attribute or title: {value!r}")
+    return problems
+
+
+def test_devlang_shows_no_words_a_translator_could_not_reach(page: Page, base_url, person, mail, admin_page, browser):
+    """LAY-09: every page of the site, signed out and signed in, and the mod queue."""
+    failures = {}
+
+    def look(p, path, known=()):
+        p.goto(base_url + path)
+        if p is page:
+            reenter_password(p, person.password)
+        expect(p.locator("html")).to_have_attribute("lang", DEVLANG)
+        check(p)
+        problems = untranslatable(p, known)
+        if problems:
+            failures[path] = problems
+
+    # Signed out: DevLang is not in the picker, so the language cookie is set as the picker would
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    context.add_cookies([{"name": "django_language", "value": DEVLANG, "url": base_url}])
+    visitor = context.new_page()
+    visitor.goto(base_url + "/accounts/login/")
+    expect(visitor.locator("#lang-select option[value=xx]")).to_have_count(0)
+    for path in SIGNED_OUT + ["/accounts/confirm-email/", "/accounts/inactive/", "/no-such-page/"]:
+        look(visitor, path)
+    context.close()
+
+    # Signed in: an admin (DevLang is theirs to choose), with two-factor so the queue opens
+    sign_up(page, base_url, person, mail)
+    sign_in(page, base_url, person.username, person.password)
+    expect(page.locator("#id_language option[value=xx]")).to_have_count(0)  # not offered to a member
+    admin_find_user(admin_page, base_url, person.username)
+    admin_page.check("#id_is_staff")
+    admin_page.check("#id_is_superuser")
+    admin_page.locator("input[name=_save]").click()
+    expect(admin_page.locator(".messagelist .success")).to_be_visible()
+    try:
+        enable_two_factor(page, base_url, person.password)
+        page.goto(base_url + "/username/")
+        page.fill("#id_username", person.username + "_x")
+        page.fill("#id_reason", "Browser test: DevLang")
+        page.locator("main form button[type=submit]").first.click()
+
+        page.goto(base_url + "/")
+        page.select_option("#id_language", DEVLANG)
+        page.locator("main form button[type=submit]").first.click()
+        expect(page.locator("html")).to_have_attribute("lang", DEVLANG)
+        expect(page.locator("main h1")).to_have_text("##Profile##")
+
+        # Their own details, and this browser's description of itself (the Sessions page shows it)
+        known = (person.username + "_x", person.username, person.display_name, person.email,
+                 page.evaluate("navigator.userAgent"))
+        for path in SIGNED_IN + ["/username/", f"/moderation/?status=all&q={person.username}", "/accounts/2fa/recovery-codes/"]:
+            look(page, path, known)
+
+        # An email in DevLang too
+        page.goto(base_url + "/accounts/password/change/")
+        page.fill("#id_oldpassword", person.password)
+        page.fill("#id_password1", "yet another long passphrase 9")
+        page.fill("#id_password2", "yet another long passphrase 9")
+        page.locator("main form button[type=submit]").first.click()
+        mail.wait_for_count(person.email, 2)
+        message = mail.all(person.email)[0]
+        body = re.sub(r"https?://\S+", " ", message["Text"])
+        body = re.sub(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?", " ", body)  # the date it happened
+        for own in known:
+            body = body.replace(own, " ")
+        words = re.findall(r"[^\W\d_]{2,}", re.sub(r"##.*?##", " ", body, flags=re.S))
+        subject = re.sub(r"##.*?##", "", message["Subject"].replace("[Argonauth]", ""))
+        if words or subject.strip():
+            failures["email: " + message["Subject"]] = [" ".join(words[:12]), subject]
+    finally:
+        admin_find_user(admin_page, base_url, person.username)
+        admin_page.uncheck("#id_is_staff")
+        admin_page.uncheck("#id_is_superuser")
+        admin_page.locator("input[name=_save]").click()
+
+    assert not failures, "words outside the ## marks:\n" + "\n".join(f"  {where}: {what}" for where, what in failures.items())
