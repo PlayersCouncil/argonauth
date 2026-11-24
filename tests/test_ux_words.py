@@ -58,3 +58,35 @@ def test_a_switched_off_account_is_told_why_whom_to_write_to_and_the_way_back():
     assert "This account has been switched off by a Council admin, so you can't sign in with it." in page
     assert 'href="mailto:accounts@lotrtcgpc.net"' in page
     assert 'href="/accounts/login/"' in page and 'href="/accounts/signup/"' in page
+
+
+# --- U-21: the password reset pages ----------------------------------------------------------
+
+def test_the_reset_page_names_the_address_to_write_to_and_has_the_way_back():
+    page = Browser().get("/accounts/password/reset/").content.decode()
+    assert "contact us" not in page
+    assert 'Write to <a href="mailto:accounts@lotrtcgpc.net" translate="no">accounts@lotrtcgpc.net</a>' in page
+    assert 'href="/accounts/signup/"' in page and "Back to Sign In" in page
+
+
+def test_the_reset_sent_page_names_the_address_to_write_to():
+    make_user()
+    browser = Browser()
+    page = browser.post("/accounts/password/reset/", {"email": "frodo@example.com"}, follow=True).content.decode()
+    assert "Nothing after a few minutes? Write to" in page and "contact us" not in page
+    assert "Back to Sign In" in page
+
+
+def test_a_used_reset_link_says_so_in_plain_words():
+    import re
+
+    make_user()
+    browser = Browser()
+    browser.post("/accounts/password/reset/", {"email": "frodo@example.com"})
+    link = re.search(r"https?://\S+/accounts/password/reset/key/\S+", mail.outbox[-1].body).group(0)
+    form = browser.get(link, follow=True)
+    browser.post(form.wsgi_request.path, {"password1": "a new and different one", "password2": "a new and different one"})
+    page = Browser().get(link, follow=True).content.decode()
+    assert "Bad Token" not in page
+    assert "<h1>This Link Has Already Been Used or Has Expired</h1>" in page
+    assert 'href="/accounts/password/reset/">Send a New Link</a>' in page
