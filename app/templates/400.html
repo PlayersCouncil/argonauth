@@ -1,8 +1,8 @@
 {% extends "allauth/layouts/base.html" %}
 {% load i18n %}
-{% block head_title %}{% trans "That request didn't make sense" %}{% endblock head_title %}
+{% block head_title %}{% trans "That Request Didn't Make Sense" %}{% endblock head_title %}
 {% block content %}
-    <h1>{% trans "That request didn't make sense" %}</h1>
+    <h1>{% trans "That Request Didn't Make Sense" %}</h1>
     <p>{% trans "Something about the request was malformed. Going back and trying again usually fixes it." %}</p>
-    <p><a href="{% url 'profile' %}">{% trans "Go to your account" %}</a></p>
+    {% include "accounts/_way_on.html" %}
 {% endblock content %}

@@ -203,3 +203,30 @@ def test_a_bad_sign_out_link_says_nothing_was_changed():
     assert page.status_code == 400
     assert "This sign-out link is broken or out of date, so nothing was changed." in page.content.decode()
     assert 'href="/">Your Account</a>' in page.content.decode()
+
+
+# --- U-42: error pages give a way forward -----------------------------------------------------
+
+def test_a_member_at_the_admin_is_told_it_is_for_admins_not_that_a_form_expired():
+    browser, _ = signed_in()
+    response = browser.get("/moderation/")
+    page = response.content.decode()
+    assert response.status_code == 403
+    assert "Your account doesn't have access to this page. Some pages are for Council admins only." in page
+    assert "expired" not in page
+    assert 'class="button" href="/">Your Account</a>' in page
+
+
+def test_not_found_offers_sign_in_to_someone_signed_out_and_the_account_to_someone_signed_in():
+    page = Browser().get("/no/such/page").content.decode()
+    assert 'class="button" href="/accounts/login/">Back to Sign In</a>' in page
+    browser, _ = signed_in()
+    assert 'class="button" href="/">Your Account</a>' in browser.get("/no/such/page").content.decode()
+
+
+def test_too_many_tries_says_how_long_and_has_a_way_on():
+    from allauth.core.internal.ratelimit import respond_429
+    from django.test import RequestFactory
+
+    page = respond_429(RequestFactory().get("/")).content.decode()
+    assert "Wait a minute, then try again." in page and "Back to Sign In" in page

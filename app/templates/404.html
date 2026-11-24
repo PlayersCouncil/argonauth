@@ -1,8 +1,8 @@
 {% extends "allauth/layouts/base.html" %}
 {% load i18n %}
-{% block head_title %}{% trans "Nothing here" %}{% endblock head_title %}
+{% block head_title %}{% trans "Nothing Here" %}{% endblock head_title %}
 {% block content %}
-    <h1>{% trans "Nothing here" %}</h1>
-    <p>{% trans "There's no page at this address." %}</p>
-    <p><a href="{% url 'profile' %}">{% trans "Go to your account" %}</a></p>
+    <h1>{% trans "Nothing Here" %}</h1>
+    <p>{% trans "There's no page at this address. If you followed a link, it may be old or mistyped." %}</p>
+    {% include "accounts/_way_on.html" %}
 {% endblock content %}
