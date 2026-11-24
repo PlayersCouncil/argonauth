@@ -77,6 +77,7 @@ def test_short_passwords_are_refused(client):
 
 def test_sign_up_with_a_registered_email_reveals_nothing(client):
     sign_up(client)
+    verify_latest(client)  # "registered" means verified: tests/test_audit_social.py
     client.logout()
     response = sign_up(client, username="Sam", email="frodo@example.com")
     # Same redirect as a fresh sign-up; no second account
@@ -88,6 +89,7 @@ def test_the_owner_of_a_registered_email_is_told_someone_tried(client):
     from django.core.cache import cache
 
     sign_up(client)
+    verify_latest(client)
     client.logout()
     cache.clear()  # past the one-email-per-address-every-three-minutes limit
     mail.outbox.clear()

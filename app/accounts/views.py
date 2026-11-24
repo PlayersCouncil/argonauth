@@ -20,7 +20,7 @@ from allauth.account.internal.flows import login as login_flow
 from allauth.account.models import Login
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 
-from argonauth.ratelimit import allow, client_ip
+from argonauth.ratelimit import address_key, allow, client_ip
 
 from . import codes, connect_existing, username_requests, verification
 from .forms import ConnectCodeForm, ConnectPasswordForm, ProfileForm, UsernameRequestForm
@@ -91,6 +91,8 @@ def connect_existing_view(request):
         connect_existing.discard(request)
         return redirect("account_login")
 
+    # A code is good for this held login and this account only (accounts/codes.py)
+    held = f"{pending['user']}:{pending['at']}"
     password_form = ConnectPasswordForm(prefix="pw")
     code_form = ConnectCodeForm(prefix="code")
     action = request.POST.get("action") if request.method == "POST" else None
@@ -120,8 +122,8 @@ def connect_existing_view(request):
                 return _sign_in(request, user, pending, "password")
 
     elif action == "send_code":
-        if allow("connect-code", user.pk, 3, 3600) and allow("connect-code-ip", client_ip(request), 10, 3600):
-            code = codes.issue(request, CODE_PURPOSE)
+        if allow("connect-code", user.pk, 3, 3600) and allow("connect-code-ip", address_key(client_ip(request)), 10, 3600):
+            code = codes.issue(request, CODE_PURPOSE, held)
             with translation.override(user.language):
                 send_mail(
                     settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _("Your code to connect %(provider)s") % pending,
@@ -139,9 +141,9 @@ def connect_existing_view(request):
     elif action == "code":
         code_form = ConnectCodeForm(request.POST, prefix="code")
         if code_form.is_valid():
-            if codes.check(request, CODE_PURPOSE, code_form.cleaned_data["code"]):
+            if codes.check(request, CODE_PURPOSE, code_form.cleaned_data["code"], held):
                 return _sign_in(request, user, pending, "code")
-            if codes.pending(request, CODE_PURPOSE):
+            if codes.pending(request, CODE_PURPOSE, held):
                 code_form.add_error("code", _("That isn't the code we sent. Check the email and try again."))
             else:
                 messages.error(request, _("That code has expired or been tried too often. Send a new one."))
@@ -158,8 +160,11 @@ def connect_existing_view(request):
             "has_password": user.has_usable_password(),
             "password_form": password_form,
             "code_form": code_form,
-            "code_pending": codes.pending(request, CODE_PURPOSE),
+            "code_pending": codes.pending(request, CODE_PURPOSE, held),
             "other_logins": other_logins,
+            # Where the held login was heading (an app's sign-in request, say), so that
+            # the "sign in with another login" route ends up there too
+            "next_url": SocialLogin.deserialize(pending["sociallogin"]).state.get("next", ""),
         },
     )
 
@@ -190,3 +195,8 @@ def reauthentication_code(view):
         return view(request, *args, **kwargs)
 
     return guarded
+
+
+def not_offered(request, *args, **kwargs):
+    """For an address allauth routes that Argonauth does not use (argonauth/urls.py)."""
+    raise Http404

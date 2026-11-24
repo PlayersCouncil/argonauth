@@ -37,6 +37,8 @@ urlpatterns = [
         views.reauthentication_code(allauth_account.confirm_reauthentication_code),
         name="account_confirm_reauthentication_code",
     ),
+    # Google's one-tap sign-in (a token posted from the page) is not used: no such address
+    path("accounts/google/login/token/", views.not_offered),
     path("accounts/", include("allauth.urls")),
     # Discovery document, signing keys, authorize/token/userinfo/logout: listed by hand
     path("", include("oidc.urls")),

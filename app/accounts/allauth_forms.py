@@ -10,13 +10,40 @@ from django.utils.translation import gettext_lazy as _
 from allauth.account.adapter import get_adapter
 from allauth.account.forms import ChangePasswordForm as AllauthChangePasswordForm
 from allauth.account.forms import LoginForm as AllauthLoginForm
+from allauth.account.forms import ResetPasswordForm as AllauthResetPasswordForm
 from allauth.account.forms import SignupForm as AllauthSignupForm
+from allauth.socialaccount.forms import SignupForm as AllauthSocialSignupForm
+
+from . import emails
 
 
 class LoginForm(AllauthLoginForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["login"].label = _("Username or email")
+
+
+class TakenMeansVerified:
+    """For both sign-up forms: an address is "already someone's" only if an account has
+    verified it. One that somebody merely typed stops nobody (accounts/emails.py)."""
+
+    def validate_unique_email(self, value):
+        self.account_already_exists = emails.verified_owner(value) is not None
+        return get_adapter().validate_unique_email(value)
+
+
+class SocialSignupForm(TakenMeansVerified, AllauthSocialSignupForm):
+    pass
+
+
+class ResetPasswordForm(AllauthResetPasswordForm):
+    """A reset link goes to the account that has verified the address (or to a sign-up
+    still waiting for its first verification), never to an account that only typed it."""
+
+    def clean_email(self):
+        email = get_adapter().clean_email(self.cleaned_data["email"].lower())
+        self.users = [user for user in emails.accounts_for_sign_in(email) if user.is_active]
+        return self.cleaned_data["email"]
 
 
 class ChangePasswordForm(AllauthChangePasswordForm):
@@ -32,7 +59,7 @@ class ChangePasswordForm(AllauthChangePasswordForm):
 _stamp = signing.TimestampSigner(salt="argonauth.signup.rendered")
 
 
-class SignupForm(AllauthSignupForm):
+class SignupForm(TakenMeansVerified, AllauthSignupForm):
     """Sign-up, refusing forms that come back faster than a person could fill them.
 
     The form carries a signed note of when it was drawn. One returned sooner

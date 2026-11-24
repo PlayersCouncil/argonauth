@@ -200,6 +200,7 @@ ACCOUNT_FORMS = {
     "login": "accounts.allauth_forms.LoginForm",
     "signup": "accounts.allauth_forms.SignupForm",
     "change_password": "accounts.allauth_forms.ChangePasswordForm",
+    "reset_password": "accounts.allauth_forms.ResetPasswordForm",
 }
 # Rate limits, stated here so that an allauth upgrade cannot change them
 # quietly. "ip" limits are scaled by ARGONAUTH_RATE_LIMIT_SCALE, which exists
@@ -287,6 +288,7 @@ USERSESSIONS_TRACK_ACTIVITY = True
 
 # Social logins are methods attached to an account, never the account.
 SOCIALACCOUNT_ADAPTER = "accounts.connect_existing.SocialAccountAdapter"
+SOCIALACCOUNT_FORMS = {"signup": "accounts.allauth_forms.SocialSignupForm"}
 SOCIALACCOUNT_AUTO_SIGNUP = False
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
 # A provider appears on the sign-in page only once its client id is set.
@@ -296,6 +298,8 @@ for _provider, _extra in {"discord": {}, "google": {"SCOPE": ["profile", "email"
     if _id:
         SOCIALACCOUNT_PROVIDERS[_provider] = {
             "APPS": [{"client_id": _id, "secret": env_required(f"{_provider.upper()}_CLIENT_SECRET")}],
+            # PKCE toward the provider as well: a code stolen on its way back is no use alone
+            "OAUTH_PKCE_ENABLED": True,
             **_extra,
         }
 

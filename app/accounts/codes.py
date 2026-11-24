@@ -4,6 +4,10 @@ account now; TLHH / CobraCards claims later).
 
 The code lives in the person's session, hashed, with an expiry and a limited
 number of tries. Nothing is stored server-side beyond the session.
+
+A code is issued for one thing (`bound_to`: say, "this held login for this account")
+and is good for that alone. Kept only "in this browser", a code mailed for one account
+was accepted after the browser had moved on to another account's page (audit R-04).
 """
 import hashlib
 import hmac
@@ -13,35 +17,48 @@ import time
 from django.conf import settings
 
 DIGITS = 6
-LIFETIME = 15 * 60
+LIFETIME = 5 * 60  # no longer than what it is used for: a held login lasts five minutes
 MAX_TRIES = 5
 
 
-def _digest(purpose, code):
-    return hmac.new(settings.SECRET_KEY.encode(), f"{purpose}:{code}".encode(), hashlib.sha256).hexdigest()
+def _digest(purpose, bound_to, code):
+    return hmac.new(settings.SECRET_KEY.encode(), f"{purpose}\0{bound_to}\0{code}".encode(), hashlib.sha256).hexdigest()
 
 
-def issue(request, purpose):
-    """Start (or restart) a code for `purpose`. Returns the code to send."""
+def _state(request, purpose, bound_to):
+    """The live code for exactly this, or None (anything else in its place is thrown away)."""
+    key = f"code:{purpose}"
+    state = request.session.get(key)
+    if not state:
+        return None
+    lapsed = time.time() - state["at"] >= LIFETIME or state["tries"] >= MAX_TRIES
+    if lapsed or not hmac.compare_digest(str(state.get("for", "")), str(bound_to)):
+        del request.session[key]
+        return None
+    return state
+
+
+def issue(request, purpose, bound_to):
+    """Start (or restart) a code for `purpose`, good for `bound_to` only. Returns the code to send."""
     code = "".join(secrets.choice("0123456789") for _ in range(DIGITS))
-    request.session[f"code:{purpose}"] = {"digest": _digest(purpose, code), "at": time.time(), "tries": 0}
+    request.session[f"code:{purpose}"] = {
+        "digest": _digest(purpose, bound_to, code), "for": str(bound_to), "at": time.time(), "tries": 0,
+    }
     return code
 
 
-def pending(request, purpose):
-    state = request.session.get(f"code:{purpose}")
-    return bool(state and time.time() - state["at"] < LIFETIME and state["tries"] < MAX_TRIES)
+def pending(request, purpose, bound_to):
+    return _state(request, purpose, bound_to) is not None
 
 
-def check(request, purpose, code):
-    """True once, for the right code, in time, within the allowed tries."""
+def check(request, purpose, code, bound_to):
+    """True once, for the right code, for what it was issued for, in time, within the allowed tries."""
     key = f"code:{purpose}"
-    state = request.session.get(key)
-    if not state or time.time() - state["at"] >= LIFETIME or state["tries"] >= MAX_TRIES:
-        request.session.pop(key, None)
+    state = _state(request, purpose, bound_to)
+    if state is None:
         return False
     code = "".join(ch for ch in str(code) if ch.isdigit())
-    if hmac.compare_digest(state["digest"], _digest(purpose, code)):
+    if hmac.compare_digest(state["digest"], _digest(purpose, bound_to, code)):
         del request.session[key]
         return True
     state["tries"] += 1

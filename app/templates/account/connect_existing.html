@@ -43,7 +43,7 @@
                 {% if code_pending %}{% trans "Email me a new code" %}{% else %}{% trans "Email me a code instead" %}{% endif %}
             </button>
             {% for name, provider_id in other_logins %}
-                <button type="submit" class="button secondary" formaction="{% provider_login_url provider_id process='login' %}">{% blocktranslate with other=name provider=pending.provider %}Sign in with {{ other }} to connect {{ provider }}{% endblocktranslate %}</button>
+                <button type="submit" class="button secondary" formaction="{% if next_url %}{% provider_login_url provider_id process='login' next=next_url %}{% else %}{% provider_login_url provider_id process='login' %}{% endif %}">{% blocktranslate with other=name provider=pending.provider %}Sign in with {{ other }} to connect {{ provider }}{% endblocktranslate %}</button>
             {% endfor %}
             <button type="submit" name="action" value="cancel" class="button link">{% trans "Cancel, and don't connect anything" %}</button>
         </div>

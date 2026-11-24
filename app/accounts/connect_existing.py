@@ -20,14 +20,16 @@ import time
 
 from django.contrib import messages
 from django.dispatch import receiver
+from django.http import Http404
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 
-from allauth.account.models import EmailAddress
 from allauth.account.signals import user_logged_in
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from allauth.socialaccount.models import SocialAccount, SocialLogin
+
+from .emails import verified_owner
 
 SESSION_KEY = "pending_connect"
 LIFETIME = 5 * 60
@@ -53,17 +55,23 @@ def _existing_account_for(sociallogin):
     for address in sociallogin.email_addresses:
         if not address.verified or not address.email:
             continue
-        match = (
-            EmailAddress.objects.filter(email__iexact=address.email, verified=True, user__is_active=True)
-            .select_related("user")
-            .first()
-        )
-        if match:
+        match = verified_owner(address.email)
+        if match and match.user.is_active:
             return match
     return None
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
+    def get_app(self, request, provider, client_id=None):
+        # A provider that is not set up (no client id in docker/.env) does not exist.
+        # allauth routes its addresses all the same, and they answered with a server error.
+        from allauth.socialaccount.models import SocialApp
+
+        try:
+            return super().get_app(request, provider, client_id=client_id)
+        except SocialApp.DoesNotExist:
+            raise Http404
+
     def pre_social_login(self, request, sociallogin):
         if request.user.is_authenticated or sociallogin.is_existing:
             return  # connecting from the Connected Logins page, or an ordinary sign-in
@@ -72,6 +80,10 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
             # No account, or the provider does not vouch for the address. Carry on to
             # the sign-up form, where a taken address is handled without revealing it.
             return
+        # A new held login starts clean: a code sent for an earlier one is no use to it
+        from . import codes
+
+        codes.discard(request, "connect-existing")
         request.session[SESSION_KEY] = {
             "sociallogin": sociallogin.serialize(),
             "user": str(match.user_id),

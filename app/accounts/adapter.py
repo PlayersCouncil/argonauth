@@ -4,23 +4,26 @@ from django.conf import settings
 from django.contrib.sites.shortcuts import get_current_site
 from django.utils import translation
 
-from allauth.account.internal.userkit import filter_users_by_email, get_user_by_username
+from allauth.account.internal.userkit import get_user_by_username
 
 from allauth.account.adapter import DefaultAccountAdapter
 
 from argonauth.ratelimit import address_key, allow, blocked, client_ip
 
-from . import verification
+from . import emails, verification
 from .reserved import check_username_available
 
 
-def account_signing_in(credentials):
-    """The account a sign-in attempt is aimed at, found the way the sign-in itself finds
-    it; None if what was typed belongs to nobody."""
+def accounts_signing_in(credentials):
+    """The account a sign-in attempt is aimed at; empty if what was typed belongs to
+    nobody. More than one only for an address that several unfinished sign-ups typed
+    and nobody has verified (accounts/emails.py)."""
     email, username = credentials.get("email"), credentials.get("username")
-    for user in filter_users_by_email(email, prefer_verified=True, for_login=True) if email else ():
-        return user
-    return get_user_by_username(username) if username else None
+    found = emails.accounts_for_sign_in(email) if email else []
+    if not found and username:
+        user = get_user_by_username(username)
+        found = [user] if user else []
+    return found
 
 
 class AccountAdapter(DefaultAccountAdapter):
@@ -30,9 +33,9 @@ class AccountAdapter(DefaultAccountAdapter):
     # database treats as equal (FRODO, frodó) each had five guesses of their own (audit
     # R-03). A name that belongs to nobody is counted by its text, so that it behaves the same.
     def _get_login_attempts_cache_key(self, request, **credentials):
-        user = account_signing_in(credentials)
-        if user is not None:
-            return f"{get_current_site(request).domain}:account:{user.pk}"
+        found = accounts_signing_in(credentials)
+        if found:
+            return f"{get_current_site(request).domain}:account:{found[0].pk}"
         typed = credentials.get("email", credentials.get("username", ""))
         return f"{get_current_site(request).domain}:{unicodedata.normalize('NFKC', typed).casefold()}"
 
