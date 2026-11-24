@@ -286,7 +286,7 @@ def test_someone_elses_address_cannot_be_verified_and_nothing_gives_them_away(pa
     # The email goes to the address's real owner. Following it verifies nothing.
     mail.wait_for_count("frodo@example.com", before + 1)
     elsewhere.goto(mail.link("frodo@example.com", r"http://\S+/accounts/confirm-email/\S+"))
-    expect(elsewhere.locator("main")).to_contain_text("already confirmed by a different account")
+    expect(elsewhere.locator("main")).to_contain_text("another account has already confirmed it")
     expect(elsewhere.locator("main form button[type=submit]")).to_have_count(0)
     page.goto(base_url + "/accounts/email/")
     expect(email_row(page, "frodo@example.com").locator(".badge.unverified")).to_be_visible()

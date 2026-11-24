@@ -114,7 +114,8 @@ def test_a_form_sent_faster_than_a_person_could_fill_it_creates_nothing(page: Pa
     page.fill("#id_password1", person.password)
     page.fill("#id_password2", person.password)
     submit(page)  # no pause
-    expect(page.locator("h1")).to_contain_text("Verify")
+    # Shown again with a sentence, not answered with a pretended success (e2e/test_audit_ux.py goes on from here)
+    expect(page.locator("main .errorlist")).to_contain_text("That was quick!")
     assert mail.count(person.email) == 0
 
 
@@ -331,7 +332,7 @@ def test_a_verification_link_verifies_only_its_own_account(page: Page, base_url,
     # Altered by a character
     broken = link.rstrip("/")[:-1] + ("a" if link.rstrip("/")[-1] != "a" else "b") + "/"
     page.goto(broken)
-    expect(page.locator("main")).to_contain_text(re.compile("expired or is invalid", re.I))
+    expect(page.locator("main")).to_contain_text(re.compile("already been used, or has expired", re.I))
     expect(page.locator("main form button[type=submit]")).to_have_count(0)
 
     # Opened by someone signed in to a different account: frodo gains nothing
@@ -353,7 +354,7 @@ def test_a_verification_link_verifies_only_its_own_account(page: Page, base_url,
     expect(page.locator("h1")).to_have_text("Profile")
     # Opened a second time: spent
     page.goto(link)
-    expect(page.locator("main")).to_contain_text(re.compile("expired or is invalid", re.I))
+    expect(page.locator("main")).to_contain_text(re.compile("already been used, or has expired", re.I))
 
 
 def test_a_reset_link_works_once_and_not_when_altered(page: Page, base_url, member, mail):
