@@ -353,3 +353,56 @@ def test_browsers_are_named_as_people_know_them(claimed, words):
     from accounts.useragent import describe
 
     assert describe(claimed) == words
+
+
+# --- U-23: signed out from elsewhere --------------------------------------------------------------
+
+SIGNED_OUT_ELSEWHERE = (
+    "You were signed out, because your password was changed or this browser was signed out from another one. "
+    "Sign in again to carry on."
+)
+
+
+def two_browsers():
+    make_user()
+    first, second = Browser(), Browser()
+    for browser in (first, second):
+        assert browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD}).status_code == 302
+        browser.get("/")  # reads the "signed in" message
+    return first, second
+
+
+def test_a_browser_signed_out_by_a_password_change_elsewhere_is_told_why_once():
+    first, second = two_browsers()
+    new = "another long passphrase"
+    first.post("/accounts/password/change/", {"oldpassword": PASSWORD, "password1": new, "password2": new})
+    page = second.get("/", follow=True).content.decode()
+    assert SIGNED_OUT_ELSEWHERE in page
+    assert SIGNED_OUT_ELSEWHERE not in second.get("/accounts/login/").content.decode()
+    # The browser that changed it is still signed in, and is told nothing of the sort
+    assert SIGNED_OUT_ELSEWHERE not in first.get("/").content.decode()
+
+
+def test_a_form_sent_after_being_signed_out_elsewhere_is_explained_on_the_sign_in_page():
+    first, second = two_browsers()
+    new = "another long passphrase"
+    first.post("/accounts/password/change/", {"oldpassword": PASSWORD, "password1": new, "password2": new})
+    page = second.post("/", {"display_name": "Mr Underhill", "language": "en"}, follow=True)
+    assert page.wsgi_request.path == "/accounts/login/"
+    assert SIGNED_OUT_ELSEWHERE in page.content.decode()
+
+
+def test_signing_out_here_says_nothing_of_the_sort():
+    browser, _ = signed_in()
+    browser.get("/")
+    browser.post("/accounts/logout/")
+    assert SIGNED_OUT_ELSEWHERE not in browser.get("/", follow=True).content.decode()
+
+
+def test_the_cookie_says_nothing_but_signed_in():
+    from django.conf import settings
+
+    browser, _ = signed_in()
+    cookie = browser.get("/").cookies[settings.SIGNED_IN_COOKIE_NAME]
+    assert cookie.value == "1" and cookie["httponly"] and cookie["samesite"] == "Lax"
+    assert int(cookie["max-age"]) == settings.SESSION_COOKIE_AGE

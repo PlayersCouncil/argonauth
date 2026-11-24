@@ -121,6 +121,7 @@ MIDDLEWARE = [
     "accounts.middleware.StalePendingSignInMiddleware",
     "accounts.middleware.AnonymousSessionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.middleware.SignedOutElsewhereMiddleware",
     "argonauth.middleware.StaffTwoFactorMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
@@ -417,6 +418,9 @@ SESSION_COOKIE_NAME = f"{_host_only}{_cookie}sessionid"
 CSRF_FAILURE_VIEW = "accounts.views.csrf_failure"
 CSRF_COOKIE_NAME = f"{_host_only}{_cookie}csrftoken"
 LANGUAGE_COOKIE_NAME = f"{_cookie}language" if _cookie else "django_language"
+# Says only "someone is signed in in this browser", so that a browser signed out from
+# elsewhere can be told why (accounts/middleware.py, SignedOutElsewhereMiddleware)
+SIGNED_IN_COOKIE_NAME = f"{_host_only}{_cookie}signed_in"
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
 # A session nobody has signed in to (someone part-way through signing in or up, or a
 # stranger who pressed a "Log in with" button) is kept only this long (audit R-09)
