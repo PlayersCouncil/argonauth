@@ -16,20 +16,14 @@
       document.addEventListener("DOMContentLoaded", show);
     }
   }
-  function failed(link) {
-    return link.rel === "stylesheet" && !link.sheet;
-  }
   // "error" does not bubble, but it can be caught on the way down
   document.addEventListener("error", function (event) {
     if (event.target && event.target.tagName === "LINK" && event.target.rel === "stylesheet") {
       show();
     }
   }, true);
-  // One that failed before this script ran
-  window.addEventListener("load", function () {
-    if (Array.prototype.some.call(document.querySelectorAll("head > link"), failed)) {
-      show();
-    }
-  });
+  // By "load" every stylesheet has either arrived or failed (one that failed before this
+  // script ran included): there is nothing left to wait for.
+  window.addEventListener("load", show);
   setTimeout(show, 3000);
 })();

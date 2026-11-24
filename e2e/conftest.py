@@ -139,7 +139,8 @@ def sign_up(page: Page, base_url, person, mail):
     submit(page)
     expect(page).to_have_url(re.compile(r"/accounts/confirm-email/"))  # "Verify your email", in any language
     page.goto(mail.link(person.email, r"http://\S+/accounts/confirm-email/\S+"))
-    submit(page)  # "Confirm"
+    submit(page)  # "Confirm": in the browser that registered, this signs the person in
+    expect(page.locator("h1")).to_have_text(re.compile(r".+"))
 
 
 def sign_out(page: Page, base_url):
@@ -153,6 +154,8 @@ def sign_out(page: Page, base_url):
 
 def sign_in(page: Page, base_url, login, password):
     page.goto(base_url + "/accounts/login/")
+    if "/accounts/login/" not in page.url:
+        return  # signed in already (straight after sign_up, say): the page sent us on
     page.fill("#id_login", login)
     page.fill("#id_password", password)
     submit(page)
