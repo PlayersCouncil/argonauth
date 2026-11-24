@@ -38,3 +38,11 @@
 .queue-link .count { display: inline-block; min-width: 1.3em; padding: 0 .35em; text-align: center; color: var(--field); background: var(--gold); border-radius: 999px; font-weight: 700; }
 /* On a phone: big enough to hit, and at 16px so that iOS does not zoom the page on tapping it */
 @media (max-width: 46rem) { .lang select { font-size: 1rem; padding: .35rem .5rem; } }
+
+/* --- U-45: a long display name must not push the header onto more lines ---------
+   The name is cut short with an ellipsis (its full text is still in the page), the
+   staff links keep their words together, and on a narrow phone the name drops to its
+   own line inside the header rather than running off the side of it. */
+.top .who { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.top .who a { white-space: nowrap; }
+.top-user { max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

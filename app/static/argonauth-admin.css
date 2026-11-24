@@ -102,3 +102,44 @@ ul.messagelist li { color: var(--text); }
 .select2-container--admin-autocomplete .select2-results__option--highlighted[aria-selected] { background: var(--menu-sel); color: var(--gold-hi); }
 .calendar caption, .calendarbox h2, .clockbox h2 { background: var(--menu-sel); color: var(--text); }
 .calendarbox, .clockbox { background: var(--raised); }
+
+/* Remove Two-Factor (M-14). The page is not one of Django's forms, so none of
+   Django's form layout reaches it: the reason box fills the column instead of
+   its fixed 60 columns, and Cancel is a button you can see, not dark text on the
+   dark page. */
+.remove-two-factor textarea { box-sizing: border-box; width: 100%; max-width: var(--measure); font-size: 1rem; }
+.remove-two-factor .submit-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; }
+a.button.cancel-button:link, a.button.cancel-button:visited {
+  display: inline-block;
+  padding: 10px 15px;
+  line-height: 1.2;
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  text-decoration: none;
+}
+a.button.cancel-button:hover, a.button.cancel-button:focus { color: var(--gold-hi); border-color: var(--gold-hi); background: var(--menu-hover); }
+
+/* The user list (U-45): dates, long names and long addresses may break onto
+   another line, so the last column is not cut off at the right of the table. */
+#result_list td.nowrap { white-space: normal; min-width: 7em; }
+#result_list td { overflow-wrap: anywhere; }
+#result_list td.field-email { min-width: 11em; }
+#changelist #result_list thead th { white-space: normal; }
+
+/* On a phone or a touch screen (M-15): fields at 16px, so iOS does not zoom in on
+   them, and the things you tap are rows you can hit with a thumb. */
+@media (max-width: 46rem), (pointer: coarse) {
+  input[type=text], input[type=password], input[type=email], input[type=url], input[type=number],
+  input[type=tel], input[type=search], textarea, select, .vTextField,
+  #changelist-search input, #toolbar form #searchbar, #changelist .actions select { font-size: 1rem; }
+  #changelist .actions select, #toolbar form #searchbar { min-height: 2.5rem; }
+  input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: .25rem; vertical-align: middle; }
+  #result_list tbody th a, #result_list tbody td a { display: inline-block; padding-top: .55rem; padding-bottom: .55rem; }
+  #result_list tbody th, #result_list tbody td { vertical-align: middle; }
+  .module table td a.addlink, .module table td a.changelink, .module table td a.viewlink,
+  .module table th a { display: inline-block; padding-top: .55rem; padding-bottom: .55rem; }
+  .module table td a.addlink, .module table td a.changelink, .module table td a.viewlink { background-position: 0 50%; }
+  #changelist-filter li a { display: block; padding: .5rem 0; }
+  .object-tools a:link, .object-tools a:visited { padding-top: .6rem; padding-bottom: .6rem; }
+}

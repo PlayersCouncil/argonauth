@@ -1,9 +1,12 @@
 from django import forms
+from django.apps import apps
 from django.contrib import admin, messages
+from django.contrib.auth.models import Group
 from django.contrib.auth.admin import UserAdmin
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.urls import path
+from django.utils.translation import gettext_lazy as _
 
 from allauth.account.admin import EmailAddressAdmin
 from allauth.account.models import EmailAddress
@@ -42,6 +45,17 @@ for _model in (Authenticator, SocialApp, SocialToken, EmailAddress, SocialAccoun
     if admin.site.is_registered(_model):
         admin.site.unregister(_model)
 
+# Groups are not used: nothing here gives a group any meaning, so the dashboard does
+# not offer them (audit U-50). A person's groups can still be seen on their page.
+if admin.site.is_registered(Group):
+    admin.site.unregister(Group)
+
+# The dashboard heads each section with its app's name, and allauth calls its
+# address book "Accounts", the same as ours (audit U-50). Plain names for what is
+# in them, the same words the site uses.
+apps.get_app_config("account").verbose_name = _("Email addresses")
+apps.get_app_config("socialaccount").verbose_name = _("Connected logins")
+
 
 @admin.register(EmailAddress)
 class EmailAddresses(LookOnly, EmailAddressAdmin):
@@ -75,10 +89,15 @@ class ArgonauthUserAdmin(UserAdmin):
     # "email" is a copy of the account's primary address, kept by allauth: changing it
     # here would change nothing that matters and mislead whoever looked next
     readonly_fields = ("id", "email", "date_joined", "last_login", "username_changed_at", "erased_at", "two_factor")
+    # On a phone (audit M-15): Active comes before the password, and the long group and
+    # permission pickers, which nothing here uses, are folded away, so disabling an
+    # account is a short scroll from Active to Save.
     fieldsets = (
-        (None, {"fields": ("id", "username", "display_name", "email", "language", "password", "two_factor")}),
-        ("Access", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
-        ("Dates", {"fields": ("date_joined", "last_login", "username_changed_at", "erased_at")}),
+        (None, {"fields": ("id", "username", "display_name", "email", "language", "two_factor")}),
+        (_("Access"), {"fields": ("is_active", "is_staff", "is_superuser")}),
+        (_("Password"), {"fields": ("password",)}),
+        (_("Groups and permissions"), {"classes": ("collapse",), "fields": ("groups", "user_permissions")}),
+        (_("Dates"), {"fields": ("date_joined", "last_login", "username_changed_at", "erased_at")}),
     )
     add_fieldsets = (
         (None, {"classes": ("wide",), "fields": ("username", "display_name", "email", "password1", "password2")}),
