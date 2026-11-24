@@ -230,7 +230,7 @@ def test_pages_in_devlang_have_the_marks_on_our_sentences():
 
 def test_the_body_stays_hidden_until_the_last_stylesheet_shows_it(client):
     body = client.get("/accounts/login/").content.decode()
-    assert "<body hidden>" in body and '<meta name="color-scheme" content="dark">' in body
+    assert "<body hidden " in body and '<meta name="color-scheme" content="dark">' in body
     sheets = re.findall(r'<link rel="stylesheet" href="/static/([\w-]+)\.css">', body[:body.index("<noscript>")])
     assert sheets == ["tokens", "bars", "argonauth"]
     css = (APP / "static" / "argonauth.css").read_text()

@@ -163,6 +163,13 @@ msgid "declined this"
 msgstr "##declined this##"
 
 msgid ""
+"Decline this request? The person is emailed now, with your note as the "
+"reason if you wrote one."
+msgstr ""
+"##Decline this request? The person is emailed now, with your note as the "
+"reason if you wrote one.##"
+
+msgid ""
 "Usernames are 3 to 30 characters: letters, digits, underscore and hyphen."
 msgstr ""
 "##Usernames are 3 to 30 characters: letters, digits, underscore and hyphen.##"
@@ -262,6 +269,9 @@ msgstr "##withdrew the request##"
 
 msgid "All"
 msgstr "##All##"
+
+msgid "This one needs a decision: the person was promised an answer."
+msgstr "##This one needs a decision: the person was promised an answer.##"
 
 msgid "Marked addressed. It stays in the list under Addressed."
 msgstr "##Marked addressed. It stays in the list under Addressed.##"
@@ -574,6 +584,16 @@ msgid "One account for Gemp, Red Book and the rest of the Player's Council."
 msgstr ""
 "##One account for Gemp, Red Book and the rest of the Player's Council.##"
 
+msgid "Password Changed"
+msgstr "##Password Changed##"
+
+msgid ""
+"Your new password is set. Anywhere else you were signed in has been signed "
+"out."
+msgstr ""
+"##Your new password is set. Anywhere else you were signed in has been signed "
+"out.##"
+
 msgid "Register"
 msgstr "##Register##"
 
@@ -665,6 +685,12 @@ msgstr "##Continue with %(name)s##"
 msgid "PC Account"
 msgstr "##PC Account##"
 
+msgid "Show"
+msgstr "##Show##"
+
+msgid "Hide"
+msgstr "##Hide##"
+
 msgid "JavaScript is switched off"
 msgstr "##JavaScript is switched off##"
 
@@ -696,6 +722,15 @@ msgstr "##Sign in or register##"
 msgid "These legacy PC accounts have all been claimed by you."
 msgstr "##These legacy PC accounts have all been claimed by you.##"
 
+msgid ""
+"You haven't linked any old accounts yet. If you already play on Gemp, or had "
+"an account on one of the sites below, this is where it will show once you "
+"have linked it."
+msgstr ""
+"##You haven't linked any old accounts yet. If you already play on Gemp, or "
+"had an account on one of the sites below, this is where it will show once "
+"you have linked it.##"
+
 msgid "Account"
 msgstr "##Account##"
 
@@ -710,9 +745,9 @@ msgstr "##None linked.##"
 
 #, python-format
 msgid ""
-"Claim your historical accounts <a href=\"%(redbook_url)s\">on RedBook</a>."
+"Claim your historical accounts <a href=\"%(redbook_url)s\">on Red Book</a>."
 msgstr ""
-"##Claim your historical accounts <a href=\"%(redbook_url)s\">on RedBook</a>."
+"##Claim your historical accounts <a href=\"%(redbook_url)s\">on Red Book</a>."
 "##"
 
 msgid "Link Account"
@@ -720,6 +755,12 @@ msgstr "##Link Account##"
 
 msgid "Not available yet."
 msgstr "##Not available yet.##"
+
+msgid "Enter the six-digit code from your authenticator app."
+msgstr "##Enter the six-digit code from your authenticator app.##"
+
+msgid "Lost your phone? Enter one of your recovery codes in the same box."
+msgstr "##Lost your phone? Enter one of your recovery codes in the same box.##"
 
 msgid ""
 "Two-Factor Authentication is an optional additional layer of security on top "
@@ -792,6 +833,35 @@ msgstr "##Download##"
 msgid "Generate"
 msgstr "##Generate##"
 
+#, python-format
+msgid "Recovery codes for the Player's Council account \"%(name)s\""
+msgstr "##Recovery codes for the Player's Council account \"%(name)s\"##"
+
+msgid ""
+"Each code signs you in once, in place of the code from your authenticator "
+"app. Keep them somewhere other than your phone."
+msgstr ""
+"##Each code signs you in once, in place of the code from your authenticator "
+"app. Keep them somewhere other than your phone.##"
+
+msgid ""
+"<strong>Save these now</strong>, somewhere other than your phone. If you "
+"lose your phone, each code signs you in once in place of the code from the "
+"app. Without them, only a Council admin can get you back in."
+msgstr ""
+"##<strong>Save these now</strong>, somewhere other than your phone. If you "
+"lose your phone, each code signs you in once in place of the code from the "
+"app. Without them, only a Council admin can get you back in.##"
+
+msgid "Unused codes"
+msgstr "##Unused codes##"
+
+msgid "Download codes"
+msgstr "##Download codes##"
+
+msgid "Generate new codes"
+msgstr "##Generate new codes##"
+
 msgid "Activate Authenticator App"
 msgstr "##Activate Authenticator App##"
 
@@ -832,9 +902,6 @@ msgstr "##Search##"
 
 msgid "Username, title or note"
 msgstr "##Username, title or note##"
-
-msgid "Show"
-msgstr "##Show##"
 
 msgid "Find"
 msgstr "##Find##"
@@ -4865,9 +4932,6 @@ msgstr "##Sign-In Code##"
 msgid "Your password has been changed."
 msgstr "##Your password has been changed.##"
 
-msgid "Password Changed"
-msgstr "##Password Changed##"
-
 msgid ""
 "Your password reset code is listed below. Please enter it in your open "
 "browser window."
@@ -5296,15 +5360,6 @@ msgstr "##This action will invalidate your existing codes.##"
 
 msgid "Are you sure?"
 msgstr "##Are you sure?##"
-
-msgid "Unused codes"
-msgstr "##Unused codes##"
-
-msgid "Download codes"
-msgstr "##Download codes##"
-
-msgid "Generate new codes"
-msgstr "##Generate new codes##"
 
 msgid "I have saved my recovery codes"
 msgstr "##I have saved my recovery codes##"

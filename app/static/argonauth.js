@@ -1,7 +1,8 @@
 /* Argonauth's only script. Hand-written, no dependencies, no build.
-   Three jobs: the language picker acts when a language is chosen, a button can
-   wait out a countdown, and every "are you sure?" uses the site's own dialog,
-   never the browser's. */
+   Its jobs: the language picker acts when a language is chosen, a button can wait out
+   a countdown, tables and password boxes are fitted out for phones (column names on
+   each cell, Show / Hide), and every "are you sure?" uses the site's own dialog, never
+   the browser's. */
 (function () {
   "use strict";
 
@@ -31,6 +32,56 @@
     }
     tick();
   });
+
+  // Tables: each cell learns its column's heading, which the phone layout prints in
+  // front of it (argonauth.css). A column whose heading is only for screen readers
+  // ("Actions") gets none.
+  Array.prototype.forEach.call(document.querySelectorAll("main table"), function (table) {
+    var headings = Array.prototype.map.call(table.querySelectorAll("thead th"), function (th) {
+      return th.querySelector(".visually-hidden") ? "" : th.textContent.trim();
+    });
+    Array.prototype.forEach.call(table.querySelectorAll("tbody tr"), function (row) {
+      Array.prototype.forEach.call(row.children, function (cell, index) {
+        if (headings[index] && cell.textContent.trim()) {
+          cell.dataset.label = headings[index];
+        }
+      });
+    });
+  });
+
+  // Every password box gets a Show / Hide button beside it. The words come from the
+  // page (<body data-show data-hide>), so they are in the reader's language.
+  var words = document.body.dataset;
+  Array.prototype.forEach.call(document.querySelectorAll("main input[type=password]"), function (input) {
+    var wrap = document.createElement("span");
+    var button = document.createElement("button");
+    wrap.className = "with-reveal";
+    button.type = "button";
+    button.className = "button secondary";
+    button.textContent = words.show;
+    button.setAttribute("aria-pressed", "false");
+    button.setAttribute("aria-controls", input.id);
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    wrap.appendChild(button);
+    button.addEventListener("click", function () {
+      var showing = input.type === "text";
+      input.type = showing ? "password" : "text";
+      button.textContent = showing ? words.show : words.hide;
+      button.setAttribute("aria-pressed", showing ? "false" : "true");
+    });
+    // Never sent, or left on screen after sending, in the clear
+    if (input.form) {
+      input.form.addEventListener("submit", function () { input.type = "password"; });
+    }
+  });
+
+  // The section list on a phone wraps; on anything in between that still scrolls it,
+  // the current section is brought into view.
+  var current = document.querySelector(".side a[aria-current]");
+  if (current && current.scrollIntoView) {
+    current.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 
   // <form data-confirm="Question?" data-confirm-button="Remove">: ask first.
   // The same two attributes on a submit button ask only when that button is used.

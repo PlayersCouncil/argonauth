@@ -49,7 +49,9 @@
                                 <button type="submit" name="action" value="{{ decision.key }}" class="{% if decision.danger %}danger{% endif %}"
                                         {% if decision.confirm %}data-confirm="{{ decision.confirm }}" data-confirm-button="{{ decision.label }}"{% endif %}>{{ decision.label }}</button>
                             {% endfor %}
-                            <button type="submit" name="action" value="address" class="secondary">{% trans "Mark Addressed" %}</button>
+                            {% if not item.kind_info.must_decide %}
+                                <button type="submit" name="action" value="address" class="secondary">{% trans "Mark Addressed" %}</button>
+                            {% endif %}
                         {% else %}
                             <button type="submit" name="action" value="reopen" class="secondary">{% trans "Reopen" %}</button>
                         {% endif %}

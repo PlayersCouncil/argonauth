@@ -141,9 +141,10 @@ def test_staff_see_a_link_to_the_queue_with_the_number_waiting(asked):
 def test_the_queue_lists_open_items_with_what_was_asked_and_why(asked):
     body = staff_browser().get("/moderation/").content.decode()
     assert "frodo asks to become Strider" in body and "It&#x27;s what they call me in Bree." in body
-    for label in ("Approve", "Decline", "Mark Addressed", "Add Note"):
-        assert f">{label}</button>" in body
-    assert ">Reopen</button>" not in body
+    for label in ("Approve", "Decline", "Add Note"):
+        assert re.search(rf"<button[^>]*>{label}</button>", body), label
+    # The person was promised an answer: no closing it without one (audit U-08)
+    assert ">Reopen</button>" not in body and "Mark Addressed" not in body
 
 
 def test_approving_changes_the_username_holds_the_old_one_and_tells_the_person(asked):
@@ -195,9 +196,29 @@ def test_declining_changes_nothing_and_tells_the_person_why(asked):
     assert ask(signed_in(asked.subject), "Underhill").status_code == 302
 
 
+def test_a_username_request_cannot_be_closed_without_an_answer(asked):
+    browser = staff_browser()
+    page = act(browser, asked, "address", "Sorted out on Discord.").content.decode()
+    asked.refresh_from_db()
+    assert asked.status == "open" and "needs a decision" in page and not mail.outbox[1:]
+    # Declining asks first, since it emails the person
+    assert re.search(r'<button[^>]*value="declined"[^>]*data-confirm="Decline this request\?', browser.get("/moderation/").content.decode())
+
+
+def test_another_kind_of_item_can_simply_be_marked_addressed(frodo):
+    from modqueue import queue
+
+    item = queue.add("something-else", frodo, "A thing to look at")
+    browser = staff_browser()
+    assert ">Mark Addressed</button>" in browser.get("/moderation/").content.decode()
+    act(browser, item, "address", "Looked at.")
+    item.refresh_from_db()
+    assert item.status == "addressed"
+
+
 def test_an_addressed_item_stays_findable_and_can_be_reopened(asked):
     browser = staff_browser()
-    act(browser, asked, "address", "Sorted out on Discord.")
+    act(browser, asked, "declined", "Sorted out on Discord.")
     assert "frodo asks to become Strider" not in browser.get("/moderation/").content.decode()
     for query in ("?status=addressed", "?status=all", "?status=all&q=discord", f"?item={asked.pk}"):
         body = browser.get("/moderation/" + query).content.decode()
@@ -208,7 +229,7 @@ def test_an_addressed_item_stays_findable_and_can_be_reopened(asked):
     act(browser, asked, "reopen")
     asked.refresh_from_db()
     assert asked.status == "open"
-    assert [e.action for e in asked.events.all()] == ["requested", "addressed", "reopened"]
+    assert [e.action for e in asked.events.all()] == ["requested", "declined", "reopened"]
     assert ">Approve</button>" in browser.get("/moderation/").content.decode()
 
 

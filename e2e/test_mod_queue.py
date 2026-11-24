@@ -114,6 +114,7 @@ def test_an_admin_declines_with_a_note_and_can_reopen(page: Page, base_url, memb
     item = queue_item(page, title)
     item.locator("textarea").fill("Browser test: too close to another player's name.")
     item.get_by_role("button", name="Decline").click()
+    confirm_dialog(page)  # asked first: declining emails the person
     expect(page.locator(".messages")).to_contain_text("Declined.")
 
     page.goto(base_url + "/moderation/?status=all&q=" + member.username)
@@ -121,8 +122,11 @@ def test_an_admin_declines_with_a_note_and_can_reopen(page: Page, base_url, memb
     expect(item.locator(".badge")).to_have_text("Addressed")
     item.get_by_role("button", name="Reopen").click()
     expect(queue_item(page, title).locator(".badge")).to_have_text("Open")
-    queue_item(page, title).get_by_role("button", name="Mark Addressed").click()
-    expect(page.locator(".messages")).to_contain_text("Marked addressed.")
+    # A username request has no "Mark Addressed": the person was promised an answer
+    expect(queue_item(page, title).get_by_role("button", name="Mark Addressed")).to_have_count(0)
+    queue_item(page, title).get_by_role("button", name="Decline").click()
+    confirm_dialog(page)
+    expect(page.locator(".messages")).to_contain_text("Declined.")
     sign_out(page, base_url)
 
     _, text = mail.latest(member.email, subject="Your username request")
@@ -223,6 +227,7 @@ def test_approving_a_name_taken_since_is_refused(page: Page, base_url, member, a
     expect(page.locator("#id_username")).to_have_value(member.username)
     item.locator("textarea").fill("Browser test: someone registered it first.")
     item.get_by_role("button", name="Decline").click()
+    confirm_dialog(admin_page)
     expect(admin_page.locator(".messages")).to_contain_text("Declined.")
 
 
@@ -239,6 +244,7 @@ def test_the_second_admin_to_act_is_told_it_was_already_dealt_with(page: Page, b
             expect(queue_item(admin, title).get_by_role("button", name="Approve")).to_be_visible()
 
         queue_item(admin_page, title).get_by_role("button", name="Decline").click()
+        confirm_dialog(admin_page)
         expect(admin_page.locator(".messages")).to_contain_text("Declined.")
 
         # The second admin's page is stale: it still offers Approve

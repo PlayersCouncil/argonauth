@@ -1,0 +1,8 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=request.user.username %}Recovery codes for the Player's Council account "{{ name }}"{% endblocktranslate %}
+{{ site_url }}
+{% now "j F Y" %}
+
+{% trans "Each code signs you in once, in place of the code from your authenticator app. Keep them somewhere other than your phone." %}
+
+{% for code in unused_codes %}{{ code }}
+{% endfor %}{% endautoescape %}

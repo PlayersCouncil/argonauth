@@ -29,6 +29,10 @@ class Kind:
     decisions: tuple = field(default_factory=tuple)
     # Template drawn inside an item's row to show its data
     template: str = ""
+    # True for a kind whose asker was promised an answer: the queue's own "Mark Addressed"
+    # (which tells nobody anything) is then not offered, and an open item is closed only
+    # by one of the decisions.
+    must_decide: bool = False
     # fn(item) -> the item's title in the reader's language. Without one, the title
     # stored when the item was made (English) is shown.
     title: callable = None

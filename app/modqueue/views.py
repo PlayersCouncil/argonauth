@@ -93,7 +93,9 @@ def mod_queue_act(request, pk):
     action = request.POST.get("action", "")
     note = request.POST.get("note", "").strip()[:2000]
 
-    if action == "address":
+    if action == "address" and kinds.get(item.kind).must_decide and item.is_open:
+        messages.error(request, _("This one needs a decision: the person was promised an answer."))
+    elif action == "address":
         queue.address(item, request.user, note)
         messages.success(request, _("Marked addressed. It stays in the list under Addressed."))
     elif action == "reopen":

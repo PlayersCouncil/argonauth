@@ -20,10 +20,12 @@ body, body[hidden] {
   color: var(--text);
   font: var(--t-base)/1.5 var(--font);
 }
-/* Between header and footer. On a wide screen the header and footer stay put
-   and only this scrolls; on a phone the whole page scrolls as usual. */
+/* Between header and footer. On a screen that is wide AND tall the header and footer
+   stay put and only this scrolls. Anywhere else the whole page scrolls as usual: on a
+   phone held upright, and on one held sideways, where bars that stay put left 254 px
+   of 390 for the form and 89 with the keyboard up (audit X-06). */
 .mid { flex: 1; display: flex; justify-content: center; min-height: 0; }
-@media (min-width: 46.001rem) {
+@media (min-width: 46.001rem) and (min-height: 40rem) {
   body { height: 100%; overflow: hidden; }
 }
 a { color: var(--gold); text-underline-offset: 3px; text-decoration-color: var(--brown); }
@@ -107,9 +109,12 @@ hr { border: 0; border-top: 1px solid var(--line-strong); margin: 1.75rem 0; }
   border-bottom: 1px solid var(--page);
 }
 
-@media (max-width: 46rem) {
+/* The pillars are scenery: gone as soon as the width is wanted for the form */
+@media (max-width: 60rem) {
   .gate { grid-template-columns: 1fr; max-width: 29rem; }
   .pillar { display: none; }
+}
+@media (max-width: 46rem) {
   .gate-body { overflow: visible; padding: 1.5rem 1.25rem 2.5rem; }
 }
 
@@ -135,10 +140,15 @@ hr { border: 0; border-top: 1px solid var(--line-strong); margin: 1.75rem 0; }
 .content { background: var(--page); padding: 2rem 2rem 4rem 2.5rem; min-width: 0; overflow-y: auto; }
 
 @media (max-width: 46rem) {
-  .manage { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .side { padding: 0; overflow-x: auto; }
-  .side ul { display: flex; }
-  .side a { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; padding: .65rem .9rem; }
+  /* The content fills what is left under the section list, so a short page is not
+     followed by a band of the black gutter */
+  .manage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  /* Every section on show, wrapped onto as many rows as it takes. (As one row that
+     scrolled sideways, four of the seven were out of sight with nothing to say so, the
+     current one often among them: audit X-07.) */
+  .side { padding: .25rem .35rem; }
+  .side ul { display: flex; flex-wrap: wrap; }
+  .side a { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; padding: .5rem .65rem; }
   .side a[aria-current="page"] { border-bottom-color: var(--gold); }
   .content { padding: 1.5rem 1.25rem 3rem; overflow: visible; }
 }
@@ -241,6 +251,9 @@ button:hover, .button:hover { background: var(--gold-hi); border-color: var(--go
 .panel .panel-actions { list-style: none; display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 0; padding: 0; }
 .panel > :last-child { margin-bottom: 0; }
 .table-wrap { overflow-x: auto; }
+/* A hidden heading ("Actions") is absolutely placed: without this it measured from the
+   page and made the whole page pan sideways */
+th { position: relative; }
 table { width: 100%; border-collapse: collapse; margin: 0 0 1rem; font-variant-numeric: tabular-nums; }
 th { text-align: left; font-weight: 600; font-size: var(--t-small); color: var(--text-dim); padding: .5rem .75rem; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
 td { padding: .55rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -273,6 +286,24 @@ table.rows td { vertical-align: middle; }
   table.rows th, table.rows td { padding-left: .4rem; padding-right: .4rem; }
   table.rows td:first-child { overflow-wrap: anywhere; }
 }
+/* On a phone or a small tablet every table is a list: one block per row, each value
+   under the other with its column's name in front (argonauth.js copies the headings into
+   data-label). As a table, the last columns (Remove, "Current") were off the side with
+   no hint, up to 768 px wide: audit M-09. */
+@media (max-width: 60rem) {
+  main table, main tbody, main tr, main td { display: block; }
+  main thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  main tr { padding: .7rem 0; border-bottom: 1px solid var(--line); }
+  main td, main table.rows td { padding: .1rem 0; border: 0; }
+  main td[data-label]::before { content: attr(data-label) ": "; color: var(--text-dim); font-size: var(--t-small); }
+  main td:empty { display: none; }
+  main .row-actions { text-align: left; margin-top: .4rem; }
+  main .row-actions form { display: inline-block; margin: 0 .4rem 0 0; }
+}
+/* Show / Hide beside a password box (argonauth.js) */
+.with-reveal { display: flex; gap: .4rem; align-items: stretch; }
+.with-reveal input { flex: 1 1 auto; min-width: 0; }
+.with-reveal button { flex: none; min-width: 4.2rem; padding-left: .6rem; padding-right: .6rem; }
 .button.small, button.small { padding: .3rem .7rem; font-size: var(--t-small); }
 button:disabled, .button[disabled] { opacity: .45; cursor: not-allowed; }
 button:disabled:hover { color: var(--gold); background: transparent; border-color: var(--line-strong); }

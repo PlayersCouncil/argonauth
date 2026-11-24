@@ -194,3 +194,91 @@ def test_the_code_button_waits_five_seconds_from_the_email_and_no_longer(page: P
     page.fill("#id_code-code", code)
     button.click()
     expect(page.locator("h1")).to_have_text("Profile")
+
+
+# --- X-06, X-07, M-09, M-10: phones --------------------------------------------------------------
+
+LANDSCAPE = {"width": 844, "height": 390}
+SECTIONS = ["Profile", "PC Accounts", "Email Addresses", "Password", "Connected Logins", "Two-Factor Authentication", "Sessions"]
+
+
+def no_sideways_scroll(page: Page):
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), page.url
+
+
+def test_a_phone_held_sideways_scrolls_like_a_phone(page: Page, base_url, member):
+    page.set_viewport_size(LANDSCAPE)
+    sign_out(page, base_url)
+    page.goto(base_url + "/accounts/signup/")
+    expect(page.locator(".pillar").first).to_be_hidden()
+    # The page itself scrolls (so the header goes away, and the browser's own bars can collapse)
+    assert page.evaluate("document.documentElement.scrollHeight > window.innerHeight")
+    page.locator("#id_password2").scroll_into_view_if_needed()
+    assert page.evaluate("window.scrollY > 0")
+    box = page.locator("#id_password2").bounding_box()
+    assert 0 <= box["y"] and box["y"] + box["height"] <= LANDSCAPE["height"]
+    # Nothing but the page scrolls: the header is not pinned over the form
+    assert page.locator("header").first.bounding_box()["y"] < 0
+    no_sideways_scroll(page)
+
+
+def test_on_a_tall_wide_screen_the_bars_still_stay_put(page: Page, base_url, member):
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(base_url + "/accounts/sessions/")
+    assert page.evaluate("document.documentElement.scrollHeight <= window.innerHeight")
+    expect(page.locator(".pillar")).to_have_count(0)  # (a manage page has none)
+    sign_out(page, base_url)
+    expect(page.locator(".pillar").first).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [320, 390])
+def test_every_section_of_the_account_is_on_show_on_a_phone(page: Page, base_url, member, width):
+    page.set_viewport_size({"width": width, "height": 740})
+    for path, current in (("/accounts/2fa/", "Two-Factor Authentication"), ("/accounts/sessions/", "Sessions"), ("/username/", "Profile")):
+        page.goto(base_url + path)
+        for name in SECTIONS:
+            link = page.locator("nav.side").get_by_role("link", name=name, exact=True)
+            box = link.bounding_box()
+            assert box and box["x"] >= 0 and box["x"] + box["width"] <= width + 0.5, (path, name, box)
+        expect(page.locator("nav.side a[aria-current=page]")).to_have_text(current)
+        no_sideways_scroll(page)
+
+
+@pytest.mark.parametrize("width", [320, 390])
+def test_tables_are_lists_on_a_phone_with_nothing_off_the_side(page: Page, base_url, member, width):
+    page.set_viewport_size({"width": width, "height": 740})
+    for path, must_see in (("/accounts/sessions/", "Current"), ("/accounts/email/", member.email)):
+        page.goto(base_url + path)
+        no_sideways_scroll(page)
+        table = page.locator("main table").first
+        assert table.evaluate("el => el.scrollWidth <= el.clientWidth + 1 && el.parentElement.scrollWidth <= el.parentElement.clientWidth + 1"), path
+        seen = page.locator("main table").get_by_text(must_see, exact=False).first
+        box = seen.bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= width + 0.5, (path, box)
+    # Each value says which column it is
+    page.goto(base_url + "/accounts/sessions/")
+    labels = page.locator("main tbody tr").first.locator("td[data-label]").evaluate_all("cells => cells.map(c => getComputedStyle(c, '::before').content)")
+    assert len(labels) >= 3 and all(label.strip('"').endswith(": ") for label in labels), labels
+
+
+def test_passwords_can_be_shown_while_typing(page: Page, base_url, person):
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto(base_url + "/accounts/signup/")
+    toggles = page.locator("main .with-reveal button")
+    expect(toggles).to_have_count(2)
+    page.fill("#id_password1", "a pass phrase to look at")
+    expect(page.locator("#id_password1")).to_have_attribute("type", "password")
+    toggles.first.click()
+    expect(page.locator("#id_password1")).to_have_attribute("type", "text")
+    expect(toggles.first).to_have_text("Hide")
+    expect(toggles.first).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#id_password2")).to_have_attribute("type", "password")  # each box has its own
+    toggles.first.click()
+    expect(page.locator("#id_password1")).to_have_attribute("type", "password")
+    expect(page.locator("#id_password1")).to_have_value("a pass phrase to look at")
+    no_sideways_scroll(page)
+    # Never sent in the clear state: pressing Register hides it again first
+    toggles.first.click()
+    page.locator("main form button[type=submit]").first.click()
+    page.goto(base_url + "/accounts/login/")
+    expect(page.locator("main .with-reveal button")).to_have_count(1)

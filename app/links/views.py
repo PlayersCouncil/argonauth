@@ -46,4 +46,8 @@ def pc_accounts(request):
                 "link_url": settings.LINK_CONNECT_URLS.get(key, ""),
             }
         )
-    return render(request, "links/pc_accounts.html", {"sections": sections, "redbook_url": settings.REDBOOK_URL})
+    return render(
+        request,
+        "links/pc_accounts.html",
+        {"sections": sections, "has_links": bool(by_system), "redbook_url": settings.REDBOOK_URL},
+    )

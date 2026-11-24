@@ -6,7 +6,7 @@ import urllib.parse
 import pytest
 from playwright.sync_api import Page, expect
 
-from .conftest import admin_find_user, enable_two_factor, reenter_password, sign_in, sign_out, sign_up
+from .conftest import admin_find_user, confirm_dialog, enable_two_factor, reenter_password, sign_in, sign_out, sign_up
 
 SIGNED_OUT = ["/accounts/login/", "/accounts/signup/", "/accounts/password/reset/", "/privacy/", "/no/such/page"]
 SIGNED_IN = [
@@ -218,6 +218,7 @@ def test_every_email_goes_to_the_right_person_with_links_to_this_site(page: Page
     sent("admin@example.com", f"Mod queue: {person.username} asks to become {person.username}_x")
     admin_page.goto(f"{base_url}/moderation/?q={person.username}")
     admin_page.locator(".queue-item", has_text=person.username).get_by_role("button", name="Decline").click()
+    confirm_dialog(admin_page)
     expect(admin_page.locator(".messages")).to_contain_text("Declined.")
     mail.wait_for_count(person.email, 3)
 

@@ -176,7 +176,7 @@ def test_pc_accounts_for_someone_with_none(page: Page, base_url, member):
     )
     expect(page.locator(".system[data-system=gemp]")).to_contain_text("None linked.")
     redbook = page.locator(".system[data-system=redbook]")
-    expect(redbook.get_by_role("link", name="on RedBook")).to_have_attribute("href", "https://redbook.lotrtcgpc.net")
+    expect(redbook.get_by_role("link", name="on Red Book")).to_have_attribute("href", "https://redbook.lotrtcgpc.net")
     expect(redbook.locator("button")).to_have_count(0)
 
 

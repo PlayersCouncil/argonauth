@@ -3,7 +3,11 @@
 {% block head_title %}{% trans "PC Accounts" %}{% endblock head_title %}
 {% block content %}
     <h1>{% trans "PC Accounts" %}</h1>
-    <p>{% trans "These legacy PC accounts have all been claimed by you." %}</p>
+    {% if has_links %}
+        <p>{% trans "These legacy PC accounts have all been claimed by you." %}</p>
+    {% else %}
+        <p>{% trans "You haven't linked any old accounts yet. If you already play on Gemp, or had an account on one of the sites below, this is where it will show once you have linked it." %}</p>
+    {% endif %}
     {% for section in sections %}
         <section class="system" data-system="{{ section.system.key }}">
             <h2 translate="no">{{ section.system.label }}</h2>
@@ -35,7 +39,7 @@
                 <p class="empty">{% trans "None linked." %}</p>
             {% endif %}
             {% if section.is_redbook %}
-                <p>{% blocktranslate %}Claim your historical accounts <a href="{{ redbook_url }}">on RedBook</a>.{% endblocktranslate %}</p>
+                <p>{% blocktranslate %}Claim your historical accounts <a href="{{ redbook_url }}">on Red Book</a>.{% endblocktranslate %}</p>
             {% elif section.can_add %}
                 <p class="system-action">
                     {% if section.link_url %}

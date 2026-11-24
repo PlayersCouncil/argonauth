@@ -23,7 +23,7 @@
         stylesheets are a moment late. See the "first paint" rule in argonauth.css, and
         first-paint.js for what happens when that stylesheet never comes.
     {% endcomment %}
-    <body hidden>
+    <body hidden data-show="{% trans 'Show' %}" data-hide="{% trans 'Hide' %}">
         {% include "_topbar.html" %}
         <noscript>
             <div class="nojs">

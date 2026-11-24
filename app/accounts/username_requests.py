@@ -92,13 +92,16 @@ def register():
             label=gettext_lazy("Username change"),
             template="modqueue/username_change.html",
             title=lambda item: _("%(current)s asks to become %(requested)s") % item.data,
+            # "You'll get an email either way", the person was told: Approve or Decline, each of which sends one
+            must_decide=True,
             decisions=(
                 kinds.Decision(
                     "approved", gettext_lazy("Approve"), _approve, done=gettext_lazy("approved this"),
                     confirm=gettext_lazy("Change this account's username now? Apps are told the new name the next time the person signs in."),
                 ),
                 kinds.Decision(
-                    "declined", gettext_lazy("Decline"), _decline, done=gettext_lazy("declined this"), danger=True
+                    "declined", gettext_lazy("Decline"), _decline, done=gettext_lazy("declined this"), danger=True,
+                    confirm=gettext_lazy("Decline this request? The person is emailed now, with your note as the reason if you wrote one."),
                 ),
             ),
         )

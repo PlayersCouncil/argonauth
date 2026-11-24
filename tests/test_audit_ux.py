@@ -179,3 +179,49 @@ def test_a_phone_is_told_not_to_capitalise_or_correct_usernames(client):
         assert 'autocapitalize="none"' in tag and 'autocorrect="off"' in tag and 'spellcheck="false"' in tag
     tag = re.search(r'<input[^>]*id="id_display_name"[^>]*>', client.get("/accounts/signup/").content.decode()).group(0)
     assert "autocapitalize" not in tag  # a display name is ordinary writing
+
+
+# --- U-07, U-20, U-34: pages that left people with nowhere to go ------------------------------------
+
+def test_recovery_codes_say_what_they_are_for_and_the_download_says_whose_they_are():
+    from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
+    from allauth.mfa.totp.internal import auth as totp
+
+    browser = signed_in()
+    from accounts.models import User
+
+    user = User.objects.get(username="frodo")
+    totp.TOTP.activate(user, totp.generate_totp_secret())
+    codes = RecoveryCodes.activate(user).get_unused_codes()
+    page = past_the_password(browser, "/accounts/2fa/recovery-codes/")
+    assert "Save these now" in page and "only a Council admin can get you back in" in page and codes[0] in page
+    text = past_the_password(browser, "/accounts/2fa/recovery-codes/download/")
+    assert 'account "frodo"' in text and "http://testserver" in text and all(code in text for code in codes)
+
+
+def test_the_code_step_of_signing_in_says_a_recovery_code_works_there():
+    from allauth.mfa.totp.internal import auth as totp
+
+    user = make_user()
+    totp.TOTP.activate(user, totp.generate_totp_secret())
+    browser = Browser()
+    step = browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})
+    page = browser.get(step["Location"]).content.decode()
+    assert "Lost your phone? Enter one of your recovery codes in the same box." in page
+    assert 'form="logout-from-stage"' in page and 'id="logout-from-stage"' in page  # Cancel still has its form
+
+
+def test_a_password_reset_ends_with_a_way_to_sign_in(client):
+    page = client.get("/accounts/password/reset/key/done/").content.decode()
+    assert "Password Changed" in page and re.search(r'<a class="button prominent" href="/accounts/login/">Sign In</a>', page)
+
+
+def test_pc_accounts_does_not_tell_someone_with_nothing_that_they_claimed_it_all(client):
+    from links.models import Link
+
+    user = make_user()
+    client.force_login(user)
+    assert "linked any old accounts yet" in client.get("/linked/").content.decode()
+    Link.objects.create(user=user, system="gemp", external_id="12", external_name="Frodo", proof="password")
+    page = client.get("/linked/").content.decode()
+    assert "have all been claimed by you" in page and "linked any old accounts yet" not in page

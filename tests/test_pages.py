@@ -173,7 +173,7 @@ def test_pc_accounts_has_keturas_five_sections_in_order_and_no_forum():
         ("gemp", "GEMP"), ("wiki", "LOTR-TCG Wiki"), ("redbook", "Red Book"),
         ("tlhh", "The Last Homely House"), ("cc", "CobraCards"),
     ]
-    assert "These legacy PC accounts have all been claimed by you." in body
+    assert "linked any old accounts yet." in body and "all been claimed by you" not in body
     assert "can't be removed" not in body
     assert "<h1>PC Accounts</h1>" in body
 
@@ -181,7 +181,7 @@ def test_pc_accounts_has_keturas_five_sections_in_order_and_no_forum():
 def test_pc_accounts_red_book_points_to_red_book_and_has_no_button(settings):
     settings.REDBOOK_URL = "https://redbook.lotrtcgpc.net"
     redbook = section(signed_in_browser().get("/linked/").content.decode(), "redbook")
-    assert 'Claim your historical accounts <a href="https://redbook.lotrtcgpc.net">on RedBook</a>.' in redbook
+    assert 'Claim your historical accounts <a href="https://redbook.lotrtcgpc.net">on Red Book</a>.' in redbook
     assert "Link Account" not in redbook and "<table" not in redbook
 
 
