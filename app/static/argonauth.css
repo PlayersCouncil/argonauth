@@ -318,6 +318,7 @@ dialog {
   border-radius: var(--radius);
   box-shadow: 0 12px 48px rgba(0, 0, 0, .7);
 }
+dialog p { overflow-wrap: anywhere; }
 dialog::backdrop { background: rgba(0, 0, 0, .72); }
 dialog p { margin: 0; font-size: var(--t-h3); }
 dialog .actions { justify-content: flex-end; }

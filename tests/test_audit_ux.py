@@ -225,3 +225,72 @@ def test_pc_accounts_does_not_tell_someone_with_nothing_that_they_claimed_it_all
     Link.objects.create(user=user, system="gemp", external_id="12", external_name="Frodo", proof="password")
     page = client.get("/linked/").content.decode()
     assert "have all been claimed by you" in page and "linked any old accounts yet" not in page
+
+
+# --- U-06, U-37: which app, and what signing out covers ----------------------------------------------
+
+def test_the_sign_in_and_register_pages_name_the_app_that_sent_the_person():
+    from .helpers import authorize, make_client
+
+    make_client()  # "gemp", named Gemp
+    browser = Browser()
+    to_sign_in, _ = authorize(browser)
+    page = browser.get(to_sign_in["Location"]).content.decode()
+    assert re.search(r'Sign in to carry on to <strong translate="no">[^<]+</strong>\.', page)
+    register = re.search(r'href="(/accounts/signup/\?next=[^"]+)"', page).group(1).replace("&amp;", "&")
+    assert re.search(r'Register to carry on to <strong translate="no">[^<]+</strong>\.', browser.get(register).content.decode())
+    # Arriving for no app, or with a `next` that only looks like one, says nothing of the kind
+    for plain in ("/accounts/login/", "/accounts/login/?next=/accounts/email/", "/accounts/login/?next=https://evil.example/identity/o/authorize?client_id=gemp"):
+        assert "carry on to" not in Browser().get(plain).content.decode()
+
+
+def test_signing_in_on_the_way_to_an_app_leaves_no_notice_to_turn_up_later():
+    from .helpers import authorize, make_client
+
+    make_client()
+    make_user()
+    browser = Browser()
+    to_sign_in, _ = authorize(browser)
+    onward = browser.post(to_sign_in["Location"], {"login": "frodo", "password": PASSWORD})
+    assert "/identity/o/authorize" in onward["Location"]
+    browser.get(onward["Location"])
+    assert "Successfully signed in" not in browser.get("/").content.decode()
+    # Signing in to the account's own pages still says so
+    other = Browser()
+    other.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})
+    assert "Successfully signed in" in other.get("/").content.decode()
+
+
+def test_sign_out_says_what_it_does_not_cover_and_can_be_backed_out_of():
+    browser = signed_in()
+    page = browser.get("/accounts/logout/").content.decode()
+    assert "keep you signed in until you sign out there too" in page
+    assert re.search(r'<a href="/"\s+class="button secondary"\s*>\s*Stay Signed In', page)
+
+
+def test_an_apps_sign_out_page_names_the_app():
+    from oidc.clients import save_client
+
+    save_client(client_id="redbook", name="Red Book", redirect_uris=["https://rb.example/cb"], post_logout_uris=["https://rb.example/out"])
+    browser = signed_in()
+    page = browser.get("/identity/o/logout", {"client_id": "redbook", "post_logout_redirect_uri": "https://rb.example/out"}).content.decode()
+    assert '<strong translate="no">Red Book</strong> has signed you out.' in page and ">Stay Signed In<" in page.replace("\n", "").replace("  ", "")
+
+
+# --- Smaller things -------------------------------------------------------------------------------------
+
+def test_small_things_about_typing_on_a_phone(client):
+    from allauth.mfa.totp.internal import auth as totp
+
+    from .helpers import sign_up
+
+    login = re.search(r'<input[^>]*id="id_login"[^>]*>', client.get("/accounts/login/").content.decode()).group(0)
+    assert 'autocomplete="username"' in login
+    sign_up(client)
+    assert 'sent an email to <strong translate="no">frodo@example.com</strong>' in client.get("/accounts/confirm-email/").content.decode()
+    user = make_user("sam")
+    totp.TOTP.activate(user, totp.generate_totp_secret())
+    browser = Browser()
+    step = browser.post("/accounts/login/", {"login": "sam", "password": PASSWORD})
+    code = re.search(r'<input[^>]*name="code"[^>]*>', browser.get(step["Location"]).content.decode()).group(0)
+    assert 'inputmode="numeric"' in code and 'autocomplete="one-time-code"' in code

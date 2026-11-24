@@ -580,9 +580,32 @@ msgstr ""
 msgid "Sign In"
 msgstr "##Sign In##"
 
+#, python-format
+msgid "Sign in to carry on to <strong translate=\"no\">%(app)s</strong>."
+msgstr "##Sign in to carry on to <strong translate=\"no\">%(app)s</strong>.##"
+
+msgid ""
+"It uses your Player's Council account, as Gemp, Red Book and the rest do."
+msgstr ""
+"##It uses your Player's Council account, as Gemp, Red Book and the rest do.##"
+
 msgid "One account for Gemp, Red Book and the rest of the Player's Council."
 msgstr ""
 "##One account for Gemp, Red Book and the rest of the Player's Council.##"
+
+msgid "This signs you out of your Player's Council account in this browser."
+msgstr ""
+"##This signs you out of your Player's Council account in this browser.##"
+
+msgid ""
+"Gemp, Red Book and the other sites keep you signed in until you sign out "
+"there too."
+msgstr ""
+"##Gemp, Red Book and the other sites keep you signed in until you sign out "
+"there too.##"
+
+msgid "Stay Signed In"
+msgstr "##Stay Signed In##"
 
 msgid "Password Changed"
 msgstr "##Password Changed##"
@@ -597,8 +620,22 @@ msgstr ""
 msgid "Register"
 msgstr "##Register##"
 
+#, python-format
+msgid "Register to carry on to <strong translate=\"no\">%(app)s</strong>."
+msgstr "##Register to carry on to <strong translate=\"no\">%(app)s</strong>.##"
+
 msgid "Verify Your Email Address"
 msgstr "##Verify Your Email Address##"
+
+#, python-format
+msgid ""
+"We have sent an email to <strong translate=\"no\">%(email)s</strong>. Follow "
+"the link in it to finish. If it isn't in your inbox, look in your spam "
+"folder."
+msgstr ""
+"##We have sent an email to <strong translate=\"no\">%(email)s</strong>. "
+"Follow the link in it to finish. If it isn't in your inbox, look in your "
+"spam folder.##"
 
 msgid ""
 "We have sent you an email. Follow the link in it to finish. If it isn't in "
@@ -718,6 +755,24 @@ msgstr "##Sessions##"
 
 msgid "Sign in or register"
 msgstr "##Sign in or register##"
+
+#, python-format
+msgid ""
+"<strong translate=\"no\">%(app)s</strong> has signed you out. Sign out of "
+"your Player's Council account in this browser as well?"
+msgstr ""
+"##<strong translate=\"no\">%(app)s</strong> has signed you out. Sign out of "
+"your Player's Council account in this browser as well?##"
+
+msgid "Sign out of your Player's Council account in this browser?"
+msgstr "##Sign out of your Player's Council account in this browser?##"
+
+msgid ""
+"Any other of the sites you are signed in to keeps you signed in until you "
+"sign out there too."
+msgstr ""
+"##Any other of the sites you are signed in to keeps you signed in until you "
+"sign out there too.##"
 
 msgid "These legacy PC accounts have all been claimed by you."
 msgstr "##These legacy PC accounts have all been claimed by you.##"
@@ -5293,9 +5348,6 @@ msgstr "##Authorization for your %(client_name)s device has been denied.##"
 
 msgid "Error"
 msgstr "##Error##"
-
-msgid "Stay Signed In"
-msgstr "##Stay Signed In##"
 
 msgid ""
 "Your account is protected by two-factor authentication. Please enter an "

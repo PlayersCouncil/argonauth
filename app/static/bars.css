@@ -36,3 +36,5 @@
 .lang select { width: auto; padding: .2rem .4rem; margin: 0; font-size: var(--t-small); }
 .lang button { padding: .15rem .55rem; font-size: var(--t-small); }
 .queue-link .count { display: inline-block; min-width: 1.3em; padding: 0 .35em; text-align: center; color: var(--field); background: var(--gold); border-radius: 999px; font-weight: 700; }
+/* On a phone: big enough to hit, and at 16px so that iOS does not zoom the page on tapping it */
+@media (max-width: 46rem) { .lang select { font-size: 1rem; padding: .35rem .5rem; } }

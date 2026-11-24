@@ -4,7 +4,11 @@
 {% block tabs %}{% include "allauth/snippets/entrance_tabs.html" with current="login" %}{% endblock tabs %}
 {% block content %}
     <h1 class="visually-hidden">{% trans "Sign In" %}</h1>
-    <p class="lede">{% trans "One account for Gemp, Red Book and the rest of the Player's Council." %}</p>
+    {% if asking_app %}
+        <p class="lede">{% blocktranslate with app=asking_app %}Sign in to carry on to <strong translate="no">{{ app }}</strong>.{% endblocktranslate %} {% trans "It uses your Player's Council account, as Gemp, Red Book and the rest do." %}</p>
+    {% else %}
+        <p class="lede">{% trans "One account for Gemp, Red Book and the rest of the Player's Council." %}</p>
+    {% endif %}
     {% url 'account_login' as login_action %}
     {% element form form=form method="post" action=login_action tags="entrance,login" %}
         {% slot body %}

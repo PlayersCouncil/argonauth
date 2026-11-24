@@ -107,6 +107,17 @@ class AccountAdapter(DefaultAccountAdapter):
             user.language = language
         return super().save_user(request, user, form, commit=commit)
 
+    def add_message(self, request, level, message_template=None, *args, **kwargs):
+        # "Successfully signed in as frodo" is for someone arriving at their own pages.
+        # On the way through to an app nobody sees it; it then turned up days later on
+        # some unrelated page (audit U-06).
+        if message_template == "account/messages/logged_in.txt":
+            from oidc.views import asking_app
+
+            if asking_app(request):
+                return
+        super().add_message(request, level, message_template, *args, **kwargs)
+
     # --- Mail that a stranger can cause to be sent -------------------------------------
     # Anyone can type anyone's address into the sign-up or "forgot password" form, and
     # each time Argonauth writes to that address from the Council's. Limited here by who

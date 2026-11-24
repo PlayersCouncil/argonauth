@@ -13,6 +13,11 @@ def without_placeholder(field):
         # A phone must not capitalise or "correct" a username: iOS turned frodo into
         # Frodo, and the capital was then the username for good
         attrs.update({"autocapitalize": "none", "autocorrect": "off", "spellcheck": "false"})
+    if field.name == "login":
+        attrs["autocomplete"] = "username"  # allauth says "email"; a username goes here as often
+    if field.name == "code" and type(field.form).__module__.startswith("allauth.mfa"):
+        # Authenticator codes and recovery codes are all digits: the phone's number pad
+        attrs.update({"inputmode": "numeric", "autocomplete": "one-time-code"})
     return field
 
 

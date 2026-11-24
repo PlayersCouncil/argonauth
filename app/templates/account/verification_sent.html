@@ -3,7 +3,11 @@
 {% block head_title %}{% trans "Verify Your Email Address" %}{% endblock head_title %}
 {% block content %}
     <h1>{% trans "Verify Your Email Address" %}</h1>
-    <p>{% blocktranslate %}We have sent you an email. Follow the link in it to finish. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
+    {% if waiting %}
+        <p>{% blocktranslate with email=waiting.email %}We have sent an email to <strong translate="no">{{ email }}</strong>. Follow the link in it to finish. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
+    {% else %}
+        <p>{% blocktranslate %}We have sent you an email. Follow the link in it to finish. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
+    {% endif %}
     {% if waiting %}
         {# Sends it again; waits out the time between sends, counting down (argonauth.js) #}
         <form method="post" action="{% url 'verification_send_again' %}">

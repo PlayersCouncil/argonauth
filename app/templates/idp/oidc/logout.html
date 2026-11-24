@@ -1,0 +1,28 @@
+{% extends "idp/oidc/base.html" %}
+{% load allauth i18n %}
+{% comment %} Shown when an app sends someone here to sign out without proof of who they are (no ID token). {% endcomment %}
+{% block head_title %}{% trans "Sign Out" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Sign Out" %}</h1>
+    {% if asking_app %}
+        <p>{% blocktranslate with app=asking_app %}<strong translate="no">{{ app }}</strong> has signed you out. Sign out of your Player's Council account in this browser as well?{% endblocktranslate %}</p>
+    {% else %}
+        <p>{% trans "Sign out of your Player's Council account in this browser?" %}</p>
+    {% endif %}
+    <p class="notice">{% trans "Any other of the sites you are signed in to keeps you signed in until you sign out there too." %}</p>
+    {% url 'idp:oidc:logout' as action_url %}
+    {% element form method="post" action=action_url no_visible_fields=True %}
+        {% slot body %}
+            {% csrf_token %}
+            {{ form }}
+        {% endslot %}
+        {% slot actions %}
+            {% element button name="action" value="logout" type="submit" %}
+                {% trans 'Sign Out' %}
+            {% endelement %}
+            {% element button name="action" value="stay" tags="secondary" type="submit" %}
+                {% trans 'Stay Signed In' %}
+            {% endelement %}
+        {% endslot %}
+    {% endelement %}
+{% endblock content %}

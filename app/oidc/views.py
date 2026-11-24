@@ -201,6 +201,33 @@ def authorization(request):
     return response
 
 
+def _client_named_in(params):
+    """The app a sign-out request says it is from: by client_id, or by the ID token it sent."""
+    client_id = params.get("client_id")
+    if not client_id and params.get("id_token_hint"):
+        try:  # only to find which app is asking: allauth checks the token itself
+            audience = jwt.decode(params["id_token_hint"], options={"verify_signature": False}).get("aud")
+            client_id = audience if isinstance(audience, str) else None
+        except jwt.PyJWTError:
+            client_id = None
+    return Client.objects.filter(pk=client_id or "").first()
+
+
+def asking_app(request):
+    """The name of the app this page is being shown for, or "": the app whose sign-in
+    request the person is on the way to (it rides along as `next`), or the app that sent
+    them here to sign out. Pages say it, so that someone arriving from Gemp sees "Gemp"
+    (audit U-06). A name only: nothing is decided by it."""
+    if request.path == reverse("idp:oidc:logout"):
+        client = _client_named_in(request.GET) or _client_named_in(request.POST)
+        return client.name if client else ""
+    onward = urlsplit(request.GET.get("next") or request.POST.get("next") or "")
+    if onward.path != reverse("idp:oidc:authorization") or onward.netloc:
+        return ""
+    client = Client.objects.filter(pk=(parse_qs(onward.query).get("client_id") or [""])[0]).first()
+    return client.name if client else ""
+
+
 def logout(request):
     """allauth's sign-out endpoint, sending people back only to an address the app registered.
 
@@ -214,14 +241,7 @@ def logout(request):
         wanted = params.get("post_logout_redirect_uri")
         if not wanted:
             continue
-        client_id = params.get("client_id")
-        if not client_id and params.get("id_token_hint"):
-            try:  # only to find which app is asking: allauth checks the token itself
-                audience = jwt.decode(params["id_token_hint"], options={"verify_signature": False}).get("aud")
-                client_id = audience if isinstance(audience, str) else None
-            except jwt.PyJWTError:
-                client_id = None
-        client = Client.objects.filter(pk=client_id or "").first()
+        client = _client_named_in(params)
         if client is None or wanted not in client.get_post_logout_redirect_uris():
             return _refuse(request, "post_logout_redirect_uri is not an address registered for this app.")
     return allauth_views.logout(request)
