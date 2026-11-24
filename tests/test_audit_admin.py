@@ -60,7 +60,7 @@ def test_an_admin_setting_someones_password_is_in_the_account_log_and_the_person
     assert frodo.check_password(new)
     event = AccountEvent.objects.get(user=frodo, kind="password_set_by_admin")
     assert event.detail == "admin:root"
-    assert [m.to for m in mail.outbox] == [["frodo@example.com"]] and "changed by an admin" in mail.outbox[0].subject
+    assert [m.to for m in mail.outbox] == [["frodo@example.com"]] and "Changed By An Admin" in mail.outbox[0].subject
     # Opening the form, or a form that fails, tells nobody anything
     mail.outbox.clear()
     browser.get(f"/admin/accounts/user/{frodo.pk}/password/")
