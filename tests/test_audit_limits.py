@@ -106,6 +106,29 @@ def test_the_cache_never_deletes_a_row_that_has_not_expired(settings):
             cursor.execute("DROP TABLE cache_under_test")
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_flood_of_other_sign_ins_does_not_lift_a_lockout(settings):
+    """The audit's own scenario, on the cache production uses (made small, to be over its mark at once)."""
+    from django.core.cache import cache
+    from django.db import connection
+
+    settings.CACHES = {"default": {"BACKEND": "argonauth.cache.KeepingDatabaseCache", "LOCATION": "flood_cache", "OPTIONS": {"MAX_ENTRIES": 20}}}
+    call_command("createcachetable", verbosity=0)
+    try:
+        make_user()
+        assert [guess("frodo", ip=f"10.0.0.{n}") for n in range(1, 7)] == ["wrong"] * 5 + ["locked"]
+        for n in range(300):
+            guess(f"nobody{n}", ip=f"10.1.{n // 10}.1")
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) FROM flood_cache")
+            assert cursor.fetchone()[0] > 300
+        assert guess("frodo", ip="10.9.9.9", password=PASSWORD) == "locked"
+    finally:
+        cache.clear()
+        with connection.cursor() as cursor:
+            cursor.execute("DROP TABLE flood_cache")
+
+
 def test_production_uses_that_cache():
     from argonauth import settings as production
 

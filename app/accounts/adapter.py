@@ -109,7 +109,7 @@ class AccountAdapter(DefaultAccountAdapter):
             if request is not None and not allow("mail-caused", address_key(client_ip(request)), *settings.MAIL_CAUSED_PER_ADDRESS):
                 log.warning("Not sending %s: this address has caused too much mail today", template_prefix)
                 return
-            if template_prefix in self.NEVER_WANTED_TWICE and not allow("mail-unwanted", email.lower(), 2, 24 * 60 * 60):
+            if template_prefix in self.NEVER_WANTED_TWICE and not allow("mail-unwanted", email.lower(), *settings.UNWANTED_MAIL_PER_RECIPIENT):
                 return
         super().send_mail(template_prefix, email, context)
 

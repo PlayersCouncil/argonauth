@@ -264,6 +264,10 @@ ACCOUNT_REAUTHENTICATION_METHODS = ["password", "code", "mfa"]
 # Verification, reset and "no such account" mails one network address may cause in a
 # day, to any recipients (accounts/adapter.py). A household or an office is one address.
 MAIL_CAUSED_PER_ADDRESS = (100 * RATE_LIMIT_SCALE, 24 * 60 * 60)
+# "Nobody here has that address" and "that address already has an account": how many of
+# the two together one recipient is sent in a day. (Scaled like the per-address limits:
+# the browser tests register against the same seeded address run after run.)
+UNWANTED_MAIL_PER_RECIPIENT = (2 * RATE_LIMIT_SCALE, 24 * 60 * 60)
 
 # A sign-up form sent back sooner than this after it was drawn is a bot's.
 # It gets the normal "check your email" page and nothing else happens.
