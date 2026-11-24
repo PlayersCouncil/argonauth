@@ -1,22 +1,23 @@
-"""Password hashing sized for the container it runs in (audit R-01).
+"""Password hashing, and the memory it needs (audit R-01).
 
-Django's Argon2 default takes 100 MiB for each hash. The app container has 256 MiB and
-four request threads, so two sign-ins at the same moment were enough to have the kernel
-kill the worker. These are OWASP's minimum Argon2id parameters (19 MiB, two passes, one
-lane): four at once take 76 MiB.
+Argon2id with Django's parameters: 100 MiB, two passes, eight lanes. Each password check
+takes that 100 MiB for a fraction of a second and gives it back. The app has four request
+threads, so four checks can run at once: 400 MiB on top of the 100 to 150 the app uses
+anyway. The container is given 1 GB (Ketura, 2026-11-24). The audit found it at 256 MB,
+where two sign-ins at the same moment had the kernel kill the worker.
 
-docker/docker-compose.yml (mem_limit), docker/entrypoint.sh (--threads) and this file
-belong together; tests/test_capacity.py does the sum and fails if they stop fitting.
-A hash made with other parameters still verifies, and is re-made with these the next
-time its owner signs in. Until then, checking it costs what it was made with: a database
-of hashes made at Django's 100 MiB (a dev database from before this file, or accounts
-imported from elsewhere) can still exhaust the container. There are none in production,
-which has had no accounts under any other setting.
+The parameters are written out here, not inherited, so that a Django upgrade cannot raise
+them unnoticed. docker/docker-compose.yml (mem_limit), docker/entrypoint.sh (--threads)
+and this file belong together: tests/test_audit_limits.py does the sum and fails if they
+stop fitting. Change one, check the others.
+
+A hash made with other parameters still verifies, at the cost it was made with, and is
+re-made with these the next time its owner signs in.
 """
 from django.contrib.auth.hashers import Argon2PasswordHasher
 
 
 class Argon2Hasher(Argon2PasswordHasher):
-    memory_cost = 19456  # KiB
+    memory_cost = 102400  # KiB
     time_cost = 2
-    parallelism = 1
+    parallelism = 8  # lanes share the memory: this does not multiply it

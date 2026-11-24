@@ -115,7 +115,8 @@ services:
     security_opt:
       - no-new-privileges:true
     # Sized together with the password hasher and gunicorn's threads: app/argonauth/hashers.py
-    mem_limit: 256m
+    # A cap, not a reservation: idle, the app uses 100 to 150 MB.
+    mem_limit: 1g
     # "docker ps" says (unhealthy) when the app has stopped answering
     healthcheck:
       test: ["CMD", "python", "/srv/app/healthcheck.py"]

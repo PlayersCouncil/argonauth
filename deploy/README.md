@@ -17,8 +17,11 @@ What has and has not been tried is at the end, under "What Was Tested".
 
 ## Before The First Start
 
-1. **Memory.** `free -m` on the droplet. Argonauth needs about 200 MB (app about 70,
-   database about 100 idle). The compose file caps them at 256 MB and 512 MB.
+1. **Memory.** `free -m` on the droplet. Idle, Argonauth uses about 250 MB (app 100 to
+   150, database about 100). Each password check takes another 100 MB for a fraction of a
+   second, up to four at once, so the droplet needs about 550 MB free for the app at its
+   own busy moments. The compose file caps the containers at 1 GB and 512 MB; a cap
+   reserves nothing.
 2. **DNS.** An A record `auth.lotrtcgpc.net` to the prod droplet, and a certificate that
    covers the name.
 3. **Mail.** A sender `accounts@lotrtcgpc.net`, and its SMTP host,
@@ -281,9 +284,11 @@ reason; each request line there starts with the visitor's address as nginx repor
 Set `ARGONAUTH_ERROR_EMAILS` in `docker/.env` to be mailed when a page fails with a server
 error: without it nobody is told.
 
-The app container has 256 MB. That fits four password checks at once with room to spare
-(`app/argonauth/hashers.py` has the sum). If accounts are ever imported with password
-hashes made elsewhere, read that file first.
+The app container is capped at 1 GB. Four password checks at once, the most there can
+be, take about 550 MB with the app itself (`app/argonauth/hashers.py` has the sum), and
+`docker stats argonauth` should show it back at 100 to 150 MB between sign-ins. If the
+droplet itself runs short at such a moment, the host's kernel chooses what to kill, and
+it may not be this container: check `free -m` before blaming the app.
 
 ## Upgrading
 
@@ -387,9 +392,10 @@ Tried, on a Linux machine with Docker 29, nginx 1.24 and MariaDB 11.4 (not the d
   (syntax only: not run against traffic, so the new limits, the connection limit and the
   quiet log line for secret links are untested in use); `backup.sh` and `restore.sh`
   against a running MariaDB, plain and encrypted, into a scratch container (sessions and
-  tokens absent from the dump and empty after the restore); three bursts of 16 wrong
-  passwords at the running 256 MB container (no worker killed; before, two at once
-  killed it); the container health check.
+  tokens absent from the dump and empty after the restore); bursts of 16 wrong
+  passwords at the running container, with 100 MiB hashes in 1 GB (72 MiB idle, 480 MiB at
+  the peak, 75 MiB five seconds later; in 256 MB, two at once killed the worker); the container
+  health check.
 
 Not tried:
 

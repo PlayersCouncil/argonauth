@@ -44,10 +44,11 @@ def test_every_request_thread_can_hash_at_once_inside_the_containers_memory():
 
     hasher = import_string(production.PASSWORD_HASHERS[0])
     threads = int(re.search(r"--threads (\d+)", (ROOT / "docker/entrypoint.sh").read_text()).group(1))
-    limit = int(re.search(r"argonauth:.*?mem_limit:\s*(\d+)m", (ROOT / "docker/docker-compose.yml").read_text(), re.S).group(1))
-    idle = 100  # MiB: gunicorn's master and one loaded worker, as the audit measured them
+    amount, unit = re.search(r"argonauth:.*?mem_limit:\s*(\d+)([mg])", (ROOT / "docker/docker-compose.yml").read_text(), re.S).groups()
+    limit = int(amount) * {"m": 1, "g": 1024}[unit]
+    idle = 150  # MiB: gunicorn's master and one loaded worker (the audit measured 100; 150 was seen after a burst)
     assert idle + threads * hasher.memory_cost / 1024 <= limit * 0.75
-    # OWASP's floor for Argon2id
+    # Never below OWASP's floor for Argon2id
     assert hasher.memory_cost >= 19456 and hasher.time_cost >= 2
 
 
