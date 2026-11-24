@@ -13,6 +13,8 @@ from allauth.idp.oidc.internal.oauthlib.server import get_server
 from allauth.idp.oidc.internal.oauthlib.utils import convert_response, extract_params, respond_html_error
 from allauth.idp.oidc.models import Client
 
+from argonauth.ratelimit import address_key, allow, blocked, client_ip
+
 SCOPES_SUPPORTED = ["openid", "profile", "email", "links"]
 CLAIMS_SUPPORTED = [
     "sub", "preferred_username", "display_name", "name", "email", "email_verified", "locale", "links",
@@ -99,7 +101,18 @@ class TokenView(allauth_views.TokenView):
     def post(self, request):
         if request.POST.get("grant_type") != Client.GrantType.AUTHORIZATION_CODE:
             return JsonResponse({"error": "unsupported_grant_type"}, status=400)
-        return super().post(request)
+        # Each wrong client secret costs a slow password hash, and client IDs are public.
+        # An address that keeps getting it wrong is refused before the next hash (audit
+        # R-01). Right secrets are never counted: an app's server redeems every code from
+        # one address.
+        address = address_key(client_ip(request))
+        limit = settings.TOKEN_CLIENT_AUTH_FAILURES
+        if blocked("token-auth", address, *limit):
+            return JsonResponse({"error": "slow_down", "error_description": "Too many failed requests."}, status=429)
+        response = super().post(request)
+        if response.status_code == 401:
+            allow("token-auth", address, *limit)
+        return response
 
     def _create_token_response(self, request, *, user=None, data=None):
         server = get_server()

@@ -105,6 +105,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.middleware.AccountLanguageMiddleware",
     "accounts.middleware.StalePendingSignInMiddleware",
+    "accounts.middleware.AnonymousSessionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "argonauth.middleware.StaffTwoFactorMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -162,16 +163,25 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SILENCED_SYSTEM_CHECKS = ["models.W036"]
 
 # Rate limits and other short-lived state live in a table: no Redis to patch.
-CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "argonauth_cache"}}
+# Django's own backend evicts live rows once the table is "full"; this one deletes only
+# expired ones (argonauth/cache.py, audit R-02). MAX_ENTRIES is therefore not a size
+# limit: above it, every write first clears out expired rows.
+CACHES = {
+    "default": {
+        "BACKEND": "argonauth.cache.KeepingDatabaseCache",
+        "LOCATION": "argonauth_cache",
+        "OPTIONS": {"MAX_ENTRIES": 100_000},
+    }
+}
 
 # --- Accounts ----------------------------------------------------------------
 AUTH_USER_MODEL = "accounts.User"
-AUTHENTICATION_BACKENDS = [
-    "django.contrib.auth.backends.ModelBackend",
-    "allauth.account.auth_backends.AuthenticationBackend",
-]
+# One backend (accounts/backends.py): Django's ModelBackend (permissions included) with allauth's
+# sign-in rules. With Django's own backend listed as well, every wrong password was hashed
+# twice and usernames were matched a second way (audit R-01, R-03).
+AUTHENTICATION_BACKENDS = ["accounts.backends.SignInBackend"]
 PASSWORD_HASHERS = [
-    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "argonauth.hashers.Argon2Hasher",  # Argon2id sized for the container: see that file
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
 ]
 AUTH_PASSWORD_VALIDATORS = [
@@ -186,7 +196,11 @@ AUTH_PASSWORD_VALIDATORS = [
 ACCOUNT_LOGIN_METHODS = {"username", "email"}
 ACCOUNT_SIGNUP_FIELDS = ["username*", "email*", "password1*", "password2*"]
 ACCOUNT_SIGNUP_FORM_CLASS = "accounts.forms.SignupExtras"
-ACCOUNT_FORMS = {"login": "accounts.allauth_forms.LoginForm", "signup": "accounts.allauth_forms.SignupForm"}
+ACCOUNT_FORMS = {
+    "login": "accounts.allauth_forms.LoginForm",
+    "signup": "accounts.allauth_forms.SignupForm",
+    "change_password": "accounts.allauth_forms.ChangePasswordForm",
+}
 # Rate limits, stated here so that an allauth upgrade cannot change them
 # quietly. "ip" limits are scaled by ARGONAUTH_RATE_LIMIT_SCALE, which exists
 # for one reason: the browser tests sign up and sign in hundreds of times a
@@ -214,8 +228,9 @@ def _ip(count, period):
 ACCOUNT_RATE_LIMITS = {
     "signup": _ip(10, "m"),
     "login": _ip(30, "m"),
-    # Wrong passwords: per address, and five per account every five minutes
-    "login_failed": f"{_ip(10, 'm')},5/{LOCKOUT_SECONDS}s/key",
+    # Wrong passwords or codes: five per account every five minutes. The account is the
+    # one the sign-in resolves to (accounts/adapter.py). Per address: LOGIN_FAILURES_PER_ADDRESS.
+    "login_failed": f"5/{LOCKOUT_SECONDS}s/key",
     "reset_password": f"{_ip(10, 'm')},3/m/key",
     "reset_password_from_key": _ip(20, "m"),
     "reauthenticate": "10/m/user",
@@ -224,6 +239,12 @@ ACCOUNT_RATE_LIMITS = {
     # One verification email per address a minute: the "Send Again" button counts the same time down
     "confirm_email": f"1/{RESEND_SECONDS}s/key",
 }
+
+# Wrong passwords from one address, whoever they were aimed at (limit, seconds)
+LOGIN_FAILURES_PER_ADDRESS = (10 * RATE_LIMIT_SCALE, 60)
+# Which proofs "enter your password again" accepts, pinned so that an allauth upgrade
+# cannot add one. The emailed code is only for accounts with no password: accounts/adapter.py.
+ACCOUNT_REAUTHENTICATION_METHODS = ["password", "code", "mfa"]
 
 # A sign-up form sent back sooner than this after it was drawn is a bot's.
 # It gets the normal "check your email" page and nothing else happens.
@@ -315,12 +336,15 @@ REDBOOK_URL = env("ARGONAUTH_REDBOOK_URL", "https://redbook.lotrtcgpc.net")
 # --- Link API (mellon-plan 02) -----------------------------------------------
 # (limit, period in seconds)
 LINK_API_RATE_LIMITS = {
-    "auth_per_ip": (60 * RATE_LIMIT_SCALE, 60),  # WRONG client secrets from one address
+    "auth_per_ip": (60 * RATE_LIMIT_SCALE, 60),  # calls from one address that fail to authenticate
     # All calls by one app. Gemp looks a link up every time someone enters a Gemp
     # account (mellon-plan 08, request 7): do not lower this without asking Gemp.
     "per_client": (300, 60),
     "per_user": (20, 3600),       # link assertions for one person by one app
 }
+
+# Wrong client secrets from one address at the token endpoint (limit, seconds)
+TOKEN_CLIENT_AUTH_FAILURES = (30 * RATE_LIMIT_SCALE, 60)
 
 # A stand-in provider with a form instead of a real service, so the social
 # flows (sign-up, connect, "you already have an account") can be walked through
@@ -353,6 +377,9 @@ if INSTANCE != "argonauth":
     CSRF_COOKIE_NAME = f"{INSTANCE}_csrftoken"
     LANGUAGE_COOKIE_NAME = f"{INSTANCE}_language"
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
+# A session nobody has signed in to (someone part-way through signing in or up, or a
+# stranger who pressed a "Log in with" button) is kept only this long (audit R-09)
+ANONYMOUS_SESSION_AGE = 24 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True  # sliding: 30 days from last use
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"

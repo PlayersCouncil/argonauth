@@ -8,6 +8,7 @@ from django.core import signing
 from django.utils.translation import gettext_lazy as _
 
 from allauth.account.adapter import get_adapter
+from allauth.account.forms import ChangePasswordForm as AllauthChangePasswordForm
 from allauth.account.forms import LoginForm as AllauthLoginForm
 from allauth.account.forms import SignupForm as AllauthSignupForm
 
@@ -17,6 +18,15 @@ class LoginForm(AllauthLoginForm):
         super().__init__(*args, **kwargs)
         self.fields["login"].label = _("Username or email")
 
+
+class ChangePasswordForm(AllauthChangePasswordForm):
+    def clean_oldpassword(self):
+        # Checked the way a sign-in is, so that wrong guesses here count toward the same
+        # five-per-account lockout. allauth compares the password directly, which gave
+        # whoever held a signed-in browser five guesses a minute for ever (audit R-26).
+        if not get_adapter().reauthenticate(self.user, self.cleaned_data.get("oldpassword", "")):
+            raise get_adapter().validation_error("enter_current_password")
+        return self.cleaned_data["oldpassword"]
 
 
 _stamp = signing.TimestampSigner(salt="argonauth.signup.rendered")

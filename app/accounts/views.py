@@ -1,9 +1,12 @@
+from functools import wraps
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.utils import translation
@@ -173,3 +176,17 @@ def verification_send_again(request):
         # The same words whether or not anything went out (see accounts/verification.py)
         messages.info(request, _("Verification email sent again to %(email)s.") % {"email": email})
     return redirect("account_email_verification_sent")
+
+
+def reauthentication_code(view):
+    """allauth's two "send me a code instead of my password" pages, for accounts that have
+    no password only (accounts/adapter.py, get_reauthentication_methods). For anyone else
+    they do not exist."""
+
+    @wraps(view)
+    def guarded(request, *args, **kwargs):
+        if request.user.is_authenticated and request.user.has_usable_password():
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return guarded

@@ -8,7 +8,6 @@ The system is never in the request: it comes from the client's registration,
 so an app can only ever assert links for its own system.
 """
 import base64
-import binascii
 import json
 import time
 
@@ -20,7 +19,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from allauth.idp.oidc.models import Client, Token
 
-from argonauth.ratelimit import allow, blocked, client_ip
+from argonauth.ratelimit import address_key, allow, blocked, client_ip
 
 from . import services
 from .models import ClientProfile, Link
@@ -61,30 +60,32 @@ def _secret_is_right(client, secret):
 def _authenticate_client(request):
     """Returns (client, profile, None) or (None, None, error response)."""
     ip = client_ip(request)
+    address = address_key(ip)
     limits = settings.LINK_API_RATE_LIMITS
-    unauthorized = _error(401, "invalid_client", "Client authentication failed.")
+    # Checking a secret is deliberately slow, and every refusal is written to the log; an
+    # address that keeps failing is turned away before either. Only calls that fail to
+    # authenticate are counted (whatever is wrong with them, a missing or mangled header
+    # included): an app's own server makes all its calls from one address (Gemp looks a
+    # link up at every sign-in), and its limit is the per-client one below.
+    if blocked("linkapi-auth", address, *limits["auth_per_ip"]):
+        return None, None, _error(429, "rate_limited", "Too many requests.")
     header = request.META.get("HTTP_AUTHORIZATION", "")
     scheme, _, encoded = header.partition(" ")
     try:
         client_id, _, secret = base64.b64decode(encoded, validate=True).decode("utf-8").partition(":")
-    except (binascii.Error, UnicodeDecodeError):
+    except ValueError:  # not base64, not UTF-8, or not even ASCII
         client_id = secret = ""
-    client = None
+    client = candidate = None
     if scheme.lower() == "basic" and client_id and secret:
-        # Checking a secret is deliberately slow; an address that keeps guessing wrong is
-        # turned away before the check. Only wrong secrets are counted: an app's own server
-        # makes all its calls from one address (Gemp looks a link up at every sign-in), and
-        # its limit is the per-client one below.
-        if blocked("linkapi-auth", ip, *limits["auth_per_ip"]):
-            return None, None, _error(429, "rate_limited", "Too many requests.")
         candidate = Client.objects.filter(pk=client_id, type=Client.Type.CONFIDENTIAL).first()
         if candidate and _secret_is_right(candidate, secret):
             client = candidate
-        else:
-            allow("linkapi-auth", ip, *limits["auth_per_ip"])
     if client is None:
-        services.record("auth", "invalid_client", actor=client_id, ip=ip)
-        return None, None, unauthorized
+        allow("linkapi-auth", address, *limits["auth_per_ip"])
+        # The log names a client only if there is one by that name: what a stranger typed
+        # is not written down as who was speaking
+        services.record("auth", "invalid_client", actor=candidate.pk if candidate else "", ip=ip)
+        return None, None, _error(401, "invalid_client", "Client authentication failed.")
     if not allow("linkapi-client", client.pk, *limits["per_client"]):
         return None, None, _error(429, "rate_limited", "Too many requests.")
     profile = ClientProfile.objects.filter(client=client).first()

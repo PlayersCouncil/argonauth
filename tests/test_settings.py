@@ -71,5 +71,5 @@ def test_production_uses_argon2_and_secure_cookies():
     full = {"PATH": os.environ["PATH"], "DJANGO_SETTINGS_MODULE": "argonauth.settings", **PROD}
     result = subprocess.run([sys.executable, "-c", code], cwd=APP, env=full, capture_output=True, text=True)
     assert result.stdout.split() == [
-        "django.contrib.auth.hashers.Argon2PasswordHasher", "True", "True", "True", "False",
+        "argonauth.hashers.Argon2Hasher", "True", "True", "True", "False",
     ], result.stderr

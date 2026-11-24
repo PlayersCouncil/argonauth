@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
+from allauth.account import views as allauth_account
 from allauth.account.decorators import secure_admin_login
 
 from accounts import views
@@ -25,6 +26,17 @@ urlpatterns = [
     # Ahead of allauth's page at the same address: ours has the Send Again button
     path("accounts/confirm-email/", views.verification_sent, name="account_email_verification_sent"),
     path("accounts/confirm-email/send-again/", views.verification_send_again, name="verification_send_again"),
+    # Ahead of allauth's: an emailed code instead of the password, for accounts without one only
+    path(
+        "accounts/reauthenticate/code/",
+        views.reauthentication_code(allauth_account.request_reauthentication_code),
+        name="account_request_reauthentication_code",
+    ),
+    path(
+        "accounts/reauthenticate/code/confirm/",
+        views.reauthentication_code(allauth_account.confirm_reauthentication_code),
+        name="account_confirm_reauthentication_code",
+    ),
     path("accounts/", include("allauth.urls")),
     # Discovery document, signing keys, authorize/token/userinfo/logout: listed by hand
     path("", include("oidc.urls")),

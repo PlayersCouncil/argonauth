@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.shortcuts import redirect
 from django.utils import translation
 
@@ -50,3 +51,26 @@ class StalePendingSignInMiddleware:
                     stagekit.clear_login(request)
                     return redirect("account_login")
         return self.get_response(request)
+
+
+class AnonymousSessionMiddleware:
+    """A session with nobody signed in is short-lived (settings.ANONYMOUS_SESSION_AGE);
+    it gets the ordinary thirty days once someone signs in to it. Without this, every
+    press of a "Log in with" button by a stranger left a row for thirty days (audit R-09)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        session = getattr(request, "session", None)
+        if session is None or session.is_empty():
+            return response
+        short = settings.ANONYMOUS_SESSION_AGE
+        marked = session.get("_session_expiry") == short
+        if not request.user.is_authenticated:
+            if not marked:
+                session.set_expiry(short)
+        elif marked:
+            session.set_expiry(settings.SESSION_COOKIE_AGE)
+        return response

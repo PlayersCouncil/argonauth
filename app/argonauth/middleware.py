@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils.http import urlencode
 from django.utils.translation import gettext as _
 
 # Everything from this origin only; nothing inline. The two exceptions:
@@ -40,7 +42,14 @@ class SecurityHeadersMiddleware:
 
 
 class StaffTwoFactorMiddleware:
-    """Staff may use the admin and the mod queue only with two-factor sign-in switched on (decision D5)."""
+    """Staff may use the admin and the mod queue only with two-factor sign-in switched on
+    (decision D5), and only in a browser session that has itself given a code.
+
+    The second half matters when two-factor is switched on after a session began: a
+    session opened with the password alone, by whoever had it, would otherwise be let in
+    the moment the account gained an authenticator (audit R-17). Such a session is asked
+    for a code once, and then carries on to where it was going.
+    """
 
     PATHS = ("/admin/", "/moderation/")
 
@@ -50,6 +59,7 @@ class StaffTwoFactorMiddleware:
     def __call__(self, request):
         user = getattr(request, "user", None)
         if request.path.startswith(self.PATHS) and user is not None and user.is_authenticated and user.is_staff:
+            from allauth.account.internal.flows.login import get_authentication_records
             from allauth.mfa.utils import is_mfa_enabled
 
             if not is_mfa_enabled(user):
@@ -57,4 +67,6 @@ class StaffTwoFactorMiddleware:
                     request, _("Staff accounts must switch on two-factor authentication before using the admin.")
                 )
                 return redirect("mfa_index")
+            if not any(record.get("method") == "mfa" for record in get_authentication_records(request, user)):
+                return redirect(f"{reverse('mfa_reauthenticate')}?{urlencode({'next': request.get_full_path()})}")
         return self.get_response(request)

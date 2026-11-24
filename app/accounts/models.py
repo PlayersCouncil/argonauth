@@ -98,3 +98,14 @@ class AccountEvent(models.Model):
 
     def __str__(self):
         return f"{self.at:%Y-%m-%d %H:%M} {self.kind} {self.detail}"
+
+
+class RateCount(models.Model):
+    """One counter of argonauth/ratelimit.py: how often something happened since the
+    first time in the current period. A table of its own, not the cache, so that a
+    counter is added to in one statement (two requests at once cannot both read 2 and
+    both write 3) and lasts exactly as long as its period (audit R-11)."""
+
+    name = models.CharField(max_length=64, unique=True)  # a digest of what is being counted
+    count = models.PositiveIntegerField(default=1)
+    expires = models.DateTimeField(db_index=True)
