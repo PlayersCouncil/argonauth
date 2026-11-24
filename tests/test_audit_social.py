@@ -129,6 +129,20 @@ def test_an_address_the_database_merely_sorts_as_equal_is_a_different_address(lo
     assert dummy_login(Browser(), 2, lookalike)["Location"] != PAGE
 
 
+def test_the_owner_of_an_address_can_verify_it_after_someone_verified_a_look_alike(client):
+    """MariaDB only in effect: there the two addresses used to collide in the unique index."""
+    mallory = make_user("mallory", "Mallory")
+    EmailAddress.objects.create(user=mallory, email="frodo@gmäil.com", verified=True, primary=False)
+    assert sign_up(client, username="Frodo", email="frodo@gmail.com").status_code == 302
+    assert client.post(link(r"https?://\S+/accounts/confirm-email/\S+")).status_code == 302
+    assert EmailAddress.objects.get(email="frodo@gmail.com").verified
+    # The rule itself still holds: one verified owner per address
+    from django.db import IntegrityError, transaction
+
+    with pytest.raises(IntegrityError), transaction.atomic():
+        EmailAddress.objects.create(user=mallory, email="frodo@gmail.com", verified=True, primary=False)
+
+
 # --- R-23, R-31, R-32: providers ------------------------------------------------------------------
 
 @pytest.mark.parametrize("path", [

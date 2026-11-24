@@ -8,7 +8,10 @@ lane): four at once take 76 MiB.
 docker/docker-compose.yml (mem_limit), docker/entrypoint.sh (--threads) and this file
 belong together; tests/test_capacity.py does the sum and fails if they stop fitting.
 A hash made with other parameters still verifies, and is re-made with these the next
-time its owner signs in.
+time its owner signs in. Until then, checking it costs what it was made with: a database
+of hashes made at Django's 100 MiB (a dev database from before this file, or accounts
+imported from elsewhere) can still exhaust the container. There are none in production,
+which has had no accounts under any other setting.
 """
 from django.contrib.auth.hashers import Argon2PasswordHasher
 

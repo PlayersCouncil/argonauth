@@ -35,7 +35,7 @@ case "$DUMP" in
 *.gpg)
     PASSPHRASE_FILE=$(setting ARGONAUTH_BACKUP_PASSPHRASE_FILE)
     [ -s "$PASSPHRASE_FILE" ] || { echo "restore: $DUMP is encrypted and ARGONAUTH_BACKUP_PASSPHRASE_FILE is not set or not readable" >&2; exit 1; }
-    reader() { gpg --batch --quiet --decrypt --passphrase-file "$PASSPHRASE_FILE" "$DUMP" | gzip -dc; } ;;
+    reader() { gpg --batch --quiet --pinentry-mode loopback --decrypt --passphrase-file "$PASSPHRASE_FILE" "$DUMP" | gzip -dc; } ;;
 *)
     reader() { gzip -dc "$DUMP"; } ;;
 esac

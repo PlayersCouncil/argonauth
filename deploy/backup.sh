@@ -70,7 +70,7 @@ if ! gzip -dc "$PLAIN" | tail -n 1 | grep -q '^-- Dump completed'; then
     exit 1
 fi
 if [ -n "$PASSPHRASE_FILE" ]; then
-    gpg --batch --yes --quiet --symmetric --cipher-algo AES256 --passphrase-file "$PASSPHRASE_FILE" --output "$OUT" "$PLAIN"
+    gpg --batch --yes --quiet --pinentry-mode loopback --symmetric --cipher-algo AES256 --passphrase-file "$PASSPHRASE_FILE" --output "$OUT" "$PLAIN"
     rm -f -- "$PLAIN"
 else
     mv "$PLAIN" "$OUT"

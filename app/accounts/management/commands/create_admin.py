@@ -37,7 +37,7 @@ class Command(BaseCommand):
             check_username_available(username)
         except ValidationError as e:
             raise CommandError("; ".join(e.messages))
-        if EmailAddress.objects.filter(email__iexact=email, verified=True).exists():
+        if EmailAddress.objects.filter(email=email, verified=True).exists():
             raise CommandError(f"{email} already belongs to an account.")
 
         password = options["password"]

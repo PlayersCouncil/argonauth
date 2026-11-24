@@ -90,7 +90,11 @@ class ArgonauthUserAdmin(UserAdmin):
         return "On" if two_factor.is_on(obj) else "Off"
 
     def get_search_results(self, request, queryset, search_term):
-        # Searching through emails and links joins tables: one row per person all the same
+        # Searching through emails and links joins tables: one row per person all the same.
+        # Addresses are stored in lower case and compared exactly (migration 0009), so an
+        # address typed with capitals is looked for in lower case.
+        if "@" in search_term:
+            search_term = search_term.lower()
         queryset, _ = super().get_search_results(request, queryset, search_term)
         return queryset, True
 

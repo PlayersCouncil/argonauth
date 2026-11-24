@@ -16,7 +16,7 @@ def accounts_matching(who):
         pass
     wanted = who.lower()
     found = {user.pk: user for user in User.objects.filter(username__iexact=who) if user.username.lower() == wanted}
-    for user in User.objects.filter(emailaddress__email__iexact=who).distinct():
+    for user in User.objects.filter(emailaddress__email=wanted).distinct():
         if any(email.lower() == wanted for email in user.emailaddress_set.values_list("email", flat=True)):
             found[user.pk] = user
     return list(found.values())

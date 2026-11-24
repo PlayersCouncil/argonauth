@@ -87,9 +87,6 @@ msgstr "##That username is reserved.##"
 msgid "That username was in use recently and isn't available yet."
 msgstr "##That username was in use recently and isn't available yet.##"
 
-msgid "Two-factor sign-in was removed from your account"
-msgstr "##Two-factor sign-in was removed from your account##"
-
 msgid "Your username request"
 msgstr "##Your username request##"
 
@@ -135,6 +132,13 @@ msgid ""
 "Usernames are 3 to 30 characters: letters, digits, underscore and hyphen."
 msgstr ""
 "##Usernames are 3 to 30 characters: letters, digits, underscore and hyphen.##"
+
+msgid ""
+"That contains a character that cannot be shown. Type it again without "
+"pasting."
+msgstr ""
+"##That contains a character that cannot be shown. Type it again without "
+"pasting.##"
 
 msgid "Profile saved."
 msgstr "##Profile saved.##"
@@ -408,6 +412,22 @@ msgstr ""
 "\n"
 "If it wasn't you, ignore this email. Nothing has been connected, and nothing "
 "will be without the code.##"
+
+#, python-format
+msgid ""
+"An admin has set a new password on your PC account (%(name)s).\n"
+"\n"
+"If you asked for this, use \"Forgot your password?\" on the sign-in page to "
+"choose one only you know.\n"
+"\n"
+"If you did not ask for this, tell a Council admin straight away."
+msgstr ""
+"##An admin has set a new password on your PC account (%(name)s).\n"
+"\n"
+"If you asked for this, use \"Forgot your password?\" on the sign-in page to "
+"choose one only you know.\n"
+"\n"
+"If you did not ask for this, tell a Council admin straight away.##"
 
 #, python-format
 msgid ""
