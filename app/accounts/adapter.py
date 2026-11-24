@@ -2,8 +2,10 @@ import logging
 import unicodedata
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
@@ -150,8 +152,21 @@ class AccountAdapter(DefaultAccountAdapter):
         claimed = super().get_http_user_agent(request)
         return "".join(ch if ch.isprintable() and ord(ch) < 127 else "?" for ch in claimed)[:200]
 
+    def send_confirmation_mail(self, request, emailconfirmation, signup):
+        super().send_confirmation_mail(request, emailconfirmation, signup)
+        if request is not None:
+            request.argonauth_verification_mail_sent = True
+
     def respond_email_verification_sent(self, request, user):
         # Remember whose email this browser is waiting on, for the "Send Again" button
         # on the page it is about to see (accounts/verification.py)
         verification.waiting_on(request, user)
+        if user is not None and request.path == reverse("account_login"):
+            # The right password, but the address is not verified yet: the page that follows
+            # says "we have sent you an email" and nothing about why they are not signed in
+            # (audit U-16). Whether a fresh link went out depends on the one-a-minute limit.
+            if getattr(request, "argonauth_verification_mail_sent", False):
+                messages.info(request, _("You can't sign in until your email address is confirmed, so we've sent you the link again."))
+            else:
+                messages.info(request, _("You can't sign in until your email address is confirmed. Follow the link in the email we sent you."))
         return super().respond_email_verification_sent(request, user)
