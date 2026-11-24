@@ -1,0 +1,1 @@
+{% load i18n %}{% blocktranslate with provider=sociallogin.account.get_provider.name %}That {{ provider }} login is already connected to a different PC account, so it wasn't connected to this one.{% endblocktranslate %}

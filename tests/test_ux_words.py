@@ -127,3 +127,45 @@ def test_on_the_way_to_an_app_the_check_stays_in_the_entrance_layout():
     page = browser.get(address).content.decode()
     assert "<h1>Confirm It's You</h1>" in page
     assert '<nav class="side"' not in page and 'class="gate"' in page
+
+
+# --- U-31, U-32: Connected Logins ------------------------------------------------------------
+
+def social_only_browser():
+    import time
+
+    from allauth.socialaccount.models import SocialAccount
+
+    user = make_user()
+    user.set_unusable_password()
+    user.save()
+    account = SocialAccount.objects.create(user=user, provider="dummy", uid="77")
+    browser = Browser()
+    browser.force_login(user)
+    session = browser.session
+    session["account_authentication_methods"] = [{"method": "socialaccount", "at": time.time(), "provider": "dummy", "uid": "77"}]
+    session.save()
+    return browser, account
+
+
+def test_removing_the_only_way_in_says_it_was_refused_and_offers_a_password():
+    browser, account = social_only_browser()
+    page = browser.post("/accounts/3rdparty/", {"account": account.pk}, follow=True).content.decode()
+    assert "You can&#x27;t remove your only way to sign in. Set a password first, then remove this login." in page
+    assert 'href="/accounts/password/set/">Set a Password</a>' in page
+    assert "no password set up" not in page
+    assert type(account).objects.filter(pk=account.pk).exists()
+
+
+def test_connected_logins_is_hyphenated_and_connecting_names_the_service():
+    from .helpers import dummy_login
+
+    browser, _ = signed_in()
+    page = browser.get("/accounts/3rdparty/").content.decode()
+    assert "<h2>Add Third-Party Login</h2>" in page and "Argonauth" not in page
+    response = dummy_login(browser, 501, "whatever@example.com", process="connect")
+    if "/accounts/reauthenticate/" in response.get("Location", ""):
+        response = browser.post(response["Location"], {"password": PASSWORD})
+    page = browser.get(response["Location"], follow=True).content.decode()
+    assert "Dummy is connected. You can now use it to sign in." in page
+    assert "The third-party account has been connected." not in page

@@ -23,6 +23,7 @@ from django.dispatch import receiver
 from django.http import Http404
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from allauth.account.signals import user_logged_in
 from allauth.core.exceptions import ImmediateHttpResponse
@@ -62,6 +63,17 @@ def _existing_account_for(sociallogin):
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
+    # Removing a login on Connected Logins is refused when it is the only way in. allauth's
+    # "Your account has no password set up." did not say that anything was refused, or why
+    # (audit U-31). The page adds a "Set a Password" button under the first.
+    error_messages = {
+        **DefaultSocialAccountAdapter.error_messages,
+        "no_password": gettext_lazy("You can't remove your only way to sign in. Set a password first, then remove this login."),
+        "no_verified_email": gettext_lazy(
+            "You can't remove this login until your account has a confirmed email address. Add one under Email Addresses first."
+        ),
+    }
+
     def get_app(self, request, provider, client_id=None):
         # A provider that is not set up (no client id in docker/.env) does not exist.
         # allauth routes its addresses all the same, and they answered with a server error.
