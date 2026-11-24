@@ -92,14 +92,14 @@ def test_authenticator_secrets_and_recovery_seeds_are_encrypted_in_the_database(
     adapter = get_adapter()
     assert adapter.decrypt(Authenticator.objects.get(user=frodo, type="totp").data["secret"]) == SECRET
     assert adapter.decrypt("PLAINFROMBEFORE") == "PLAINFROMBEFORE"
-    # After the secret key is changed, the old one (SSO_SECRET_KEY_OLD) still reads it...
+    # After the secret key is changed, the old one (ARGONAUTH_SECRET_KEY_OLD) still reads it...
     sealed = adapter.encrypt(SECRET)
     settings.SECRET_KEY_FALLBACKS = [settings.SECRET_KEY]
     settings.SECRET_KEY = "a different key altogether"
     assert adapter.decrypt(sealed) == SECRET
     # ...and without it, the failure says what to look at
     settings.SECRET_KEY_FALLBACKS = []
-    with pytest.raises(ValueError, match="SSO_SECRET_KEY"):
+    with pytest.raises(ValueError, match="ARGONAUTH_SECRET_KEY"):
         adapter.decrypt(sealed)
 
 

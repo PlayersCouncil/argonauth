@@ -1,5 +1,5 @@
 # Argonauth at @HOST@ (instance "@INSTANCE@", checkout @ROOT@).
-# The app container publishes 127.0.0.1:@PORT@ (SSO_PORT in @ROOT@/docker/.env).
+# The app container publishes 127.0.0.1:@PORT@ (ARGONAUTH_PORT in @ROOT@/docker/.env).
 #
 # Written by @ROOT@/deploy/nginx-conf.sh from deploy/nginx/site.conf.template:
 # change the template and run that again, not this file. Install: deploy/README.md, "nginx".

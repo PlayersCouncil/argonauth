@@ -27,10 +27,11 @@ def test_the_page_after_sign_in_offers_the_council_sites():
     response = browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD}, follow=True)
     body = response.content.decode()
     found = re.findall(r'<a class="button" href="([^"]+)" data-app="(\w+)" translate="no">([^<]+)</a>', body)
-    # On a dev machine: local instances of the two that have one, and nothing for the rest
     assert found == [
-        ("http://localhost:17001/gemp-lotr/", "gemp", "GEMP"),
-        ("http://localhost:1300/", "redbook", "RedBook"),
+        ("https://play.lotrtcgpc.net/gemp-lotr/", "gemp", "GEMP"),
+        ("https://redbook.lotrtcgpc.net/", "redbook", "RedBook"),
+        ("https://wiki.lotrtcgpc.net/", "wiki", "LOTR-TCG Wiki"),
+        ("https://forum.lotrtcgpc.net/", "forum", "PC Forum"),
     ]
     assert body.index('class="where-next"') < body.index("<h1>Profile</h1>")  # above everything else on the page
 
@@ -42,15 +43,15 @@ def test_a_site_can_be_pointed_elsewhere_or_switched_off():
     import sys
 
     env = {"PATH": os.environ["PATH"], "DJANGO_SETTINGS_MODULE": "argonauth.settings", **PROD,
-           "SSO_APP_URL_GEMP": "https://play.example.org/gemp-lotr/sso", "SSO_APP_URL_FORUM": "off",
-           "SSO_APP_URL_WIKI": "https://wiki.example.org/",
-           "SSO_APP_URL_REFERENCE": "http://localhost:1632/login"}
+           "ARGONAUTH_APP_URL_GEMP": "https://play.lotrtcgpc.net/gemp-lotr/sso", "ARGONAUTH_APP_URL_FORUM": "off",
+           "ARGONAUTH_APP_URL_REFERENCE": "http://localhost:1632/login"}
     out = subprocess.run([sys.executable, "-c", code], cwd=APP, env=env, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == str([
-        ("gemp", "https://play.example.org/gemp-lotr/sso"),
-        ("wiki", "https://wiki.example.org/"),
-    ])  # no forum; on a server a site with no address (RedBook here) is not offered; no reference client either
+        ("gemp", "https://play.lotrtcgpc.net/gemp-lotr/sso"),
+        ("redbook", "https://redbook.lotrtcgpc.net/"),
+        ("wiki", "https://wiki.lotrtcgpc.net/"),
+    ])  # no forum; and no reference client outside a dev machine
 
 
 # --- Send Again (ENT-18) ---------------------------------------------------------

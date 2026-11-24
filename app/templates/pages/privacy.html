@@ -17,7 +17,7 @@
     <p>{% blocktranslate %}Nothing is sold, shared with advertisers, or used for tracking. There are no analytics on the PC network of sites.{% endblocktranslate %}</p>
 
     <h2 id="removal">{% trans "Removing Your Data" %}</h2>
-    <p>{% blocktranslate %}If you wish to have your account deactivated or removed, email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> from an address on your account. An admin will erase your email addresses, names and sign-in methods. Your account ID and its links are kept, with nothing personal attached, so that nobody else can later claim your old accounts.  Publicly published information, such as posts on Redbook or replays on GEMP, are part of the community's heritage and will not be removed.{% endblocktranslate %}</p>
+    <p>{% blocktranslate %}If you wish to have your account deactivated or removed, email <a href="mailto:accounts@lotrtcgpc.net">accounts@lotrtcgpc.net</a> from an address on your account. An admin will erase your email addresses, names and sign-in methods. Your account ID and its links are kept, with nothing personal attached, so that nobody else can later claim your old accounts.  Publicly published information, such as posts on Redbook or replays on GEMP, are part of the community's heritage and will not be removed.{% endblocktranslate %}</p>
     {% if not user.is_authenticated %}
         <p><a class="button secondary" href="{% url 'account_login' %}">{% trans "Back To Sign In" %}</a></p>
     {% endif %}

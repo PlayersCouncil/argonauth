@@ -4,7 +4,7 @@
 #
 #     sudo /srv/argonauth/deploy/restore.sh /srv/argonauth/backups/argonauth-2026-12-01T0330Z.sql.gz
 #
-# An encrypted dump (.sql.gz.gpg) is decrypted with SSO_BACKUP_PASSPHRASE_FILE
+# An encrypted dump (.sql.gz.gpg) is decrypted with ARGONAUTH_BACKUP_PASSPHRASE_FILE
 # from docker/.env.
 #
 # Afterwards nobody is signed in: sessions, app tokens and rate-limit counters are not
@@ -20,7 +20,7 @@ set -eu
 DUMP=${1:?usage: restore.sh <dump.sql.gz or dump.sql.gz.gpg>}
 [ -r "$DUMP" ] || { echo "restore: cannot read $DUMP" >&2; exit 1; }
 . "$(dirname "$0")/lib.sh"   # INSTANCE, APP, DB: this checkout's own containers
-CONTAINER=${SSO_DB_CONTAINER:-$DB}
+CONTAINER=${ARGONAUTH_DB_CONTAINER:-$DB}
 [ "$CONTAINER" != "$DB" ] || refuse_if_instance_is_another_checkouts
 
 if docker ps --format '{{.Names}}' | grep -qx "$APP" && [ "$CONTAINER" = "$DB" ]; then
@@ -33,8 +33,8 @@ read -r answer
 
 case "$DUMP" in
 *.gpg)
-    PASSPHRASE_FILE=$(setting SSO_BACKUP_PASSPHRASE_FILE)
-    [ -s "$PASSPHRASE_FILE" ] || { echo "restore: $DUMP is encrypted and SSO_BACKUP_PASSPHRASE_FILE is not set or not readable" >&2; exit 1; }
+    PASSPHRASE_FILE=$(setting ARGONAUTH_BACKUP_PASSPHRASE_FILE)
+    [ -s "$PASSPHRASE_FILE" ] || { echo "restore: $DUMP is encrypted and ARGONAUTH_BACKUP_PASSPHRASE_FILE is not set or not readable" >&2; exit 1; }
     reader() { gpg --batch --quiet --pinentry-mode loopback --decrypt --passphrase-file "$PASSPHRASE_FILE" "$DUMP" | gzip -dc; } ;;
 *)
     reader() { gzip -dc "$DUMP"; } ;;

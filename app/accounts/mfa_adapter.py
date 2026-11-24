@@ -21,8 +21,8 @@ class MFAAdapter(DefaultMFAAdapter):
 
     allauth stores them as they are unless told otherwise, so one copy of the database (a
     nightly dump, say) held a working second factor for every account (audit R-06). The
-    key comes from SSO_SECRET_KEY, which lives in docker/.env and not in the
-    database. Changing that key: put the old one in SSO_SECRET_KEY_OLD first, or
+    key comes from ARGONAUTH_SECRET_KEY, which lives in docker/.env and not in the
+    database. Changing that key: put the old one in ARGONAUTH_SECRET_KEY_OLD first, or
     nobody's two-factor can be read any more (deploy/README.md, "Changing The Secret Key").
     """
 
@@ -35,4 +35,4 @@ class MFAAdapter(DefaultMFAAdapter):
         try:
             return _fernet().decrypt(encrypted_text[len(PREFIX):].encode()).decode()
         except InvalidToken:
-            raise ValueError("A two-factor secret cannot be read: has SSO_SECRET_KEY changed? See deploy/README.md.")
+            raise ValueError("A two-factor secret cannot be read: has ARGONAUTH_SECRET_KEY changed? See deploy/README.md.")

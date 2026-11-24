@@ -21,8 +21,8 @@ for dir in /srv/static /srv/secrets; do
     fi
 done
 
-if [ "${SSO_AUTO_MIGRATE:-0}" = "1" ]; then
-    echo "entrypoint: SSO_AUTO_MIGRATE=1, applying migrations"
+if [ "${ARGONAUTH_AUTO_MIGRATE:-0}" = "1" ]; then
+    echo "entrypoint: ARGONAUTH_AUTO_MIGRATE=1, applying migrations"
     python manage.py migrate --noinput
     python manage.py createcachetable
 else
@@ -36,15 +36,15 @@ fi
 # The token signing key lives in the mounted secrets folder (docker/secrets).
 # Locally it is made on first start. On the droplet making it is a deliberate
 # step: it must be backed up, and it must never be silently replaced.
-if [ "${SSO_LOCAL:-0}" = "1" ]; then
+if [ "${ARGONAUTH_LOCAL:-0}" = "1" ]; then
     python manage.py generate_signing_key --if-missing
-elif ! [ -s "${SSO_SIGNING_KEY_FILE:-/srv/secrets/oidc_signing_key.pem}" ]; then
+elif ! [ -s "${ARGONAUTH_SIGNING_KEY_FILE:-/srv/secrets/oidc_signing_key.pem}" ]; then
     echo "entrypoint: there is no token signing key. Create it once (deploy/README.md, 'First Start'):" >&2
     echo "entrypoint:     docker compose run --rm argonauth python manage.py generate_signing_key" >&2
     exit 1
 fi
 
-if [ "${SSO_SEED_DEV:-0}" = "1" ]; then
+if [ "${ARGONAUTH_SEED_DEV:-0}" = "1" ]; then
     python manage.py seed_dev
 fi
 

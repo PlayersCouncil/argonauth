@@ -1,32 +1,32 @@
 # Argonauth: one compose file for every place it runs. What differs between
 # places comes from docker/.env, copied from one of the examples beside this file:
 #
-#   .env.local.example   a dev machine (Docker on Windows included): throwaway secrets, Mailpit
-#   .env.prod.example    a server: real secrets
+#   .env.local.example   a dev box (Docker on Windows included): throwaway secrets, Mailpit
+#   .env.prod.example    the droplet: real secrets
 #
 # Then, from this folder, the same command everywhere:
 #
 #   docker compose up --build
 #
-# Data lives in folders beside this file, bind-mounted so that it can be
-# inspected and backed up from the host and survives any rebuild:
+# Data lives in folders beside this file, bind-mounted as in the other PC
+# projects, so it can be inspected and backed up from the host and survives
+# any rebuild:
 #
 #   database/   MariaDB's data directory
-#   static/     collected CSS/JS: written by the app at start, served by the web server in front
+#   static/     collected CSS/JS: written by the app at start, served by host nginx
 #   secrets/    the token signing key, made once and backed up by hand
 #
-# Everything is published on 127.0.0.1 only; a server puts a web server in front
-# (deploy/nginx/).
+# Everything is published on 127.0.0.1 only; on the droplet host nginx is in front.
 #
-# More than one instance on one machine (a live site and a test site, say):
+# More than one Argonauth on one machine (auth and dev-auth on the droplet, say):
 # each is its own checkout of this repository with its own docker/.env, and the
 # only things that must differ between them are in that file:
 #
-#   SSO_INSTANCE   this one's name. Everything Docker would otherwise share is
-#                  named after it: the compose project, the containers
-#                  (<instance>, <instance>_db, <instance>_mail), the image, and
-#                  the network. Unset, it is "argonauth".
-#   SSO_PORT, SSO_DB_PORT (and SSO_MAIL_PORT locally)
+#   ARGONAUTH_INSTANCE   this one's name. Everything Docker would otherwise share is
+#                        named after it: the compose project, the containers
+#                        (<instance>, <instance>_db, <instance>_mail), the image, and
+#                        the network. Unset, it is "argonauth".
+#   ARGONAUTH_PORT, ARGONAUTH_DB_PORT (and ARGONAUTH_MAIL_PORT locally)
 #
 # Nothing in this file is edited for a second instance. There is no network
 # section on purpose: Compose gives every project a network of its own, named
@@ -35,7 +35,7 @@
 # instance because each instance only sees its own network. No subnets or fixed
 # addresses to keep apart.
 
-name: ${SSO_INSTANCE:-argonauth}
+name: ${ARGONAUTH_INSTANCE:-argonauth}
 
 x-logging: &logging
   driver: json-file
@@ -46,9 +46,9 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
-    image: ${SSO_INSTANCE:-argonauth}:local
-    container_name: ${SSO_INSTANCE:-argonauth}
-    restart: ${SSO_RESTART:?copy one of the .env examples to docker/.env first}
+    image: ${ARGONAUTH_INSTANCE:-argonauth}:local
+    container_name: ${ARGONAUTH_INSTANCE:-argonauth}
+    restart: ${ARGONAUTH_RESTART:?copy one of the .env examples to docker/.env first}
     depends_on:
       argonauth_db:
         condition: service_healthy
@@ -56,47 +56,45 @@ services:
     # never sees the database root password. A new setting must be added here
     # as well as to the .env examples.
     environment:
-      SSO_INSTANCE: ${SSO_INSTANCE:-}
-      SSO_LOCAL: ${SSO_LOCAL:-}
-      SSO_DEBUG: ${SSO_DEBUG:-}
-      SSO_RATE_LIMIT_SCALE: ${SSO_RATE_LIMIT_SCALE:-}
-      SSO_LOCKOUT_SECONDS: ${SSO_LOCKOUT_SECONDS:-}
-      SSO_EXTRA_HOSTS: ${SSO_EXTRA_HOSTS:-}
-      SSO_RESEND_SECONDS: ${SSO_RESEND_SECONDS:-}
-      SSO_SITE_URL: ${SSO_SITE_URL:-}
-      SSO_SECRET_KEY: ${SSO_SECRET_KEY:-}
-      SSO_SECRET_KEY_OLD: ${SSO_SECRET_KEY_OLD:-}
-      SSO_AUTO_MIGRATE: ${SSO_AUTO_MIGRATE:-}
-      SSO_SERVE_STATIC: ${SSO_SERVE_STATIC:-}
-      SSO_SEED_DEV: ${SSO_SEED_DEV:-}
-      SSO_DUMMY_PROVIDER: ${SSO_DUMMY_PROVIDER:-}
-      SSO_LINK_URL_GEMP: ${SSO_LINK_URL_GEMP:-}
-      SSO_LINK_URL_WIKI: ${SSO_LINK_URL_WIKI:-}
-      SSO_LINK_URL_FORUM: ${SSO_LINK_URL_FORUM:-}
-      SSO_APP_URL_GEMP: ${SSO_APP_URL_GEMP:-}
-      SSO_APP_URL_REDBOOK: ${SSO_APP_URL_REDBOOK:-}
-      SSO_APP_URL_WIKI: ${SSO_APP_URL_WIKI:-}
-      SSO_APP_URL_FORUM: ${SSO_APP_URL_FORUM:-}
-      SSO_APP_URL_REFERENCE: ${SSO_APP_URL_REFERENCE:-}
-      SSO_REDBOOK_URL: ${SSO_REDBOOK_URL:-}
+      ARGONAUTH_INSTANCE: ${ARGONAUTH_INSTANCE:-}
+      ARGONAUTH_LOCAL: ${ARGONAUTH_LOCAL:-}
+      ARGONAUTH_DEBUG: ${ARGONAUTH_DEBUG:-}
+      ARGONAUTH_RATE_LIMIT_SCALE: ${ARGONAUTH_RATE_LIMIT_SCALE:-}
+      ARGONAUTH_LOCKOUT_SECONDS: ${ARGONAUTH_LOCKOUT_SECONDS:-}
+      ARGONAUTH_EXTRA_HOSTS: ${ARGONAUTH_EXTRA_HOSTS:-}
+      ARGONAUTH_RESEND_SECONDS: ${ARGONAUTH_RESEND_SECONDS:-}
+      ARGONAUTH_SITE_URL: ${ARGONAUTH_SITE_URL:-}
+      ARGONAUTH_SECRET_KEY: ${ARGONAUTH_SECRET_KEY:-}
+      ARGONAUTH_SECRET_KEY_OLD: ${ARGONAUTH_SECRET_KEY_OLD:-}
+      ARGONAUTH_AUTO_MIGRATE: ${ARGONAUTH_AUTO_MIGRATE:-}
+      ARGONAUTH_SERVE_STATIC: ${ARGONAUTH_SERVE_STATIC:-}
+      ARGONAUTH_SEED_DEV: ${ARGONAUTH_SEED_DEV:-}
+      ARGONAUTH_DUMMY_PROVIDER: ${ARGONAUTH_DUMMY_PROVIDER:-}
+      ARGONAUTH_LINK_URL_GEMP: ${ARGONAUTH_LINK_URL_GEMP:-}
+      ARGONAUTH_LINK_URL_WIKI: ${ARGONAUTH_LINK_URL_WIKI:-}
+      ARGONAUTH_LINK_URL_FORUM: ${ARGONAUTH_LINK_URL_FORUM:-}
+      ARGONAUTH_APP_URL_GEMP: ${ARGONAUTH_APP_URL_GEMP:-}
+      ARGONAUTH_APP_URL_REDBOOK: ${ARGONAUTH_APP_URL_REDBOOK:-}
+      ARGONAUTH_APP_URL_WIKI: ${ARGONAUTH_APP_URL_WIKI:-}
+      ARGONAUTH_APP_URL_FORUM: ${ARGONAUTH_APP_URL_FORUM:-}
+      ARGONAUTH_APP_URL_REFERENCE: ${ARGONAUTH_APP_URL_REFERENCE:-}
       # Written once in .env as MariaDB's own variables, handed to the app under its names
-      SSO_DB_HOST: argonauth_db
-      SSO_DB_NAME: ${MARIADB_DATABASE:-}
-      SSO_DB_USER: ${MARIADB_USER:-}
-      SSO_DB_PASSWORD: ${MARIADB_PASSWORD:-}
-      SSO_EMAIL_HOST: ${SSO_EMAIL_HOST:-}
-      SSO_EMAIL_PORT: ${SSO_EMAIL_PORT:-}
-      SSO_EMAIL_USER: ${SSO_EMAIL_USER:-}
-      SSO_EMAIL_PASSWORD: ${SSO_EMAIL_PASSWORD:-}
-      SSO_EMAIL_FROM: ${SSO_EMAIL_FROM:-}
-      SSO_CONTACT_EMAIL: ${SSO_CONTACT_EMAIL:-}
-      SSO_ERROR_EMAILS: ${SSO_ERROR_EMAILS:-}
+      ARGONAUTH_DB_HOST: argonauth_db
+      ARGONAUTH_DB_NAME: ${MARIADB_DATABASE:-}
+      ARGONAUTH_DB_USER: ${MARIADB_USER:-}
+      ARGONAUTH_DB_PASSWORD: ${MARIADB_PASSWORD:-}
+      ARGONAUTH_EMAIL_HOST: ${ARGONAUTH_EMAIL_HOST:-}
+      ARGONAUTH_EMAIL_PORT: ${ARGONAUTH_EMAIL_PORT:-}
+      ARGONAUTH_EMAIL_USER: ${ARGONAUTH_EMAIL_USER:-}
+      ARGONAUTH_EMAIL_PASSWORD: ${ARGONAUTH_EMAIL_PASSWORD:-}
+      ARGONAUTH_EMAIL_FROM: ${ARGONAUTH_EMAIL_FROM:-}
+      ARGONAUTH_ERROR_EMAILS: ${ARGONAUTH_ERROR_EMAILS:-}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     ports:
-      - "127.0.0.1:${SSO_PORT}:8000"
+      - "127.0.0.1:${ARGONAUTH_PORT}:8000"
     volumes:
       - type: bind
         source: ./static
@@ -131,8 +129,8 @@ services:
   # The service name is the database host the app uses.
   argonauth_db:
     image: mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b   # LTS, to May 2029
-    container_name: ${SSO_INSTANCE:-argonauth}_db
-    restart: ${SSO_RESTART}
+    container_name: ${ARGONAUTH_INSTANCE:-argonauth}_db
+    restart: ${ARGONAUTH_RESTART}
     environment:
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set in docker/.env}
       MARIADB_DATABASE: ${MARIADB_DATABASE:?set in docker/.env}
@@ -141,7 +139,7 @@ services:
       MARIADB_AUTO_UPGRADE: "1"
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     ports:
-      - "127.0.0.1:${SSO_DB_PORT}:3306"   # for a database client (on a server, through an SSH tunnel)
+      - "127.0.0.1:${ARGONAUTH_DB_PORT}:3306"   # DBeaver (on the droplet, through an SSH tunnel)
     volumes:
       - type: bind
         source: ./database
@@ -157,11 +155,11 @@ services:
     logging: *logging
 
   # Catches every email the site sends. Runs only where .env has
-  # COMPOSE_PROFILES=local; on a server it does not exist.
+  # COMPOSE_PROFILES=local; on the droplet it does not exist.
   mailpit:
     profiles: [local]
     image: axllent/mailpit:latest
-    container_name: ${SSO_INSTANCE:-argonauth}_mail
+    container_name: ${ARGONAUTH_INSTANCE:-argonauth}_mail
     ports:
-      - "127.0.0.1:${SSO_MAIL_PORT:-1631}:8025"
+      - "127.0.0.1:${ARGONAUTH_MAIL_PORT:-1631}:8025"
     logging: *logging

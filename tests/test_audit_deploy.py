@@ -21,13 +21,13 @@ PRINT = "import django; from django.conf import settings as s; django.setup(); p
 
 @pytest.mark.parametrize("url", ["https://auth.lotrtcgpc.net", "http://auth.lotrtcgpc.net", "http://203.0.113.5:1630"])
 def test_local_mode_is_refused_for_an_address_that_is_not_this_machine(url):
-    refused = load({**PROD, "SSO_LOCAL": "1", "SSO_SITE_URL": url})
-    assert refused.returncode != 0 and "SSO_LOCAL=1 is for a dev machine" in refused.stderr
+    refused = load({**PROD, "ARGONAUTH_LOCAL": "1", "ARGONAUTH_SITE_URL": url})
+    assert refused.returncode != 0 and "ARGONAUTH_LOCAL=1 is for a dev machine" in refused.stderr
 
 
 @pytest.mark.parametrize("url", ["http://localhost:1630", "http://127.0.0.1:1630", "http://auth.localhost", "http://argonauth.test"])
 def test_local_mode_is_allowed_on_this_machine(url):
-    assert load({**PROD, "SSO_LOCAL": "1", "SSO_SITE_URL": url}).returncode == 0
+    assert load({**PROD, "ARGONAUTH_LOCAL": "1", "ARGONAUTH_SITE_URL": url}).returncode == 0
 
 
 def test_the_dev_seed_refuses_by_itself(settings):
@@ -43,7 +43,7 @@ def test_the_dev_seed_refuses_by_itself(settings):
 def test_over_https_the_session_and_csrf_cookies_can_only_be_set_by_this_host():
     out = load(PROD, PRINT.format("s.SESSION_COOKIE_NAME, s.CSRF_COOKIE_NAME, s.SESSION_COOKIE_SECURE, s.CSRF_COOKIE_SECURE, s.SESSION_COOKIE_DOMAIN, s.CSRF_COOKIE_DOMAIN, s.SESSION_COOKIE_PATH"))
     assert out.stdout.split() == ["__Host-sessionid", "__Host-csrftoken", "True", "True", "None", "None", "/"], out.stderr
-    local = load({**PROD, "SSO_LOCAL": "1", "SSO_SITE_URL": "http://localhost:1630"}, PRINT.format("s.SESSION_COOKIE_NAME, s.CSRF_COOKIE_NAME"))
+    local = load({**PROD, "ARGONAUTH_LOCAL": "1", "ARGONAUTH_SITE_URL": "http://localhost:1630"}, PRINT.format("s.SESSION_COOKIE_NAME, s.CSRF_COOKIE_NAME"))
     assert local.stdout.split() == ["sessionid", "csrftoken"]  # a browser refuses the prefix over plain http
 
 
@@ -87,7 +87,7 @@ def test_nginx_keeps_those_links_out_of_its_log_and_limits_every_path():
 
 
 def test_server_errors_are_mailed_to_whoever_is_named():
-    out = load({**PROD, "SSO_ERROR_EMAILS": "a@example.com, b@example.com"}, PRINT.format("[a for _, a in s.ADMINS]"))
+    out = load({**PROD, "ARGONAUTH_ERROR_EMAILS": "a@example.com, b@example.com"}, PRINT.format("[a for _, a in s.ADMINS]"))
     assert out.stdout.strip() == "['a@example.com', 'b@example.com']"
     assert load(PROD, PRINT.format("s.ADMINS")).stdout.strip() == "[]"
 
@@ -132,14 +132,14 @@ def backup(root, **settings):
 def test_backup_refuses_a_keep_setting_that_would_delete_every_dump(checkout, keep):
     (checkout / "backups").mkdir()
     (checkout / "backups" / "argonauth-2026-01-01T0330Z.sql.gz").write_text("precious")
-    done = backup(checkout, SSO_BACKUP_KEEP=keep)
-    assert done.returncode == 1 and "SSO_BACKUP_KEEP" in done.stderr
+    done = backup(checkout, ARGONAUTH_BACKUP_KEEP=keep)
+    assert done.returncode == 1 and "ARGONAUTH_BACKUP_KEEP" in done.stderr
     assert (checkout / "backups" / "argonauth-2026-01-01T0330Z.sql.gz").read_text() == "precious"
 
 
 @needs_sh
 def test_backup_will_not_send_an_unencrypted_dump_to_the_space(checkout):
-    done = backup(checkout, SSO_BACKUP_S3_URI="s3://pc-backups/argonauth")
+    done = backup(checkout, ARGONAUTH_BACKUP_S3_URI="s3://pc-backups/argonauth")
     assert done.returncode == 1 and "only encrypted" in done.stderr
     assert not list((checkout).glob("backups/*"))
 

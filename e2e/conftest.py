@@ -26,8 +26,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 
-BASE = os.environ.get("SSO_E2E_URL", "http://localhost:1630").rstrip("/")
-MAILPIT = os.environ.get("SSO_E2E_MAILPIT", "http://localhost:1631").rstrip("/")
+BASE = os.environ.get("ARGONAUTH_E2E_URL", "http://localhost:1630").rstrip("/")
+MAILPIT = os.environ.get("ARGONAUTH_E2E_MAILPIT", "http://localhost:1631").rstrip("/")
 CLIENT_PORT = 1632
 SEED_PASSWORD = "argonauth-dev-password"
 PASSWORD = "a long enough passphrase 42"

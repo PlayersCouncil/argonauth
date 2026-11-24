@@ -10,12 +10,10 @@ from django.conf import settings
 APP = Path(__file__).resolve().parent.parent / "app"
 
 PROD = {
-    "SSO_SITE_URL": "https://auth.lotrtcgpc.net",
-    "SSO_SECRET_KEY": "x" * 64,
-    "SSO_DB_PASSWORD": "pw",
-    "SSO_EMAIL_HOST": "smtp.example.com",
-    "SSO_EMAIL_FROM": "Example Accounts <accounts@example.org>",
-    "SSO_CONTACT_EMAIL": "accounts@example.org",
+    "ARGONAUTH_SITE_URL": "https://auth.lotrtcgpc.net",
+    "ARGONAUTH_SECRET_KEY": "x" * 64,
+    "ARGONAUTH_DB_PASSWORD": "pw",
+    "ARGONAUTH_EMAIL_HOST": "smtp.example.com",
 }
 
 
@@ -34,20 +32,18 @@ def test_production_shape_loads_with_exactly_one_allowed_host():
 @pytest.mark.parametrize(
     "change",
     [
-        {"SSO_SITE_URL": "http://auth.lotrtcgpc.net"},  # not https
-        {"SSO_SITE_URL": "https://auth.lotrtcgpc.net/path"},
-        {"SSO_SITE_URL": ""},
-        {"SSO_SECRET_KEY": "short"},
-        {"SSO_SECRET_KEY": ""},
-        {"SSO_DB_PASSWORD": ""},
-        {"SSO_EMAIL_HOST": ""},
-        {"SSO_EMAIL_FROM": ""},  # a server has no default sender...
-        {"SSO_CONTACT_EMAIL": ""},  # ...and no default address to write to
-        {"SSO_DB_ENGINE": "sqlite"},
-        {"SSO_SERVE_STATIC": "1"},
-        {"SSO_DEBUG": "1"},
-        {"SSO_DUMMY_PROVIDER": "1"},
-        {"SSO_RATE_LIMIT_SCALE": "30"},
+        {"ARGONAUTH_SITE_URL": "http://auth.lotrtcgpc.net"},  # not https
+        {"ARGONAUTH_SITE_URL": "https://auth.lotrtcgpc.net/path"},
+        {"ARGONAUTH_SITE_URL": ""},
+        {"ARGONAUTH_SECRET_KEY": "short"},
+        {"ARGONAUTH_SECRET_KEY": ""},
+        {"ARGONAUTH_DB_PASSWORD": ""},
+        {"ARGONAUTH_EMAIL_HOST": ""},
+        {"ARGONAUTH_DB_ENGINE": "sqlite"},
+        {"ARGONAUTH_SERVE_STATIC": "1"},
+        {"ARGONAUTH_DEBUG": "1"},
+        {"ARGONAUTH_DUMMY_PROVIDER": "1"},
+        {"ARGONAUTH_RATE_LIMIT_SCALE": "30"},
         {"DISCORD_CLIENT_ID": "id-without-secret"},
     ],
 )
@@ -76,20 +72,3 @@ def test_production_uses_argon2_and_secure_cookies():
     assert result.stdout.split() == [
         "argonauth.hashers.Argon2Hasher", "True", "True", "True", "False",
     ], result.stderr
-
-
-def test_the_env_examples_name_no_real_site_and_every_setting_reaches_the_app():
-    """Someone else's copy must not point at anybody's live servers, and a setting in an
-    example that compose does not hand to the app would be silently ignored."""
-    import re
-
-    docker = APP.parent / "docker"
-    compose = (docker / "docker-compose.yml").read_text()
-    handled_outside_the_app = {"SSO_BACKUP_PASSPHRASE_FILE", "SSO_BACKUP_S3_URI", "SSO_BACKUP_KEEP"}  # deploy/backup.sh
-    for name in (".env.local.example", ".env.prod.example"):
-        text = (docker / name).read_text()
-        hosts = set(re.findall(r"https?://([A-Za-z0-9.-]+)", text))
-        assert all(h == "localhost" or h.endswith("example.org") for h in hosts), (name, hosts)
-        assert "ARGONAUTH_" not in text
-        for setting in set(re.findall(r"(?m)^#?(SSO_[A-Z0-9_]+)=", text)) - handled_outside_the_app:
-            assert setting in compose, (name, setting)

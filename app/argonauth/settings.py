@@ -4,7 +4,7 @@ One module for every environment; everything that differs comes from the
 environment (see docker/.env.*.example). There is no separate production
 module to drift out of step.
 
-SSO_LOCAL=1 marks a development machine: plain http, throwaway secrets
+ARGONAUTH_LOCAL=1 marks a development machine: plain http, throwaway secrets
 and the local-only conveniences below are allowed. Without it, a missing or
 unsafe value stops the app from starting instead of falling back to
 something convenient.
@@ -39,28 +39,23 @@ def env_required(name):
     return value
 
 
-def env_local_default(name, local_default):
-    """A setting with a default only on a dev machine; a server has to say."""
-    return env(name, local_default) if LOCAL else env_required(name)
-
-
-LOCAL = env_bool("SSO_LOCAL")
+LOCAL = env_bool("ARGONAUTH_LOCAL")
 
 # Django's own debug mode: tracebacks and technical 404 pages in the browser.
 # Off even locally, so that what is seen locally is what users will see.
-DEBUG = env_bool("SSO_DEBUG")
+DEBUG = env_bool("ARGONAUTH_DEBUG")
 if DEBUG and not LOCAL:
-    raise ImproperlyConfigured("SSO_DEBUG is for local development only (it needs SSO_LOCAL=1)")
+    raise ImproperlyConfigured("ARGONAUTH_DEBUG is for local development only (it needs ARGONAUTH_LOCAL=1)")
 
 # The one address this site answers at, e.g. https://auth.lotrtcgpc.net.
 # It is also the token issuer, so it is a constant, never read from a request.
-SITE_URL = env_required("SSO_SITE_URL").rstrip("/")
+SITE_URL = env_required("ARGONAUTH_SITE_URL").rstrip("/")
 _site = urlsplit(SITE_URL)
 if _site.scheme not in ("http", "https") or not _site.hostname or _site.path:
-    raise ImproperlyConfigured("SSO_SITE_URL must look like https://host[:port]")
+    raise ImproperlyConfigured("ARGONAUTH_SITE_URL must look like https://host[:port]")
 HTTPS = _site.scheme == "https"
 if not LOCAL and not HTTPS:
-    raise ImproperlyConfigured("SSO_SITE_URL must be https unless SSO_LOCAL=1")
+    raise ImproperlyConfigured("ARGONAUTH_SITE_URL must be https unless ARGONAUTH_LOCAL=1")
 # Local mode stops trusting the proxy's word for a visitor's address, sends mail without
 # TLS, and allows the stand-in login provider and the seeded admin with its published
 # password. It is for a machine only its owner can reach, so it is refused for any
@@ -68,28 +63,28 @@ if not LOCAL and not HTTPS:
 _LOCAL_NAMES = ("localhost", "127.0.0.1", "::1", "testserver")
 if LOCAL and not (_site.hostname in _LOCAL_NAMES or _site.hostname.endswith((".localhost", ".test"))):
     raise ImproperlyConfigured(
-        f"SSO_LOCAL=1 is for a dev machine: SSO_SITE_URL must be localhost, not {_site.hostname}. "
-        "On a server, leave SSO_LOCAL empty (docker/.env.prod.example)."
+        f"ARGONAUTH_LOCAL=1 is for a dev machine: ARGONAUTH_SITE_URL must be localhost, not {_site.hostname}. "
+        "On a server, leave ARGONAUTH_LOCAL empty (docker/.env.prod.example)."
     )
 ALLOWED_HOSTS = [_site.hostname]
 if LOCAL:
     # On a dev machine an app in another container cannot reach "localhost:1630"; it calls
     # the token, userinfo and Link API endpoints at the Docker host instead (Gemp's
     # argonauth.backchannel.url). Those other names for this site, comma-separated.
-    # The issuer, and every address in the discovery document, stays SSO_SITE_URL.
+    # The issuer, and every address in the discovery document, stays ARGONAUTH_SITE_URL.
     # Not offered outside a dev machine: there apps use the public https address, through nginx.
-    ALLOWED_HOSTS += [h.strip() for h in env("SSO_EXTRA_HOSTS", "host.docker.internal").split(",") if h.strip()]
-elif env("SSO_EXTRA_HOSTS", ""):
-    raise ImproperlyConfigured("SSO_EXTRA_HOSTS is for local development only")
+    ALLOWED_HOSTS += [h.strip() for h in env("ARGONAUTH_EXTRA_HOSTS", "host.docker.internal").split(",") if h.strip()]
+elif env("ARGONAUTH_EXTRA_HOSTS", ""):
+    raise ImproperlyConfigured("ARGONAUTH_EXTRA_HOSTS is for local development only")
 CSRF_TRUSTED_ORIGINS = [SITE_URL]
 
-SECRET_KEY = env_required("SSO_SECRET_KEY")
+SECRET_KEY = env_required("ARGONAUTH_SECRET_KEY")
 if not LOCAL and len(SECRET_KEY) < 50:
-    raise ImproperlyConfigured("SSO_SECRET_KEY must be at least 50 characters")
+    raise ImproperlyConfigured("ARGONAUTH_SECRET_KEY must be at least 50 characters")
 
 # Keys this instance used before, comma-separated, newest first. What was signed or
 # encrypted with one of them (sessions, links in emails, two-factor secrets) still reads.
-SECRET_KEY_FALLBACKS = [k.strip() for k in env("SSO_SECRET_KEY_OLD", "").split(",") if k.strip()]
+SECRET_KEY_FALLBACKS = [k.strip() for k in env("ARGONAUTH_SECRET_KEY_OLD", "").split(",") if k.strip()]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -159,19 +154,19 @@ TEMPLATES = [
 # --- Database ----------------------------------------------------------------
 # MariaDB everywhere it runs for real. SQLite exists only so the unit tests can
 # run on a machine with no database server; it is refused outside local mode.
-if env("SSO_DB_ENGINE", "mariadb") == "sqlite":
+if env("ARGONAUTH_DB_ENGINE", "mariadb") == "sqlite":
     if not LOCAL:
         raise ImproperlyConfigured("SQLite is for tests only")
-    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": env("SSO_DB_NAME", ":memory:")}}
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": env("ARGONAUTH_DB_NAME", ":memory:")}}
 else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.mysql",
-            "HOST": env("SSO_DB_HOST", "argonauth_db"),
-            "PORT": env("SSO_DB_PORT", "3306"),
-            "NAME": env("SSO_DB_NAME", "argonauth"),
-            "USER": env("SSO_DB_USER", "argonauth"),
-            "PASSWORD": env_required("SSO_DB_PASSWORD"),
+            "HOST": env("ARGONAUTH_DB_HOST", "argonauth_db"),
+            "PORT": env("ARGONAUTH_DB_PORT", "3306"),
+            "NAME": env("ARGONAUTH_DB_NAME", "argonauth"),
+            "USER": env("ARGONAUTH_DB_USER", "argonauth"),
+            "PASSWORD": env_required("ARGONAUTH_DB_PASSWORD"),
             "CONN_MAX_AGE": 60,
             "OPTIONS": {"charset": "utf8mb4"},
         }
@@ -223,23 +218,23 @@ ACCOUNT_FORMS = {
     "reset_password": "accounts.allauth_forms.ResetPasswordForm",
 }
 # Rate limits, stated here so that an allauth upgrade cannot change them
-# quietly. "ip" limits are scaled by SSO_RATE_LIMIT_SCALE, which exists
+# quietly. "ip" limits are scaled by ARGONAUTH_RATE_LIMIT_SCALE, which exists
 # for one reason: the browser tests sign up and sign in hundreds of times a
 # minute from a single address. Local only; per-account limits never scale.
-RATE_LIMIT_SCALE = int(env("SSO_RATE_LIMIT_SCALE", "1"))
+RATE_LIMIT_SCALE = int(env("ARGONAUTH_RATE_LIMIT_SCALE", "1"))
 if RATE_LIMIT_SCALE != 1 and not LOCAL:
-    raise ImproperlyConfigured("SSO_RATE_LIMIT_SCALE is for local development only")
+    raise ImproperlyConfigured("ARGONAUTH_RATE_LIMIT_SCALE is for local development only")
 
 
 # How long an account stays locked after five wrong passwords or codes.
 # Shortened only on a dev machine, so the browser tests can watch it lapse.
-LOCKOUT_SECONDS = int(env("SSO_LOCKOUT_SECONDS", "300"))
+LOCKOUT_SECONDS = int(env("ARGONAUTH_LOCKOUT_SECONDS", "300"))
 if LOCKOUT_SECONDS != 300 and not LOCAL:
-    raise ImproperlyConfigured("SSO_LOCKOUT_SECONDS is for local development only")
+    raise ImproperlyConfigured("ARGONAUTH_LOCKOUT_SECONDS is for local development only")
 # How long before a verification email to the same address is sent again.
-RESEND_SECONDS = int(env("SSO_RESEND_SECONDS", "60"))
+RESEND_SECONDS = int(env("ARGONAUTH_RESEND_SECONDS", "60"))
 if RESEND_SECONDS != 60 and not LOCAL:
-    raise ImproperlyConfigured("SSO_RESEND_SECONDS is for local development only")
+    raise ImproperlyConfigured("ARGONAUTH_RESEND_SECONDS is for local development only")
 
 
 def _ip(count, period):
@@ -360,20 +355,19 @@ IDP_OIDC_ACCESS_TOKEN_FORMAT = "opaque"
 # The key that signs ID tokens. A file in the mounted secrets folder, made once
 # by `manage.py generate_signing_key` and backed up by hand. Empty here means
 # no key yet: the container entrypoint refuses to serve until there is one.
-SIGNING_KEY_FILE = Path(env("SSO_SIGNING_KEY_FILE", "/srv/secrets/oidc_signing_key.pem"))
+SIGNING_KEY_FILE = Path(env("ARGONAUTH_SIGNING_KEY_FILE", "/srv/secrets/oidc_signing_key.pem"))
 IDP_OIDC_PRIVATE_KEY = SIGNING_KEY_FILE.read_text() if SIGNING_KEY_FILE.is_file() else ""
 
 # --- Linked Accounts screen ---------------------------------------------------
 # Where "Connect it" sends a person for each system: that app's own link page,
 # since only the app can check its own passwords. Blank until the app has one.
 LINK_CONNECT_URLS = {
-    system: env(f"SSO_LINK_URL_{system.upper()}", "") for system in ("gemp", "wiki", "forum")
+    system: env(f"ARGONAUTH_LINK_URL_{system.upper()}", "") for system in ("gemp", "wiki", "forum")
 }
 # Shown even with nothing linked and nowhere to connect yet
 LINK_ROWS_ALWAYS_SHOWN = ["gemp"]
-# Where the PC Accounts screen sends people to claim their RedBook history. On a dev
-# machine, a local RedBook; on a server the line is left out of the page until this is set.
-REDBOOK_URL = env("SSO_REDBOOK_URL", "http://localhost:1300" if LOCAL else "")
+# Where the PC Accounts screen sends people to claim their Red Book history
+REDBOOK_URL = env("ARGONAUTH_REDBOOK_URL", "https://redbook.lotrtcgpc.net")
 
 # --- Link API (mellon-plan 02) -----------------------------------------------
 # (limit, period in seconds)
@@ -391,9 +385,9 @@ TOKEN_CLIENT_AUTH_FAILURES = (30 * RATE_LIMIT_SCALE, 60)
 # A stand-in provider with a form instead of a real service, so the social
 # flows (sign-up, connect, "you already have an account") can be walked through
 # and browser-tested without Discord or Google credentials. Local only.
-if env_bool("SSO_DUMMY_PROVIDER"):
+if env_bool("ARGONAUTH_DUMMY_PROVIDER"):
     if not LOCAL:
-        raise ImproperlyConfigured("SSO_DUMMY_PROVIDER is for local development only")
+        raise ImproperlyConfigured("ARGONAUTH_DUMMY_PROVIDER is for local development only")
     INSTALLED_APPS.append("allauth.socialaccount.providers.dummy")
     SOCIALACCOUNT_PROVIDERS["dummy"] = {}
 
@@ -411,9 +405,9 @@ if not LOCAL:
 # keep cookies per host name and ignore the port, so two instances on localhost would
 # sign each other out; a named instance therefore names its cookies after itself.
 # The ordinary instance keeps the ordinary names.
-INSTANCE = env("SSO_INSTANCE", "argonauth")
+INSTANCE = env("ARGONAUTH_INSTANCE", "argonauth")
 if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", INSTANCE):
-    raise ImproperlyConfigured("SSO_INSTANCE: lower-case letters, digits and underscores, starting with a letter")
+    raise ImproperlyConfigured("ARGONAUTH_INSTANCE: lower-case letters, digits and underscores, starting with a letter")
 _cookie = "" if INSTANCE == "argonauth" else f"{INSTANCE}_"
 # Over https the two cookies that matter are "__Host-" cookies: a browser accepts one only
 # from this exact host, over https, for the whole site. Without the prefix, a script on
@@ -448,40 +442,39 @@ if HTTPS:
     SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60
 
 # --- Email -------------------------------------------------------------------
-EMAIL_HOST = env_required("SSO_EMAIL_HOST")
-EMAIL_PORT = int(env("SSO_EMAIL_PORT", "587"))
-EMAIL_HOST_USER = env("SSO_EMAIL_USER", "")
-EMAIL_HOST_PASSWORD = env("SSO_EMAIL_PASSWORD", "")
-EMAIL_USE_TLS = env_bool("SSO_EMAIL_TLS", default=not LOCAL)
+EMAIL_HOST = env_required("ARGONAUTH_EMAIL_HOST")
+EMAIL_PORT = int(env("ARGONAUTH_EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("ARGONAUTH_EMAIL_USER", "")
+EMAIL_HOST_PASSWORD = env("ARGONAUTH_EMAIL_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("ARGONAUTH_EMAIL_TLS", default=not LOCAL)
 EMAIL_TIMEOUT = 15
-DEFAULT_FROM_EMAIL = env_local_default("SSO_EMAIL_FROM", "Player's Council Accounts <accounts@localhost>")
-# Where a person is told to write when something is wrong with their account: pages,
-# emails and the privacy page all name it, so on a server it must be a mailbox someone reads.
-CONTACT_EMAIL = env_local_default("SSO_CONTACT_EMAIL", "accounts@localhost")
+DEFAULT_FROM_EMAIL = env("ARGONAUTH_EMAIL_FROM", "Player's Council Accounts <accounts@lotrtcgpc.net>")
+# Where a person is told to write when something is wrong with their account: pages and
+# emails name it (audit U-19, U-21, U-41). The privacy page gives the same address.
+CONTACT_EMAIL = "accounts@lotrtcgpc.net"
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Who is emailed when a page fails with a server error (Django's own report: the
 # traceback, with passwords and keys blanked). Comma-separated; nobody if empty.
-ADMINS = [("Argonauth", address.strip()) for address in env("SSO_ERROR_EMAILS", "").split(",") if address.strip()]
+ADMINS = [("Argonauth", address.strip()) for address in env("ARGONAUTH_ERROR_EMAILS", "").split(",") if address.strip()]
 
 # --- Where To Next -------------------------------------------------------------
 # The Council's sites, offered in a row on the page a person lands on after
-# signing in: one click from here into each of them. Each address should be the
-# one that starts that site's own sign-in with a PC account, so that someone
-# already signed in here arrives signed in there; a site without one can give its
-# front page. A site with no address is not offered, and "off" hides one that has
-# a default. The only defaults are for a dev machine: a local GEMP and a local RedBook.
+# signing in (Ketura, 2026-11-23): one click from here into each of them. Each
+# address should be the one that starts that site's own "sign in with
+# Argonauth", so that someone already signed in here arrives signed in there.
+# Until a site has such an address its front page will do; "off" hides it.
 APP_LINKS = [
-    {"key": key, "label": label, "url": env(f"SSO_APP_URL_{key.upper()}", local_default if LOCAL else "off")}
-    for key, label, local_default in (
-        ("gemp", "GEMP", "http://localhost:17001/gemp-lotr/"),
-        ("redbook", "RedBook", "http://localhost:1300/"),
-        ("wiki", "LOTR-TCG Wiki", "off"),
-        ("forum", "PC Forum", "off"),
+    {"key": key, "label": label, "url": env(f"ARGONAUTH_APP_URL_{key.upper()}", default)}
+    for key, label, default in (
+        ("gemp", "GEMP", "https://play.lotrtcgpc.net/gemp-lotr/"),
+        ("redbook", "RedBook", "https://redbook.lotrtcgpc.net/"),
+        ("wiki", "LOTR-TCG Wiki", "https://wiki.lotrtcgpc.net/"),
+        ("forum", "PC Forum", "https://forum.lotrtcgpc.net/"),
     )
 ]
-if LOCAL and env("SSO_APP_URL_REFERENCE", ""):
+if LOCAL and env("ARGONAUTH_APP_URL_REFERENCE", ""):
     # The stand-in app from client/reference_client.py, for trying the click-through locally
-    APP_LINKS.append({"key": "reference", "label": "Reference Client", "url": env("SSO_APP_URL_REFERENCE")})
+    APP_LINKS.append({"key": "reference", "label": "Reference Client", "url": env("ARGONAUTH_APP_URL_REFERENCE")})
 APP_LINKS = [link for link in APP_LINKS if link["url"].lower() != "off"]
 
 # --- Languages ---------------------------------------------------------------
@@ -512,7 +505,7 @@ TIME_ZONE = "UTC"
 
 # --- Static files ------------------------------------------------------------
 # Collected into a folder that host nginx serves. On a dev box with no nginx,
-# SSO_SERVE_STATIC lets Django serve them; refused outside local mode.
+# ARGONAUTH_SERVE_STATIC lets Django serve them; refused outside local mode.
 STATIC_URL = "/static/"
 # Each collected file also gets a copy named after its contents
 # (argonauth.3f2a9c1b.css), and pages link to that one. A browser can then keep
@@ -523,10 +516,10 @@ STORAGES = {
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},
 }
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATIC_ROOT = env("SSO_STATIC_ROOT", "/srv/static")
-SERVE_STATIC = env_bool("SSO_SERVE_STATIC")
+STATIC_ROOT = env("ARGONAUTH_STATIC_ROOT", "/srv/static")
+SERVE_STATIC = env_bool("ARGONAUTH_SERVE_STATIC")
 if SERVE_STATIC and not LOCAL:
-    raise ImproperlyConfigured("SSO_SERVE_STATIC is for local development only")
+    raise ImproperlyConfigured("ARGONAUTH_SERVE_STATIC is for local development only")
 
 LOGGING = {
     "version": 1,

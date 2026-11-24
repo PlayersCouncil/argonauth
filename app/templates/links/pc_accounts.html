@@ -39,7 +39,7 @@
                 <p class="empty">{% trans "None linked." %}</p>
             {% endif %}
             {% if section.is_redbook %}
-                {% if redbook_url %}<p>{% blocktranslate %}Claim your historical accounts <a href="{{ redbook_url }}">on RedBook</a>.{% endblocktranslate %}</p>{% endif %}
+                <p>{% blocktranslate %}Claim your historical accounts <a href="{{ redbook_url }}">on RedBook</a>.{% endblocktranslate %}</p>
             {% elif section.can_add %}
                 <p class="system-action">
                     {% if section.link_url %}

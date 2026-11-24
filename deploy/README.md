@@ -84,7 +84,7 @@ default export works; its leading apostrophes on names starting with `-` are und
     nginx -t && systemctl reload nginx
 
 The script fills the template with four things from `docker/.env` and its own location: the
-host name (from `SSO_SITE_URL`), `SSO_PORT`, this checkout's folder, and the
+host name (from `ARGONAUTH_SITE_URL`), `ARGONAUTH_PORT`, this checkout's folder, and the
 instance name. Run it again after changing any of those, or after a `git pull` that changed
 the template.
 
@@ -122,15 +122,15 @@ Two Argonauths can run side by side on one droplet, for instance `auth.lotrtcgpc
 `dev-auth.lotrtcgpc.net`. Each is **its own checkout with its own `docker/.env`**, and
 nothing else: no file in the repository is edited for the second one.
 
-What keeps them apart is one line in `docker/.env`, `SSO_INSTANCE`, plus the ports:
+What keeps them apart is one line in `docker/.env`, `ARGONAUTH_INSTANCE`, plus the ports:
 
 | | First | Second |
 |---|---|---|
 | Checkout | `/srv/argonauth` | `/srv/argonauth_dev` |
-| `SSO_INSTANCE` | `argonauth` | `argonauth_dev` |
-| `SSO_PORT` | `1630` | `1640` |
-| `SSO_DB_PORT` | `3310` | `3311` |
-| `SSO_SITE_URL` | `https://auth.lotrtcgpc.net` | `https://dev-auth.lotrtcgpc.net` |
+| `ARGONAUTH_INSTANCE` | `argonauth` | `argonauth_dev` |
+| `ARGONAUTH_PORT` | `1630` | `1640` |
+| `ARGONAUTH_DB_PORT` | `3310` | `3311` |
+| `ARGONAUTH_SITE_URL` | `https://auth.lotrtcgpc.net` | `https://dev-auth.lotrtcgpc.net` |
 
 Everything that would otherwise collide is named after the instance:
 
@@ -146,7 +146,7 @@ Everything that would otherwise collide is named after the instance:
 
 Kept apart by being in different folders: the database files, the collected static files, the
 signing key (`docker/database`, `static`, `secrets`), and `.env` with its own secrets. **Give
-the second instance its own `SSO_SECRET_KEY`, database passwords and signing key; do
+the second instance its own `ARGONAUTH_SECRET_KEY`, database passwords and signing key; do
 not copy the first one's.** Its accounts, apps (`client save`) and admins are its own too.
 
 Setting it up is this whole document again from "Before The First Start", in the second
@@ -204,13 +204,13 @@ address and password hash: treat it like the database.
 **What is not in a dump.** Signed-in sessions, app tokens, rate-limit counters and the
 cache: their tables are dumped empty. A dump is therefore not a bundle of live sessions,
 and restoring one signs everybody out. Authenticator secrets and recovery codes are in
-it, encrypted with a key made from `SSO_SECRET_KEY`, which is in `docker/.env` and
+it, encrypted with a key made from `ARGONAUTH_SECRET_KEY`, which is in `docker/.env` and
 not in the dump: keep the two apart.
 
 **Encrypt them.** Make a passphrase file once, and name it in `docker/.env`:
 
     umask 077; python3 -c "import secrets; print(secrets.token_urlsafe(48))" > /root/argonauth-backup-passphrase
-    # docker/.env:  SSO_BACKUP_PASSPHRASE_FILE=/root/argonauth-backup-passphrase
+    # docker/.env:  ARGONAUTH_BACKUP_PASSPHRASE_FILE=/root/argonauth-backup-passphrase
 
 Dumps are then written as `...sql.gz.gpg` (gpg, AES-256). **Copy the passphrase off the
 droplet, with the signing key and `.env`:** without it the dumps cannot be read by
@@ -226,7 +226,7 @@ nothing but that one per-file setting would stand between a dump and the world. 
     s3cmd --configure        # Access Key and Secret Key: the key for the backup Space; S3 Endpoint: nyc3.digitaloceanspaces.com (your region);
                              # DNS-style template: %(bucket)s.nyc3.digitaloceanspaces.com
     s3cmd ls s3://<backup space>/      # should list the Space
-    # docker/.env:  SSO_BACKUP_S3_URI=s3://<backup space>/argonauth
+    # docker/.env:  ARGONAUTH_BACKUP_S3_URI=s3://<backup space>/argonauth
 
 The script uploads each dump private, then reads the object's access list back and fails
 loudly if it is public. After the first night, check once by hand that the world cannot
@@ -235,7 +235,7 @@ fetch one. This must answer 403:
     curl -sI https://<backup space>.nyc3.digitaloceanspaces.com/argonauth/$(ls -1t /srv/argonauth/backups | head -1) | head -1
 
 With the address set and no working `s3cmd`, the job fails loudly in the log, after
-writing the local dump. `SSO_BACKUP_KEEP` must be 1 or more; anything else stops
+writing the local dump. `ARGONAUTH_BACKUP_KEEP` must be 1 or more; anything else stops
 the job before it deletes anything.
 
 **Rehearsing a restore** (the launch checklist wants this done once). Into a throwaway
@@ -243,7 +243,7 @@ database container, touching nothing real:
 
     docker run -d --name argonauth_restore_test -e MARIADB_ROOT_PASSWORD=scratch mariadb:11.4
     sleep 20
-    SSO_DB_CONTAINER=argonauth_restore_test /srv/argonauth/deploy/restore.sh "$(ls -1t /srv/argonauth/backups/*.sql.gz* | head -1)"
+    ARGONAUTH_DB_CONTAINER=argonauth_restore_test /srv/argonauth/deploy/restore.sh "$(ls -1t /srv/argonauth/backups/*.sql.gz* | head -1)"
     docker exec argonauth_restore_test mariadb -uroot -pscratch -e "SELECT COUNT(*) FROM argonauth.accounts_user"
     docker rm -f argonauth_restore_test
 
@@ -261,19 +261,19 @@ since (a password reset, a removed two-factor) is undone, so tell people.
 
 ## Changing The Secret Key
 
-`SSO_SECRET_KEY` signs sessions and the links in emails, and is what authenticator
+`ARGONAUTH_SECRET_KEY` signs sessions and the links in emails, and is what authenticator
 secrets and recovery codes are encrypted with in the database. To change it (it leaked, or
 on principle):
 
-1. In `docker/.env`, move the current value to `SSO_SECRET_KEY_OLD` and put a new
-   one in `SSO_SECRET_KEY`.
+1. In `docker/.env`, move the current value to `ARGONAUTH_SECRET_KEY_OLD` and put a new
+   one in `ARGONAUTH_SECRET_KEY`.
 2. `docker compose up -d`.
 
 Everything made with the old key still works, and new things use the new one. Leave the
 old key in place: two-factor secrets stay encrypted with the key that was current when
 each was set up. **Changing the key without step 1 makes every account's two-factor
 unreadable**: sign-ins that need a code fail with an error naming this section, and the
-way back is to put the old key in `SSO_SECRET_KEY_OLD`. A second instance
+way back is to put the old key in `ARGONAUTH_SECRET_KEY_OLD`. A second instance
 (dev-auth) must have a key of its own, never a copy of this one.
 
 ## When It Stops Answering
@@ -281,7 +281,7 @@ way back is to put the old key in `SSO_SECRET_KEY_OLD`. A second instance
 `docker ps` shows `(unhealthy)` beside the app container when it has stopped answering
 (a health check asks it for a page every 30 seconds). `docker logs argonauth` has the
 reason; each request line there starts with the visitor's address as nginx reported it.
-Set `SSO_ERROR_EMAILS` in `docker/.env` to be mailed when a page fails with a server
+Set `ARGONAUTH_ERROR_EMAILS` in `docker/.env` to be mailed when a page fails with a server
 error: without it nobody is told.
 
 The app container is capped at 1 GB. Four password checks at once, the most there can
@@ -355,12 +355,10 @@ From `mellon-plan/01`, with where each stands.
 - [ ] Issuer fixed: the discovery document shows `https://auth.lotrtcgpc.net` everywhere.
 - [ ] Security headers verified from outside (the `curl` above; securityheaders.com).
 - [ ] Mail reaches Gmail and Outlook inboxes, not spam. DKIM and DMARC in place.
-- [ ] Backups encrypted (`SSO_BACKUP_PASSPHRASE_FILE`), the passphrase copied off the
+- [ ] Backups encrypted (`ARGONAUTH_BACKUP_PASSPHRASE_FILE`), the passphrase copied off the
       droplet, and, if they go to a Space, a dump's address answers 403 from outside ("Backups").
 - [ ] Backup restored once onto a scratch container ("Rehearsing a restore").
-- [ ] `SSO_ERROR_EMAILS` set to someone who will read it.
-- [ ] `SSO_EMAIL_FROM` and `SSO_CONTACT_EMAIL` set (the app will not start without them), and the contact mailbox is read.
-- [ ] `SSO_APP_URL_*` and `SSO_REDBOOK_URL` set for each site that should be offered; none has a built-in address.
+- [ ] `ARGONAUTH_ERROR_EMAILS` set to someone who will read it.
 - [ ] `auth.lotrtcgpc.net` has no AAAA record, or the droplet's nginx is confirmed to see
       real IPv6 visitor addresses (the limits count a /64 as one visitor either way).
 - [ ] Every admin has read "Removing Someone's Two-Factor" in the main README, and knows the droplet command for when all admins are locked out.
@@ -371,7 +369,7 @@ From `mellon-plan/01`, with where each stands.
 - [ ] Signing key, `.env` and the backup passphrase copied off the droplet.
 - [ ] `install-cron.sh` run; the next morning, three lines in `/var/log/argonauth-cron.log`.
 - [ ] Gemp player names imported. Run the import again when Gemp registration closes.
-- [ ] `SSO_LINK_URL_GEMP` set in `.env` once Gemp has its link page.
+- [ ] `ARGONAUTH_LINK_URL_GEMP` set in `.env` once Gemp has its link page.
 
 ## What Was Tested
 

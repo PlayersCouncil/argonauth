@@ -1,16 +1,16 @@
 """Settings for the test suite: the real settings module, loaded with a test environment.
 
 Defaults to SQLite so the suite runs anywhere. CI (and anyone who sets
-SSO_DB_ENGINE=mariadb with the SSO_DB_* variables) runs the same
+ARGONAUTH_DB_ENGINE=mariadb with the ARGONAUTH_DB_* variables) runs the same
 tests against MariaDB, which is what production uses.
 """
 import os
 
-os.environ.setdefault("SSO_LOCAL", "1")
-os.environ.setdefault("SSO_SITE_URL", "http://testserver")
-os.environ.setdefault("SSO_SECRET_KEY", "test-only")
-os.environ.setdefault("SSO_DB_ENGINE", "sqlite")
-os.environ.setdefault("SSO_EMAIL_HOST", "unused")
+os.environ.setdefault("ARGONAUTH_LOCAL", "1")
+os.environ.setdefault("ARGONAUTH_SITE_URL", "http://testserver")
+os.environ.setdefault("ARGONAUTH_SECRET_KEY", "test-only")
+os.environ.setdefault("ARGONAUTH_DB_ENGINE", "sqlite")
+os.environ.setdefault("ARGONAUTH_EMAIL_HOST", "unused")
 
 from argonauth.settings import *  # noqa: E402,F401,F403
 
