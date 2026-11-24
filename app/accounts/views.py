@@ -64,7 +64,11 @@ def username_request(request):
         username_requests.request_change(request.user, form.cleaned_data["username"], form.cleaned_data["reason"])
         messages.success(request, _("Request sent. An admin will look at it, and you'll get an email either way."))
         return redirect("profile")
-    return render(request, "accounts/username_request.html", {"form": form})
+    return render(
+        request,
+        "accounts/username_request.html",
+        {"form": form, "last_decision": username_requests.last_decision(request.user)},
+    )
 
 
 def privacy(request):

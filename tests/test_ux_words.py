@@ -230,3 +230,40 @@ def test_too_many_tries_says_how_long_and_has_a_way_on():
 
     page = respond_429(RequestFactory().get("/")).content.decode()
     assert "Wait a minute, then try again." in page and "Back to Sign In" in page
+
+
+# --- U-25: what became of a username request --------------------------------------------------
+
+def decided(decision, note=""):
+    from accounts import username_requests
+    from modqueue import queue
+
+    browser, user = signed_in()
+    admin = make_user("gandalf", is_staff=True)
+    item = username_requests.request_change(user, "Strider", "a better name")
+    mail.outbox.clear()
+    queue.decide(item, admin, decision, note)
+    return browser, user
+
+
+def test_the_approval_email_says_the_new_name_in_its_subject_and_the_page_keeps_the_record():
+    browser, user = decided("approved", "fine by me")
+    assert [m.subject for m in mail.outbox] == ["[PC Account] Your new username is Strider"]
+    page = browser.get("/username/").content.decode()
+    assert "an admin approved your last request: your username changed from" in page
+    assert '<strong translate="no">frodo</strong> to <strong translate="no">Strider</strong>. The old name no longer signs in.' in page
+    assert "The admin's note: fine by me" in page
+
+
+def test_the_decline_email_says_so_in_its_subject_and_the_page_keeps_the_record():
+    browser, user = decided("declined")
+    assert [m.subject for m in mail.outbox] == ["[PC Account] Your username request was declined"]
+    page = browser.get("/username/").content.decode()
+    assert 'an admin declined your last request, to change your username to <strong translate="no">Strider</strong>.' in page
+    assert "The admin" not in page.split("an admin declined", 1)[1].split("</div>", 1)[0]
+
+
+def test_someone_who_never_asked_sees_only_the_form():
+    browser, _ = signed_in()
+    page = browser.get("/username/").content.decode()
+    assert "last request" not in page
