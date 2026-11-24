@@ -290,7 +290,7 @@ def test_an_added_address_is_told_someone_asked_to_add_it_and_that_ignoring_is_s
     mail.outbox.clear()
     add_address(browser, "sam@example.com")
     [sent] = mail.outbox
-    assert sent.to == ["sam@example.com"] and sent.subject == "[PC Account] Confirm Your Email Address"
+    assert sent.to == ["sam@example.com"] and sent.subject == "[PC Account] Please Confirm Your Email Address"
     assert "Someone asked to add this email address (sam@example.com) to their PC account, frodo." in sent.body
     assert "If it wasn't you, ignore this email. Nothing changes, and any PC account of your own is not affected." in sent.body
     assert "register an account" not in sent.body and "/accounts/confirm-email/" in sent.body
@@ -332,7 +332,7 @@ def test_the_reset_and_already_registered_emails_are_in_plain_words():
     reset, exists = mail.outbox
     assert reset.subject == "[PC Account] Reset Your Password"
     assert "To choose a new password, open this link:" in reset.body
-    assert exists.subject == "[PC Account] You Already Have a PC Account"
+    assert exists.subject == "[PC Account] Account Already Exists"
     assert "signup" not in exists.body and "password forgotten procedure" not in exists.body
     assert "There is already an account with this address, so no new one was made." in exists.body
 
