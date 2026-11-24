@@ -46,3 +46,15 @@ def test_registering_says_nothing_about_signing_in():
     browser = Browser()
     sign_up(browser)
     assert "You can&#x27;t sign in" not in browser.get("/accounts/confirm-email/").content.decode()
+
+
+# --- U-19: an account an admin has switched off ---------------------------------------------
+
+def test_a_switched_off_account_is_told_why_whom_to_write_to_and_the_way_back():
+    user = make_user()
+    user.is_active = False
+    user.save()
+    page = Browser().post("/accounts/login/", {"login": "frodo", "password": PASSWORD}, follow=True).content.decode()
+    assert "This account has been switched off by a Council admin, so you can't sign in with it." in page
+    assert 'href="mailto:accounts@lotrtcgpc.net"' in page
+    assert 'href="/accounts/login/"' in page and 'href="/accounts/signup/"' in page

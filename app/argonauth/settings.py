@@ -445,6 +445,9 @@ EMAIL_HOST_PASSWORD = env("ARGONAUTH_EMAIL_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("ARGONAUTH_EMAIL_TLS", default=not LOCAL)
 EMAIL_TIMEOUT = 15
 DEFAULT_FROM_EMAIL = env("ARGONAUTH_EMAIL_FROM", "Player's Council Accounts <accounts@lotrtcgpc.net>")
+# Where a person is told to write when something is wrong with their account: pages and
+# emails name it (audit U-19, U-21, U-41). The privacy page gives the same address.
+CONTACT_EMAIL = "accounts@lotrtcgpc.net"
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Who is emailed when a page fails with a server error (Django's own report: the
 # traceback, with passwords and keys blanked). Comma-separated; nobody if empty.
