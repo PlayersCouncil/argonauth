@@ -90,3 +90,40 @@ def test_a_used_reset_link_says_so_in_plain_words():
     assert "Bad Token" not in page
     assert "<h1>This Link Has Already Been Used or Has Expired</h1>" in page
     assert 'href="/accounts/password/reset/">Send a New Link</a>' in page
+
+
+# --- U-28: "Please reauthenticate to safeguard your account" ----------------------------------
+
+def test_entering_the_password_again_is_asked_in_plain_words_with_the_side_list_kept():
+    browser, _ = signed_in()
+    page = browser.post("/accounts/email/", {"action_add": "", "email": "sam@example.com"}, follow=True).content.decode()
+    assert "reauthenticate" not in page.lower().replace("/accounts/reauthenticate/", "")
+    assert "<h1>Confirm It's You</h1>" in page
+    assert "Enter your password again to continue." in page
+    assert '<nav class="side"' in page
+
+
+def test_an_account_without_a_password_is_told_the_code_is_how_to_set_one():
+    user = make_user()
+    user.set_unusable_password()
+    user.save()
+    browser = Browser()
+    browser.force_login(user)
+    page = browser.get("/accounts/password/change/", follow=True).content.decode()
+    assert "Your account has no password yet. To set one, we first email you a code, to check it's you." in page
+    assert ">Send the code to<" in page and "Recipient" not in page
+    assert "Email Me a Code" in page
+
+
+def test_on_the_way_to_an_app_the_check_stays_in_the_entrance_layout():
+    from .helpers import authorize, make_client
+
+    from .test_audit_oidc import follow_to_reauthentication, signed_in_twenty_days_ago
+
+    make_client()
+    browser, _ = signed_in_twenty_days_ago()
+    response, _ = authorize(browser, prompt="login")
+    address, _ = follow_to_reauthentication(browser, response)
+    page = browser.get(address).content.decode()
+    assert "<h1>Confirm It's You</h1>" in page
+    assert '<nav class="side"' not in page and 'class="gate"' in page
