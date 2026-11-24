@@ -1,5 +1,5 @@
 {% extends "allauth/layouts/entrance.html" %}
-{% load i18n allauth socialaccount %}
+{% load i18n allauth socialaccount argonauth %}
 {% block head_title %}{% blocktranslate with provider=pending.provider %}Connect {{ provider }}{% endblocktranslate %}{% endblock head_title %}
 {% block content %}
     <h1>{% trans "You Already Have An Account" %}</h1>
@@ -14,7 +14,8 @@
             {% element fields form=code_form %}
             {% endelement %}
             <div class="actions">
-                <button type="submit" class="button prominent">{% blocktranslate with provider=pending.provider %}Connect {{ provider }}{% endblocktranslate %}</button>
+                {% code_button_wait as wait %}
+                <button type="submit" class="button prominent"{% if wait %} data-countdown="{{ wait }}"{% endif %}>{% blocktranslate with provider=pending.provider %}Connect {{ provider }}{% endblocktranslate %}</button>
             </div>
         </form>
         <p class="or">{% trans "or" %}</p>

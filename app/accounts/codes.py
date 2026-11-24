@@ -68,3 +68,23 @@ def check(request, purpose, code, bound_to):
 
 def discard(request, purpose):
     request.session.pop(f"code:{purpose}", None)
+
+
+# --- The button that submits a code ----------------------------------------------------
+# Ketura, 2026-11-24: for five seconds after a code is emailed, the button that submits
+# it waits, counting down. Nobody has read the email and typed six digits in that time.
+# Later than that the button is simply a button.
+BUTTON_WAIT = 5
+# allauth's own emailed codes keep their state in the session under these keys, with the
+# same "at" (when the code was made, which is when it was sent). Only the first is in use.
+ALLAUTH_CODE_KEYS = ("account_email_reauthentication_code",)
+
+
+def button_wait(request):
+    """Whole seconds the code button still has to wait in this browser; 0 for none."""
+    newest = 0
+    for key, state in request.session.items():
+        if (key.startswith("code:") or key in ALLAUTH_CODE_KEYS) and isinstance(state, dict):
+            newest = max(newest, state.get("at") or 0)
+    left = BUTTON_WAIT - (time.time() - newest)
+    return int(left + 0.999) if left > 0 else 0
