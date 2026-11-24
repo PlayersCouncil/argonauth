@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% load admin_urls %}
+{% load admin_urls i18n %}
 {% block breadcrumbs %}
     <div class="breadcrumbs">
         <a href="{% url 'admin:index' %}">Home</a>
@@ -20,12 +20,13 @@
         <li>They have replied from the account's verified email address to a message you sent there.</li>
         <li>For a staff account: another admin has confirmed by voice or from a known Discord account. Never on email alone.</li>
     </ol>
-    <form method="post">
+    <form method="post" class="remove-two-factor">
         {% csrf_token %}
         {{ form.as_div }}
         <div class="submit-row">
             <input type="submit" class="default" value="Remove Two-Factor">
-            <a href="{% url opts|admin_urlname:'change' original.pk %}" class="closelink">Cancel</a>
+            {# A real button to look at, not dark text on a dark page (M-14) #}
+            <a href="{% url opts|admin_urlname:'change' original.pk %}" class="button cancel-button">{% translate "Cancel" %}</a>
         </div>
     </form>
 {% endblock %}
