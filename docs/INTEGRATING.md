@@ -43,7 +43,9 @@ re-register the client**; the address must match character for character, port i
 
     docker exec argonauth python manage.py client save gemp-dev --name "Gemp (dev)" --system gemp --visible gemp --redirect-uri http://localhost:17002/gemp-lotr-server/argonauth/callback --post-logout-uri http://localhost:17002/gemp-lotr/ng/login
 
-That keeps the secret. `seed_dev` puts the table above back at the next container start, so
+That keeps the secret. Options you leave out of `client save` (`--post-logout-uri`,
+`--system`, `--visible`) keep what the client already has; give `none` to remove one. The
+command prints how the client stands afterwards. `seed_dev` puts the table above back at the next container start, so
 tell the Argonauth instance the right address and it will be changed in the seed.
 
 **An app in a container cannot reach `localhost:1630`.** Its server-to-server calls (token,
@@ -74,7 +76,7 @@ discovery document at `/.well-known/openid-configuration`.
         &client_id=gemp-dev
         &redirect_uri=<a registered address, exactly>
         &scope=openid profile links
-        &state=<random; keep it server-side and check it on return>
+        &state=<random; kept in THIS BROWSER'S session and checked on return: see below>
         &nonce=<optional; random, comes back inside the ID token>
         &code_challenge=<base64url(sha256(verifier)), no padding>
         &code_challenge_method=S256
@@ -84,9 +86,28 @@ discovery document at `/.well-known/openid-configuration`.
   Otherwise they sign in (or sign up) first and then bounce back.
 - Mistakes in `client_id`, `redirect_uri` or PKCE show an error page on Argonauth and are
   **not** redirected back to you. Other errors come back as `?error=...&state=...`.
-- `prompt=login` forces a fresh sign-in; `prompt=none` never shows a page.
+- `prompt=none` never shows a page: someone signed in at Argonauth comes back with a code,
+  anyone else with `error=login_required`.
+- `prompt=login`, or `max_age=<seconds>`, asks for a fresh sign-in: the person re-enters
+  their password (or signs in) before coming back. **Asking is not enough: check
+  `auth_time`.** Every ID token says when its session last signed in or re-entered a
+  password, in whole seconds. The request travels through the person's browser, which can
+  drop `prompt=login` from it; an app that needs a fresh sign-in (before something
+  destructive, or on a shared machine) must read `auth_time` from the ID token and refuse
+  one that is too old. This is the one case where you do need to verify the ID token.
 - A `nonce`, if you send one, is in the ID token of that sign-in as the `nonce` claim,
   unchanged. None sent, none there.
+
+**`state` and the PKCE verifier belong to the browser that started the sign-in.** Make
+them when you redirect that browser, keep them in that browser's own session (your
+framework's session, a signed cookie), and at the callback accept the code only if the
+`state` that came back is the one in the session of the browser presenting it. Then delete
+both. "Server-side" is not enough: kept in a global, or in a table looked up by the `state`
+value alone, they let an attacker start a sign-in as themselves and hand the finished
+callback address to a victim, whose browser is then signed in to your app as the attacker.
+Whatever the victim then does is done to the attacker's account: in a "connect your
+existing account" flow, the victim's old account is linked to the attacker's PC account.
+`client/reference_client.py` shows the pattern.
 
 **2. Swap the code, server to server.**
 
@@ -99,6 +120,8 @@ discovery document at `/.well-known/openid-configuration`.
     200 {"access_token": "...", "token_type": "Bearer", "expires_in": 600, "scope": "...", "id_token": "..."}
 
 - The code works once, and for 60 seconds. There is **no refresh token**, ever.
+- A wrong client secret is `401 invalid_client`. Thirty of those in a minute from one
+  address and that address gets `429` until the minute is up. Right secrets are never counted.
 - The access token lasts ten minutes. Use it now; then your own session takes over.
 
 **3. Ask who it is.**
@@ -134,11 +157,26 @@ discovery document at `/.well-known/openid-configuration`.
   it never contains `links`.
 - Username, display name and email all change. Overwrite your copies at every login.
 
+**The person is `sub`, and only `sub`.** Never find or adopt one of your own accounts
+because its username or email equals the one in this answer. Usernames are not reserved
+for the people who hold them elsewhere (anyone may register a PC account named after
+somebody's Gemp account), and a name someone changed away from is free again after 30
+days. An existing account of yours becomes this person's only through a link they proved
+(the Link API, below), or through your own check of your own password.
+
+**Your session outlives theirs.** Argonauth does not call you when an account is
+disabled, erased or signs out elsewhere: your app's session carries on until it ends by
+itself. Keep it as short as you would want a banned account to keep working, or sign the
+person in again (silently, `prompt=none`) every so often; a disabled account gets
+`login_required`. A PC account session lasts 30 days from last use, so on a shared
+machine "Sign in" may bounce straight back as the previous person: where that matters,
+ask with `prompt=login` and check `auth_time`.
+
 **Signing out.** End your own session. To also end the Argonauth session, send the browser to
 
     GET /identity/o/logout
         ?client_id=<id>                                   required
-        &post_logout_redirect_uri=<a registered address>  required to come back; exact match
+        &post_logout_redirect_uri=<a registered address>  required to come back; character for character
         &state=<anything>                                 optional; comes back as ?state=
         &id_token_hint=<the ID token>                     optional, and worth sending: see below
 
@@ -149,7 +187,10 @@ discovery document at `/.well-known/openid-configuration`.
 - **Without it**, or with a token that is someone else's, the person is asked once to
   confirm, then sent to your address.
 - Someone already signed out is sent straight to your address.
-- An address that is not registered for your client is refused on Argonauth's own page.
+- The address must be one registered for your client with `--post-logout-uri`, exactly:
+  no added query string, no other path. Send your own data back in `state`. An address
+  that is not registered is ignored: the person is still signed out, and is left on the
+  PC account sign-in page instead of being sent anywhere.
 
 ## The Link API
 
@@ -168,6 +209,10 @@ Argonauth only records whose they are. Any limit on how many a person may create
     {"external_id": "12345", "external_name": "Frodo", "proof": "password"}
 
 - `external_id` is your account's own permanent ID **as a string** (Gemp: `player.id`). Never the name.
+  It must be in its one plain form, exactly as your database prints it: for Gemp, the wiki
+  and the forum, digits only with no leading zero, sign, space or decimal point (`"12345"`;
+  not `"012345"`, `" 12345"` or `"12345.0"`). Anything else is `400 bad_request`, for
+  lookups too. Other systems: lower-case letters, digits and `. _ : -`.
 - The system is not in the body. It comes from your client's registration.
 - The token must be one Argonauth issued **to your client**, and unexpired. In practice:
   run a sign-in (instant if they have a session), then call this within ten minutes.
@@ -211,7 +256,14 @@ It answers only for your own system. Not-linked is a `200`, not a `404`.
 
 Limits: 300 calls a minute per client (lookups and assertions together), 20 assertions an
 hour per person per client; over either, `429`. There is no limit per address for an app
-that authenticates correctly: only wrong client secrets are counted against an address.
+that authenticates correctly. Calls that fail to authenticate (a wrong secret, a missing
+or mangled `Authorization` header) are counted against the address they come from: after
+60 in a minute that address gets `429`, whatever it sends, until the minute is up. So a
+misconfigured secret locks your server's address out of the Link API within a minute or
+so of traffic; fix the secret and wait a minute. (A local Argonauth multiplies the
+per-address numbers by `ARGONAUTH_RATE_LIMIT_SCALE`, 30 in `.env.local.example`, for the
+browser tests: you will not meet this limit locally, and will in production. In
+production nginx also holds each address to 20 requests a second on these paths.)
 `gemp` has no limit on links per person, so `422 over_limit` never comes back for it.
 A lookup is one indexed read. The first call from a client in five minutes also pays for
 a full check of its secret (about a tenth of a second); after that the check is remembered.

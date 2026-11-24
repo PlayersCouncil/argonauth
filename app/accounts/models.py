@@ -5,7 +5,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from .validators import USERNAME_MAX_LENGTH, username_validators
+from .validators import USERNAME_MAX_LENGTH, display_name_validators, username_validators
 
 
 def language_choices():
@@ -29,7 +29,7 @@ class User(AbstractUser):
         validators=username_validators,
         error_messages={"unique": _("That username is taken.")},
     )
-    display_name = models.CharField(_("display name"), max_length=40)
+    display_name = models.CharField(_("display name"), max_length=40, validators=display_name_validators)
     language = models.CharField(
         _("language"), max_length=10, choices=language_choices, default=settings.LANGUAGE_CODE
     )

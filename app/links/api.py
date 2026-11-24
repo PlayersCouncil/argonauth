@@ -23,7 +23,7 @@ from argonauth.ratelimit import address_key, allow, blocked, client_ip
 
 from . import services
 from .models import ClientProfile, Link
-from .systems import PROOFS
+from .systems import PROOFS, SYSTEMS
 
 MAX_BODY = 4096
 
@@ -135,13 +135,14 @@ def assert_link(request):
         external_id, external_name, proof = body["external_id"], body["external_name"], body["proof"]
         if not all(isinstance(v, str) and v.strip() for v in (external_id, external_name, proof)):
             raise ValueError
-        if len(external_id) > 64 or len(external_name) > 100 or proof not in PROOFS:
+        if not SYSTEMS[system].is_an_id(external_id) or len(external_name) > 100 or proof not in PROOFS:
             raise ValueError
     except (ValueError, KeyError, TypeError):
         services.record("assert", "bad_request", **log)
         return _error(
             400, "bad_request",
-            'Send JSON: {"external_id": "...", "external_name": "...", "proof": "password|session|email|created"}.',
+            'Send JSON: {"external_id": "...", "external_name": "...", "proof": "password|session|email|created"}. '
+            "external_id is the account's own ID in its plain form: for a numeric ID, digits only, no leading zero.",
         )
     log.update(external_id=external_id, external_name=external_name, proof=proof)
 
@@ -169,6 +170,8 @@ def lookup_link(request, external_id):
     client, profile, error = _authenticate_client(request)
     if error:
         return error
+    if not SYSTEMS[profile.system].is_an_id(external_id):
+        return _error(400, "bad_request", "That is not an account ID in its plain form.")
     link = Link.objects.filter(system=profile.system, external_id=external_id).first()
     services.record(
         "lookup", "linked" if link else "not_linked", actor=client.pk, system=profile.system,

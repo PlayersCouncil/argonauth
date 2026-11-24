@@ -18,15 +18,23 @@ Defaults match the client that `seed_dev` registers in a local Argonauth
 It never looks inside the ID token: claims come from userinfo, fetched with a
 token received directly from Argonauth, so no JWT library is needed.
 
-Shortcuts a real app must not copy: one login at a time (state is kept in
-globals, not per browser), and the access token is kept in memory to drive
-the link form.
+`state` and the PKCE verifier belong to the BROWSER that started the sign-in: they are
+kept in that browser's own session here (a cookie naming a server-side record), and the
+callback is honoured only for the browser that holds them. An app that keeps them
+anywhere shared (a global, "the latest login") can be made to finish somebody else's
+sign-in in a victim's browser: the victim is then signed in as the attacker, and
+whatever they connect (their Gemp account, say) is connected to the attacker's PC
+account. A real app uses its framework's session for this.
+
+Shortcut a real app must not copy: the access token is kept (in that same session) to
+drive the link form. A real app uses it once and forgets it.
 """
 import argparse
 import base64
 import hashlib
 import html
 import http.client
+import http.cookies
 import json
 import secrets
 import time
@@ -47,11 +55,11 @@ ISSUER = ARGS.issuer.rstrip("/")
 REDIRECT_URI = f"http://localhost:{ARGS.port}/callback"
 
 _config = None
-_state = None
-_verifier = None
-_access_token = None
-_id_token = None  # kept only to send back at sign-out (id_token_hint)
-_userinfo = None
+# One record per browser, found by the cookie below. In it: "state" and "verifier" while a
+# sign-in is under way; then "access_token", "id_token" (kept only to send back at
+# sign-out, as id_token_hint) and "userinfo".
+SESSIONS = {}
+COOKIE = "reference_client_session"
 
 
 def call(url, *, data=None, headers=None, method=None):
@@ -118,6 +126,23 @@ LINK_FORM = """
 
 
 class Handler(BaseHTTPRequestHandler):
+    def session(self):
+        """This browser's own record, started (with a new cookie) if it has none."""
+        cookies = http.cookies.SimpleCookie(self.headers.get("Cookie", ""))
+        key = cookies[COOKIE].value if COOKIE in cookies else None
+        if key not in SESSIONS:
+            key = secrets.token_urlsafe(32)
+            SESSIONS[key] = {}
+            # Lax: sent when Argonauth redirects the browser back here, not on other sites' requests
+            self.new_cookie = f"{COOKIE}={key}; Path=/; HttpOnly; SameSite=Lax"
+        return SESSIONS[key]
+
+    def end_headers(self):
+        if getattr(self, "new_cookie", None):
+            self.send_header("Set-Cookie", self.new_cookie)
+            self.new_cookie = None
+        super().end_headers()
+
     def send_page(self, title, body, status=200):
         data = page(title, body)
         self.send_response(status)
@@ -148,7 +173,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_page(
             "Signed in",
             extra
-            + "<h2>Who this is (the userinfo response)</h2><pre>%s</pre>" % pretty(_userinfo)
+            + "<h2>Who this is (the userinfo response)</h2><pre>%s</pre>" % pretty(self.session().get("userinfo"))
             + "<p>An app stores <code>sub</code> and nothing else to identify the person.</p>"
             + LINK_FORM
             + '<p><a href="/login">Sign in again</a> (no prompt = Argonauth session still alive) '
@@ -156,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def route_get(self):
-        global _state, _verifier, _access_token, _id_token, _userinfo
+        mine = self.session()
         url = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(url.query)
 
@@ -168,16 +193,16 @@ class Handler(BaseHTTPRequestHandler):
             )
 
         elif url.path == "/login":
-            # Step 1: send the browser to Argonauth
-            _state = secrets.token_urlsafe(16)
-            _verifier = secrets.token_urlsafe(48)
-            challenge = base64.urlsafe_b64encode(hashlib.sha256(_verifier.encode()).digest()).decode().rstrip("=")
+            # Step 1: send the browser to Argonauth. state and the verifier stay with this browser.
+            mine["state"] = secrets.token_urlsafe(16)
+            mine["verifier"] = secrets.token_urlsafe(48)
+            challenge = base64.urlsafe_b64encode(hashlib.sha256(mine["verifier"].encode()).digest()).decode().rstrip("=")
             params = {
                 "response_type": "code",
                 "client_id": ARGS.client_id,
                 "redirect_uri": REDIRECT_URI,  # must equal a registered address exactly
                 "scope": ARGS.scope,
-                "state": _state,
+                "state": mine["state"],
                 "code_challenge": challenge,
                 "code_challenge_method": "S256",  # required; plain is refused
             }
@@ -187,26 +212,29 @@ class Handler(BaseHTTPRequestHandler):
             if "error" in query:
                 self.send_page("Sign-in failed", "<pre>%s</pre>" % pretty(query), 400)
                 return
-            if not _state or query.get("state", [""])[0] != _state:
-                self.send_page("Sign-in failed", "<p>state mismatch</p>", 400)
+            # Only the browser that started this sign-in may finish it
+            state = mine.pop("state", None)
+            if not state or not secrets.compare_digest(query.get("state", [""])[0], state):
+                self.send_page("Sign-in failed", "<p>state mismatch: this browser did not start that sign-in</p>", 400)
                 return
-            _state = None
             # Step 2: swap the one-time code for an access token, server to server
             form = urllib.parse.urlencode({
                 "grant_type": "authorization_code",
                 "code": query["code"][0],
                 "redirect_uri": REDIRECT_URI,
-                "code_verifier": _verifier,
+                "code_verifier": mine.pop("verifier"),
             }).encode()
             status, tokens = call(discovery()["token_endpoint"], data=form, headers={"Authorization": basic_auth()})
             if status != 200:
                 self.send_page("Sign-in failed", "<p>Token endpoint said %s</p><pre>%s</pre>" % (status, pretty(tokens)), 400)
                 return
-            _access_token = tokens["access_token"]  # good for ten minutes; there is no refresh token
-            _id_token = tokens.get("id_token")
+            mine["access_token"] = tokens["access_token"]  # good for ten minutes; there is no refresh token
+            mine["id_token"] = tokens.get("id_token")
             # Step 3: who is it? Then a real app starts its own session and forgets the token.
-            status, _userinfo = call(
-                discovery()["userinfo_endpoint"], headers={"Authorization": "Bearer " + _access_token}
+            # The person is whoever `sub` says. Never look for an existing local account by
+            # the username or email in this answer: both can change hands (docs/INTEGRATING.md).
+            status, mine["userinfo"] = call(
+                discovery()["userinfo_endpoint"], headers={"Authorization": "Bearer " + mine["access_token"]}
             )
             self.signed_in_page()
 
@@ -219,20 +247,20 @@ class Handler(BaseHTTPRequestHandler):
             # With the ID token as a hint, the PC account's session ends without the person
             # being asked a second time; without it they are asked to confirm.
             params = {"post_logout_redirect_uri": f"http://localhost:{ARGS.port}/", "client_id": ARGS.client_id}
-            if _id_token:
-                params["id_token_hint"] = _id_token
-            _access_token = _id_token = _userinfo = None
+            if mine.get("id_token"):
+                params["id_token_hint"] = mine["id_token"]
+            mine.clear()
             self.redirect(discovery()["end_session_endpoint"] + "?" + urllib.parse.urlencode(params))
 
         else:
             self.send_page("Not found", "", 404)
 
     def route_post(self):
-        global _userinfo
+        mine = self.session()
         if self.path != "/link":
             self.send_page("Not found", "", 404)
             return
-        if not _access_token:
+        if not mine.get("access_token"):
             self.send_page("Not signed in", '<p><a href="/login">Sign in first</a></p>', 400)
             return
         form = urllib.parse.parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
@@ -244,11 +272,11 @@ class Handler(BaseHTTPRequestHandler):
             data=json.dumps(body).encode(),
             headers={
                 "Authorization": basic_auth(),
-                "X-Argonauth-User-Token": _access_token,
+                "X-Argonauth-User-Token": mine["access_token"],
                 "Content-Type": "application/json",
             },
         )
-        _, _userinfo = call(discovery()["userinfo_endpoint"], headers={"Authorization": "Bearer " + _access_token})
+        _, mine["userinfo"] = call(discovery()["userinfo_endpoint"], headers={"Authorization": "Bearer " + mine["access_token"]})
         self.signed_in_page(
             "<h2>Link API answered HTTP %s</h2><pre>%s</pre>"
             "<p>201 created &middot; 200 already this person's &middot; 409 someone else's &middot; "

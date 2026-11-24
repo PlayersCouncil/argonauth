@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .models import User
 from .reserved import check_username_available
-from .validators import USERNAME_MAX_LENGTH, username_validators
+from .validators import USERNAME_MAX_LENGTH, display_name_validators, username_validators
 
 
 class SignupExtras(forms.Form):
@@ -13,6 +13,7 @@ class SignupExtras(forms.Form):
 
     display_name = forms.CharField(
         max_length=40,
+        validators=display_name_validators,
         label=_("Display name"),
         help_text=_("What other players see. It doesn't have to be unique, and you can change it."),
     )

@@ -110,7 +110,7 @@ def test_admin_proof_is_never_accepted_from_an_app_for_any_system():
 def test_gemp_allows_many_and_the_first_is_primary(frodo):
     _, token = frodo
     for n in range(4):
-        assert assert_link(token, {**BODY, "external_id": str(n)}).status_code == 201
+        assert assert_link(token, {**BODY, "external_id": str(n + 1)}).status_code == 201
     assert list(Link.objects.order_by("linked_at", "pk").values_list("is_primary", flat=True)) == [True, False, False, False]
 
 
@@ -224,7 +224,7 @@ def test_every_call_is_logged(frodo):
 def test_assertions_are_rate_limited_per_person(frodo, settings):
     _, token = frodo
     settings.LINK_API_RATE_LIMITS = {**settings.LINK_API_RATE_LIMITS, "per_user": (3, 3600)}
-    statuses = [assert_link(token, {**BODY, "external_id": str(n)}).status_code for n in range(5)]
+    statuses = [assert_link(token, {**BODY, "external_id": str(n + 1)}).status_code for n in range(5)]
     assert statuses == [201, 201, 201, 429, 429]
 
 

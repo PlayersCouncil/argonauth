@@ -36,21 +36,31 @@ def parse_visible(items):
 
 
 @transaction.atomic
-def save_client(*, client_id, name, redirect_uris, system="", visible=None, post_logout_uris=(), secret=None):
-    """Create a client, or replace an existing one's settings (its secret is kept unless given).
+def save_client(*, client_id, name, redirect_uris, system=None, visible=None, post_logout_uris=None, secret=None):
+    """Create a client, or change an existing one's settings.
+
+    `system`, `visible` and `post_logout_uris` left as None are kept as they are on an
+    existing client (and are empty on a new one): saving a client again to change one
+    thing does not wipe the others (audit R-12). Its secret is kept unless given.
 
     Returns (client, plaintext secret or None). The secret is stored hashed and
     cannot be shown again.
     """
     if not redirect_uris:
         raise ValidationError("At least one redirect address is needed.")
+    client = Client.objects.filter(pk=client_id).first()
+    existing = ClientProfile.objects.filter(client=client).first() if client else None
+    if post_logout_uris is None:
+        post_logout_uris = client.get_post_logout_redirect_uris() if client else []
+    if system is None:
+        system = existing.system if existing else ""
+    if visible is None:
+        visible = existing.visible_systems if existing else {}
     for uri in [*redirect_uris, *post_logout_uris]:
         check_redirect_uri(uri)
     if system and system not in SYSTEMS:
         raise ValidationError(f"Unknown system: {system}")
-    visible = visible or {}
 
-    client = Client.objects.filter(pk=client_id).first()
     new_secret = secret
     if client is None:
         client = Client(id=client_id)

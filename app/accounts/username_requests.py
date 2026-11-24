@@ -5,8 +5,10 @@ Change" button; the request (the name wanted, and why) goes to the moderation
 queue, where an admin approves or declines it. Approving makes the change.
 """
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
+from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
@@ -24,7 +26,14 @@ def pending_for(user):
     return Item.objects.filter(kind=KIND, subject=user, status=Item.OPEN).first()
 
 
+@transaction.atomic
 def request_change(user, requested, reason):
+    """One open request per person. The account's row is locked while that is checked, so
+    that a burst of the same form cannot open several (audit R-34). Returns None if one
+    was already open."""
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    if pending_for(user):
+        return None
     return queue.add(
         KIND,
         subject=user,

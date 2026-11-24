@@ -5,7 +5,7 @@ from django.shortcuts import redirect
 
 from . import services
 from .models import ClientProfile, Link, LinkEvent
-from .systems import ADMIN
+from .systems import ADMIN, SYSTEMS
 
 
 class ReadOnly(admin.ModelAdmin):
@@ -34,6 +34,13 @@ class AdminLinkForm(forms.ModelForm):
             "external_id": "The old account's own permanent ID (Gemp: the player.id shown on Gemp's admin page). Never its name.",
             "external_name": "Its name there, as people know it.",
         }
+
+    def clean(self):
+        cleaned = super().clean()
+        system, external_id = cleaned.get("system"), cleaned.get("external_id")
+        if system and external_id and not SYSTEMS[system].is_an_id(external_id):
+            self.add_error("external_id", "Not an ID in its plain form (for Gemp, the wiki and the forum: digits only, no leading zero).")
+        return cleaned
 
 
 @admin.register(Link)

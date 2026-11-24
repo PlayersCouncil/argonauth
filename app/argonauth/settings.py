@@ -261,6 +261,10 @@ LOGIN_FAILURES_PER_ADDRESS = (10 * RATE_LIMIT_SCALE, 60)
 # cannot add one. The emailed code is only for accounts with no password: accounts/adapter.py.
 ACCOUNT_REAUTHENTICATION_METHODS = ["password", "code", "mfa"]
 
+# Verification, reset and "no such account" mails one network address may cause in a
+# day, to any recipients (accounts/adapter.py). A household or an office is one address.
+MAIL_CAUSED_PER_ADDRESS = (100 * RATE_LIMIT_SCALE, 24 * 60 * 60)
+
 # A sign-up form sent back sooner than this after it was drawn is a bot's.
 # It gets the normal "check your email" page and nothing else happens.
 SIGNUP_MIN_SECONDS = 2

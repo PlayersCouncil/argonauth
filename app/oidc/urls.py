@@ -16,7 +16,7 @@ _oidc = (
         path(".well-known/openid-configuration", views.configuration, name="configuration"),
         path(".well-known/jwks.json", allauth_views.jwks, name="jwks"),
         path("identity/o/authorize", views.authorization, name="authorization"),
-        path("identity/o/logout", allauth_views.logout, name="logout"),
+        path("identity/o/logout", views.logout, name="logout"),
         path("identity/o/api/token", views.token, name="token"),
         path("identity/o/api/userinfo", allauth_views.user_info, name="userinfo"),
     ],

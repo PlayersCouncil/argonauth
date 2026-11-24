@@ -1,3 +1,4 @@
+import logging
 import unicodedata
 
 from django.conf import settings
@@ -12,6 +13,9 @@ from argonauth.ratelimit import address_key, allow, blocked, client_ip
 
 from . import emails, verification
 from .reserved import check_username_available
+
+
+log = logging.getLogger(__name__)
 
 
 def accounts_signing_in(credentials):
@@ -82,6 +86,38 @@ class AccountAdapter(DefaultAccountAdapter):
         if language in dict(settings.LANGUAGES):
             user.language = language
         return super().save_user(request, user, form, commit=commit)
+
+    # --- Mail that a stranger can cause to be sent -------------------------------------
+    # Anyone can type anyone's address into the sign-up or "forgot password" form, and
+    # each time Argonauth writes to that address from the Council's. Limited here by who
+    # is asking (their network address), so that one visitor cannot use the site to bury
+    # somebody's inbox, and with it the sending reputation every member's verification
+    # mail depends on (audit R-19). Not limited per recipient, except for the two mails
+    # that only ever go to the wrong person: a limit there would let a stranger use up a
+    # member's own password resets for the day.
+    CAUSED_BY_STRANGERS = (
+        "account/email/email_confirmation_signup", "account/email/email_confirmation",
+        "account/email/password_reset_key", "account/email/unknown_account", "account/email/account_already_exists",
+    )
+    NEVER_WANTED_TWICE = ("account/email/unknown_account", "account/email/account_already_exists")
+
+    def send_mail(self, template_prefix, email, context):
+        if template_prefix in self.CAUSED_BY_STRANGERS:
+            from allauth.core import context as allauth_context
+
+            request = self.request or allauth_context.request
+            if request is not None and not allow("mail-caused", address_key(client_ip(request)), *settings.MAIL_CAUSED_PER_ADDRESS):
+                log.warning("Not sending %s: this address has caused too much mail today", template_prefix)
+                return
+            if template_prefix in self.NEVER_WANTED_TWICE and not allow("mail-unwanted", email.lower(), 2, 24 * 60 * 60):
+                return
+        super().send_mail(template_prefix, email, context)
+
+    def get_http_user_agent(self, request):
+        # Printed in security emails ("a new sign-in from ..."): what a browser claims to
+        # be, cut to a line of ordinary characters
+        claimed = super().get_http_user_agent(request)
+        return "".join(ch if ch.isprintable() and ord(ch) < 127 else "?" for ch in claimed)[:200]
 
     def respond_email_verification_sent(self, request, user):
         # Remember whose email this browser is waiting on, for the "Send Again" button
