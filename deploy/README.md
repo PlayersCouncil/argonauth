@@ -68,7 +68,7 @@ Then, in order:
 
     # Each app that will sign people in (prints its secret once)
     docker exec argonauth python manage.py client save redbook --name "Red Book" --visible tlhh --visible cc --visible gemp:primary --redirect-uri https://redbook.lotrtcgpc.net/login/callback --post-logout-uri https://redbook.lotrtcgpc.net/
-    docker exec argonauth python manage.py client save gemp --name "Gemp" --system gemp --visible gemp --redirect-uri https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/callback --post-logout-uri https://play.lotrtcgpc.net/gemp-lotr/
+    docker exec argonauth python manage.py client save gemp --name "Gemp" --system gemp --visible gemp --redirect-uri https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/callback --post-logout-uri https://play.lotrtcgpc.net/gemp-lotr/ng/login
 
 The Gemp export is `SELECT id, name FROM player` saved as CSV with a header row (DBeaver's
 default export works; its leading apostrophes on names starting with `-` are undone).
@@ -149,6 +149,9 @@ Three things to decide for a dev instance in particular:
   as the real one. Give it a sender that says dev, or point it at a mail catcher.
 - **Discord and Google** each need the dev callback address added to the application (or a
   separate application), or sign-in through them fails there.
+- **A test app must never be a client of the production Argonauth.** Links are keyed by the
+  app's own IDs (Gemp: `player.id`), and a test server's IDs are production's IDs for
+  different people. That is what the dev instance is for.
 - **Apps.** An app talks to one Argonauth: a dev Gemp or Red Book that should use dev-auth
   needs its own client registered there (`docker exec argonauth_dev python manage.py client save ...`)
   and dev-auth's address as its issuer.

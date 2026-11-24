@@ -4,6 +4,8 @@
     {% if two_factor_on %}
         <li><a href="{% url 'admin:accounts_user_remove_two_factor' original.pk %}">Remove Two-Factor</a></li>
     {% endif %}
+    <li><a href="{% url 'admin:links_link_add' %}?user={{ original.pk }}&amp;system=gemp">Link An Old Account</a></li>
+    <li><a href="{% url 'admin:links_link_changelist' %}?q={{ original.pk }}">Their Links</a></li>
     <li><a href="{% url 'admin:accounts_accountevent_changelist' %}?user__id__exact={{ original.pk }}">Account Log</a></li>
     {{ block.super }}
 {% endblock %}

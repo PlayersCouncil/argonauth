@@ -22,11 +22,16 @@ class ReadOnly(admin.ModelAdmin):
 class AdminLinkForm(forms.ModelForm):
     """An admin vouching that an old account is this person's (proof: admin)."""
 
+    reason = forms.CharField(
+        max_length=90,
+        help_text="What you checked: how this person showed the old account is theirs. Kept in the link log.",
+    )
+
     class Meta:
         model = Link
         fields = ["user", "system", "external_id", "external_name"]
         help_texts = {
-            "external_id": "The old account's own permanent ID (Gemp: player.id). Never its name.",
+            "external_id": "The old account's own permanent ID (Gemp: the player.id shown on Gemp's admin page). Never its name.",
             "external_name": "Its name there, as people know it.",
         }
 
@@ -58,7 +63,8 @@ class LinkAdmin(admin.ModelAdmin):
         )
         services.record(
             "admin", result.outcome, actor=self._actor(request), user=obj.user, system=obj.system,
-            external_id=obj.external_id, external_name=obj.external_name, proof=ADMIN,
+            external_id=obj.external_id, external_name=obj.external_name,
+            proof=f"{ADMIN}: {form.cleaned_data['reason'].strip()}"[:100],
         )
         if result.outcome == services.CREATED:
             obj.pk = result.link.pk

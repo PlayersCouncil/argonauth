@@ -35,13 +35,29 @@ Every password is `argonauth-dev-password`. Mail goes to Mailpit at http://local
 | `redbook-dev` | `redbook-dev-secret` | `http://localhost:1524/login/callback` | nothing | `tlhh`, `cc` (all), `gemp` (primary only) |
 | `reference-client` | `reference-client-secret` | `http://localhost:1632/callback` | `gemp` | `gemp`, `tlhh`, `cc` (all) |
 
-The redirect addresses are guesses at where each app runs locally. **If yours differs,
+`gemp-dev` may return after sign-out to `http://localhost:17001/gemp-lotr/ng/login`.
+
+The redirect addresses are where each app is thought to run locally (Gemp's from
+`APP_PORT=1700${SERVID}` with `SERVID=1` in its `docker/.env`). **If yours differs,
 re-register the client**; the address must match character for character, port included:
 
-    docker exec argonauth python manage.py client save gemp-dev --name "Gemp (dev)" --system gemp --visible gemp --redirect-uri http://localhost:17002/gemp-lotr-server/argonauth/callback
+    docker exec argonauth python manage.py client save gemp-dev --name "Gemp (dev)" --system gemp --visible gemp --redirect-uri http://localhost:17002/gemp-lotr-server/argonauth/callback --post-logout-uri http://localhost:17002/gemp-lotr/ng/login
 
 That keeps the secret. `seed_dev` puts the table above back at the next container start, so
 tell the Argonauth instance the right address and it will be changed in the seed.
+
+**An app in a container cannot reach `localhost:1630`.** Its server-to-server calls (token,
+userinfo, keys, the Link API) go to the Docker host instead: `http://host.docker.internal:1630`,
+which a local Argonauth also answers at (`ARGONAUTH_EXTRA_HOSTS`). The browser still uses
+`http://localhost:1630`, and that is the issuer in every token and every address in the
+discovery document whichever name it was fetched at: check `iss` against the public address,
+and swap the host yourself for the calls your server makes. On the droplets there is no
+such thing: an app's server uses the public https address like everyone else.
+
+**A test or dev copy of an app is never a client of production Argonauth.** Links are keyed
+by your own IDs (Gemp: `player.id`), and a test server's IDs are production's IDs for
+different people: one assertion from a test Gemp would hand a real player's account to
+someone else. Test servers sign in against a dev Argonauth with its own database.
 
 To watch a login work before writing any code: `python client/reference_client.py`, open
 http://localhost:1632.
@@ -59,6 +75,7 @@ discovery document at `/.well-known/openid-configuration`.
         &redirect_uri=<a registered address, exactly>
         &scope=openid profile links
         &state=<random; keep it server-side and check it on return>
+        &nonce=<optional; random, comes back inside the ID token>
         &code_challenge=<base64url(sha256(verifier)), no padding>
         &code_challenge_method=S256
 
@@ -68,6 +85,8 @@ discovery document at `/.well-known/openid-configuration`.
 - Mistakes in `client_id`, `redirect_uri` or PKCE show an error page on Argonauth and are
   **not** redirected back to you. Other errors come back as `?error=...&state=...`.
 - `prompt=login` forces a fresh sign-in; `prompt=none` never shows a page.
+- A `nonce`, if you send one, is in the ID token of that sign-in as the `nonce` claim,
+  unchanged. None sent, none there.
 
 **2. Swap the code, server to server.**
 
@@ -115,9 +134,20 @@ discovery document at `/.well-known/openid-configuration`.
   it never contains `links`.
 - Username, display name and email all change. Overwrite your copies at every login.
 
-**Signing out.** End your own session. To also offer ending the Argonauth session, send the
-browser to `/identity/o/logout?client_id=<id>&post_logout_redirect_uri=<a registered
-post-logout address>`. Argonauth asks the person to confirm.
+**Signing out.** End your own session. To also end the Argonauth session, send the browser to
+
+    GET /identity/o/logout
+        ?client_id=<id>                                   required
+        &post_logout_redirect_uri=<a registered address>  required to come back; exact match
+        &state=<anything>                                 optional; comes back as ?state=
+        &id_token_hint=<the ID token>                     optional; accepted, not needed today
+
+- Someone signed in to Argonauth is **asked once to confirm** ("sign out of your account
+  too?"), then sent to your address. Someone already signed out is sent straight there.
+- An address that is not registered for your client is refused on Argonauth's own page.
+- `id_token_hint` makes no difference while Argonauth is set to ask every time. Whether it
+  keeps asking is Ketura's to decide; if that changes, the hint is what will let a sign-out
+  through without the question, so an app that can keep the ID token should send it.
 
 ## The Link API
 
@@ -177,7 +207,12 @@ Success body, and each error as `{"error": "...", "message": "..."}`:
 
 It answers only for your own system. Not-linked is a `200`, not a `404`.
 
-Limits: 300 calls a minute per client, 20 assertions an hour per person per client.
+Limits: 300 calls a minute per client (lookups and assertions together), 20 assertions an
+hour per person per client; over either, `429`. There is no limit per address for an app
+that authenticates correctly: only wrong client secrets are counted against an address.
+`gemp` has no limit on links per person, so `422 over_limit` never comes back for it.
+A lookup is one indexed read. The first call from a client in five minutes also pays for
+a full check of its secret (about a tenth of a second); after that the check is remembered.
 
 ## Not Built Yet
 

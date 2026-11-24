@@ -57,6 +57,15 @@ HTTPS = _site.scheme == "https"
 if not LOCAL and not HTTPS:
     raise ImproperlyConfigured("ARGONAUTH_SITE_URL must be https unless ARGONAUTH_LOCAL=1")
 ALLOWED_HOSTS = [_site.hostname]
+if LOCAL:
+    # On a dev machine an app in another container cannot reach "localhost:1630"; it calls
+    # the token, userinfo and Link API endpoints at the Docker host instead (Gemp's
+    # argonauth.backchannel.url). Those other names for this site, comma-separated.
+    # The issuer, and every address in the discovery document, stays ARGONAUTH_SITE_URL.
+    # Not offered outside a dev machine: there apps use the public https address, through nginx.
+    ALLOWED_HOSTS += [h.strip() for h in env("ARGONAUTH_EXTRA_HOSTS", "host.docker.internal").split(",") if h.strip()]
+elif env("ARGONAUTH_EXTRA_HOSTS", ""):
+    raise ImproperlyConfigured("ARGONAUTH_EXTRA_HOSTS is for local development only")
 CSRF_TRUSTED_ORIGINS = [SITE_URL]
 
 SECRET_KEY = env_required("ARGONAUTH_SECRET_KEY")
@@ -298,8 +307,10 @@ REDBOOK_URL = env("ARGONAUTH_REDBOOK_URL", "https://redbook.lotrtcgpc.net")
 # --- Link API (mellon-plan 02) -----------------------------------------------
 # (limit, period in seconds)
 LINK_API_RATE_LIMITS = {
-    "auth_per_ip": (60 * RATE_LIMIT_SCALE, 60),  # client-secret checks from one address
-    "per_client": (300, 60),      # all calls by one app
+    "auth_per_ip": (60 * RATE_LIMIT_SCALE, 60),  # WRONG client secrets from one address
+    # All calls by one app. Gemp looks a link up every time someone enters a Gemp
+    # account (mellon-plan 08, request 7): do not lower this without asking Gemp.
+    "per_client": (300, 60),
     "per_user": (20, 3600),       # link assertions for one person by one app
 }
 

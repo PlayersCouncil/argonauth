@@ -13,6 +13,13 @@ def client_ip(request):
     return get_adapter(request).get_client_ip(request)
 
 
+def blocked(scope, key, limit, period):
+    """Has (scope, key) used up its `limit` for the current period? Counts nothing itself:
+    for limits where only some outcomes are counted (failed guesses), with `allow` for those."""
+    window = int(time.time() // period)
+    return (cache.get(f"rl:{scope}:{key}:{window}") or 0) >= limit
+
+
 def allow(scope, key, limit, period):
     """Count one use of (scope, key); False once `limit` uses fall in the current `period` seconds."""
     window = int(time.time() // period)

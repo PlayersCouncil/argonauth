@@ -150,7 +150,7 @@ def test_admin_links_on_their_own_authority_and_unlinks_only_with_a_reason():
     frodo = make_user("frodo")
     response = browser.post(
         "/admin/links/link/add/",
-        {"user": str(frodo.pk), "system": "gemp", "external_id": "12345", "external_name": "Frodo"},
+        {"user": str(frodo.pk), "system": "gemp", "external_id": "12345", "external_name": "Frodo", "reason": "deck names"},
     )
     assert response.status_code == 302
     link = Link.objects.get()
@@ -165,7 +165,7 @@ def test_admin_links_on_their_own_authority_and_unlinks_only_with_a_reason():
     assert not Link.objects.exists()
 
     events = list(LinkEvent.objects.filter(action="admin").order_by("at", "pk").values_list("outcome", "actor", "proof"))
-    assert events == [("created", "admin:root", "admin"), ("unlinked", "admin:root", "Linked the wrong player by mistake")]
+    assert events == [("created", "admin:root", "admin: deck names"), ("unlinked", "admin:root", "Linked the wrong player by mistake")]
 
 
 def test_admin_cannot_link_an_account_someone_else_holds():
@@ -174,7 +174,7 @@ def test_admin_cannot_link_an_account_someone_else_holds():
     create_link(user=sam, system="gemp", external_id="3", external_name="SamGamgee", proof="session", linked_by="gemp")
     response = browser.post(
         "/admin/links/link/add/",
-        {"user": str(frodo.pk), "system": "gemp", "external_id": "3", "external_name": "SamGamgee"},
+        {"user": str(frodo.pk), "system": "gemp", "external_id": "3", "external_name": "SamGamgee", "reason": "deck names"},
     )
     assert response.status_code == 200 and b"already exists" in response.content
     assert Link.objects.get().user == sam

@@ -40,6 +40,7 @@ def test_admin_links_and_unlinks_with_a_reason(page: Page, base_url):
     page.select_option("#id_system", "gemp")
     page.fill("#id_external_id", external_id)
     page.fill("#id_external_name", "Fool of a Took")
+    page.fill("#id_reason", "Browser test: named three of the account's decks")
     page.locator("input[name=_save]").click()
     row = page.locator("#result_list tr", has_text=external_id)
     expect(row).to_contain_text("admin:admin")
@@ -78,6 +79,7 @@ def admin_add_link(admin_page: Page, base_url, username, external_id, name):
     admin_page.select_option("#id_system", "gemp")
     admin_page.fill("#id_external_id", external_id)
     admin_page.fill("#id_external_name", name)
+    admin_page.fill("#id_reason", "Browser test")
     admin_page.locator("input[name=_save]").click()
     expect(admin_page.locator("#result_list tr", has_text=external_id)).to_be_visible()
 

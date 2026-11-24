@@ -10,15 +10,17 @@ so an app can only ever assert links for its own system.
 import base64
 import binascii
 import json
+import time
 
 from django.conf import settings
 from django.http import JsonResponse
+from django.utils.crypto import salted_hmac
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from allauth.idp.oidc.models import Client, Token
 
-from argonauth.ratelimit import allow, client_ip
+from argonauth.ratelimit import allow, blocked, client_ip
 
 from . import services
 from .models import ClientProfile, Link
@@ -34,6 +36,28 @@ def _error(status, code, message):
     return response
 
 
+# Checking a client secret means running a deliberately slow password hash: about a tenth
+# of a second. Gemp makes a call at every sign-in (mellon-plan 08, request 7), so a secret
+# that has just been checked and found right is remembered for a few minutes: in this
+# process's memory only, and as a keyed digest, never the secret. The digest covers the
+# stored hash too, so rotating a client's secret forgets the old one at once.
+_RIGHT_FOR = 300  # seconds
+_right_until = {}
+
+
+def _secret_is_right(client, secret):
+    mark = salted_hmac("argonauth.linkapi.client", f"{client.pk}\0{client.secret}\0{secret}").hexdigest()
+    now = time.monotonic()
+    if _right_until.get(mark, 0) > now:
+        return True
+    if not client.check_secret(secret):
+        return False
+    for old in [m for m, until in _right_until.items() if until <= now]:
+        del _right_until[old]
+    _right_until[mark] = now + _RIGHT_FOR
+    return True
+
+
 def _authenticate_client(request):
     """Returns (client, profile, None) or (None, None, error response)."""
     ip = client_ip(request)
@@ -47,12 +71,17 @@ def _authenticate_client(request):
         client_id = secret = ""
     client = None
     if scheme.lower() == "basic" and client_id and secret:
-        # Checking a secret is deliberately slow; cap guesses per address first
-        if not allow("linkapi-auth", ip, *limits["auth_per_ip"]):
+        # Checking a secret is deliberately slow; an address that keeps guessing wrong is
+        # turned away before the check. Only wrong secrets are counted: an app's own server
+        # makes all its calls from one address (Gemp looks a link up at every sign-in), and
+        # its limit is the per-client one below.
+        if blocked("linkapi-auth", ip, *limits["auth_per_ip"]):
             return None, None, _error(429, "rate_limited", "Too many requests.")
         candidate = Client.objects.filter(pk=client_id, type=Client.Type.CONFIDENTIAL).first()
-        if candidate and candidate.check_secret(secret):
+        if candidate and _secret_is_right(candidate, secret):
             client = candidate
+        else:
+            allow("linkapi-auth", ip, *limits["auth_per_ip"])
     if client is None:
         services.record("auth", "invalid_client", actor=client_id, ip=ip)
         return None, None, unauthorized
