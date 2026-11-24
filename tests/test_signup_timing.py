@@ -149,3 +149,11 @@ def test_a_sign_up_hashes_one_password_whether_or_not_the_address_has_an_account
          mock.patch.object(base_user, "make_password", wraps=base_user.make_password) as real:
         client.post("/accounts/signup/", {**DATA, "username": "Sam", "rendered": stamp})
     assert extra.call_count + real.call_count == 1
+
+
+def test_two_pages_opened_in_the_same_second_hold_different_stamps():
+    """A stamp works once, so two people who open Register together must not share one."""
+    from accounts.allauth_forms import SignupForm
+
+    stamps = {SignupForm().fields["rendered"].initial for _ in range(20)}
+    assert len(stamps) == 20

@@ -1,6 +1,7 @@
 """Subclasses of allauth's own forms. Kept apart from forms.py, which allauth
 imports while its own forms module is still loading (ACCOUNT_SIGNUP_FORM_CLASS)."""
 import hashlib
+import secrets
 import time
 
 from django import forms
@@ -84,6 +85,13 @@ class ChangePasswordForm(AllauthChangePasswordForm):
 _stamp = signing.TimestampSigner(salt="argonauth.signup.rendered")
 
 
+def _new_stamp():
+    # Each one different. The signer's time is to the second and a stamp works once, so
+    # without the random part two people who opened the page in the same second would
+    # hold the same stamp, and the second to register would be told theirs was stale.
+    return _stamp.sign(secrets.token_urlsafe(9))
+
+
 class SignupForm(TakenMeansVerified, AllauthSignupForm):
     """Sign-up, with a form that cannot be sent back faster than a person could fill it.
 
@@ -100,7 +108,7 @@ class SignupForm(TakenMeansVerified, AllauthSignupForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["rendered"].initial = _stamp.sign("signup")
+        self.fields["rendered"].initial = _new_stamp()
 
     def _stamp_fault(self):
         """None, or which sentence to show."""
@@ -123,7 +131,7 @@ class SignupForm(TakenMeansVerified, AllauthSignupForm):
             if fault == "stale":
                 # A new note in place of the old one; it is old enough by the time a person reads this
                 self.data = self.data.copy()
-                self.data["rendered"] = _stamp.sign("signup")
+                self.data["rendered"] = _new_stamp()
             self.add_error(None, self.STAMP_MESSAGES[fault])
         return cleaned
 
