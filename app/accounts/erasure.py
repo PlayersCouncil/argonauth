@@ -45,3 +45,9 @@ def erase(user):
     user.user_permissions.clear()
     # Last, so that the changes just made are not left behind as a trail of the old names
     AccountEvent.objects.filter(user=user).delete()
+    # The admin's own history names the account ("Frodo Baggins (frodo)") and quotes the
+    # reasons admins gave, which often name an email address (audit R-33)
+    from django.contrib.admin.models import LogEntry
+    from django.contrib.contenttypes.models import ContentType
+
+    LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(type(user)), object_id=str(user.pk)).delete()

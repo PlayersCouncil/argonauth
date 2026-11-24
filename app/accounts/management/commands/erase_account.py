@@ -4,12 +4,10 @@
 
 There is no self-service deletion, by Ketura's decision of 2026-11-20.
 """
-import uuid
-
 from django.core.management.base import BaseCommand, CommandError
 
 from accounts.erasure import erase
-from accounts.models import User
+from accounts.lookup import accounts_matching
 
 
 class Command(BaseCommand):
@@ -21,13 +19,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         who = options["who"]
-        try:
-            matches = User.objects.filter(pk=uuid.UUID(who))
-        except ValueError:
-            matches = User.objects.filter(username__iexact=who) | User.objects.filter(
-                emailaddress__email__iexact=who
-            )
-        users = list(matches.distinct())
+        users = accounts_matching(who)
         if len(users) != 1:
             raise CommandError(f"{len(users)} accounts match {who!r}; need exactly one. Use the account ID.")
         user = users[0]

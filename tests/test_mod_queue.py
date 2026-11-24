@@ -316,9 +316,9 @@ def test_the_command_removes_two_factor_when_no_admin_can(frodo):
     from accounts import two_factor
 
     with pytest.raises(CommandError):
-        run("remove_two_factor", "frodo", "--reason", "x")  # none to remove
+        run("remove_two_factor", "frodo", "--reason", "x", "--yes")  # none to remove
     with_two_factor(frodo)
-    out = run("remove_two_factor", "frodo@example.com", "--reason", "Every admin locked out")
+    out = run("remove_two_factor", "frodo@example.com", "--reason", "Every admin locked out", "--yes")
     assert "Removed two-factor sign-in from frodo" in out and not two_factor.is_on(frodo)
     assert AccountEvent.objects.get(kind="two_factor_removed_by_admin").detail == "command line: Every admin locked out"
 

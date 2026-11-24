@@ -11,10 +11,14 @@ from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import translation
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop as _noop
 
 from allauth.mfa.models import Authenticator
 
 from .events import record
+
+# For makemessages, which cannot see through tell()'s variable
+_SUBJECTS = (_noop("Two-factor sign-in was removed from your account"), _noop("Your password was changed by an admin"))
 
 
 def is_on(user):
@@ -30,13 +34,20 @@ def remove(user, by, reason):
         return False
     found.delete()
     record(user, "two_factor_removed_by_admin", f"{by}: {reason}")
-    if user.email:
-        with translation.override(user.language):
-            send_mail(
-                settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _("Two-factor sign-in was removed from your account"),
-                render_to_string("account/email/two_factor_removed_by_admin.txt", {"user": user, "site_url": settings.SITE_URL}),
-                None,
-                [user.email],
-                fail_silently=True,
-            )
+    tell(user, "Two-factor sign-in was removed from your account", "account/email/two_factor_removed_by_admin.txt")
     return True
+
+
+def tell(user, subject, template):
+    """Email a person, in their language, about something an admin did to their account.
+    `subject` in English: it is translated here."""
+    if not user.email:
+        return
+    with translation.override(user.language):
+        send_mail(
+            settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _(subject),
+            render_to_string(template, {"user": user, "site_url": settings.SITE_URL}),
+            None,
+            [user.email],
+            fail_silently=True,
+        )

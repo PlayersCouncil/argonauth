@@ -5,8 +5,59 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.urls import path
 
+from allauth.account.admin import EmailAddressAdmin
+from allauth.account.models import EmailAddress
+from allauth.mfa import admin as _mfa_admin  # noqa: F401  (registers its pages now, so they can be taken out below)
+from allauth.mfa.models import Authenticator
+from allauth.socialaccount.admin import SocialAccountAdmin
+from allauth.socialaccount.models import SocialAccount, SocialApp, SocialToken
+from allauth.usersessions.admin import UserSessionAdmin
+from allauth.usersessions.models import UserSession
+
 from . import two_factor
+from .events import record
 from .models import AccountEvent, ReservedName, User
+
+
+class LookOnly:
+    """An admin page that shows and never changes."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+# allauth registers its own tables as freely editable. From a web form an admin could
+# read every person's authenticator secret, plant an authenticator, mark an address
+# verified or attach a Discord login, with nothing in the account log and no word to the
+# person (audit R-18). Authenticators are not shown at all (the account's page says
+# whether two-factor is on, and has Remove Two-Factor); provider apps and tokens are not
+# used; addresses, connected logins and sessions can be looked at.
+for _model in (Authenticator, SocialApp, SocialToken, EmailAddress, SocialAccount, UserSession):
+    if admin.site.is_registered(_model):
+        admin.site.unregister(_model)
+
+
+@admin.register(EmailAddress)
+class EmailAddresses(LookOnly, EmailAddressAdmin):
+    actions = None
+
+
+@admin.register(SocialAccount)
+class ConnectedLogins(LookOnly, SocialAccountAdmin):
+    actions = None
+    exclude = ("extra_data",)
+
+
+@admin.register(UserSession)
+class Sessions(LookOnly, UserSessionAdmin):
+    actions = None
+    exclude = ("session_key",)
 
 
 class RemoveTwoFactorForm(forms.Form):
@@ -21,7 +72,9 @@ class RemoveTwoFactorForm(forms.Form):
 class ArgonauthUserAdmin(UserAdmin):
     list_display = ("username", "display_name", "email", "is_active", "is_staff", "date_joined")
     search_fields = ("username", "display_name", "email", "emailaddress__email", "id", "links__external_name")
-    readonly_fields = ("id", "date_joined", "last_login", "username_changed_at", "erased_at", "two_factor")
+    # "email" is a copy of the account's primary address, kept by allauth: changing it
+    # here would change nothing that matters and mislead whoever looked next
+    readonly_fields = ("id", "email", "date_joined", "last_login", "username_changed_at", "erased_at", "two_factor")
     fieldsets = (
         (None, {"fields": ("id", "username", "display_name", "email", "language", "password", "two_factor")}),
         ("Access", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
@@ -40,6 +93,19 @@ class ArgonauthUserAdmin(UserAdmin):
         # Searching through emails and links joins tables: one row per person all the same
         queryset, _ = super().get_search_results(request, queryset, search_term)
         return queryset, True
+
+    def user_change_password(self, request, id, form_url=""):
+        """Django's "set this person's password" form, which said nothing to anyone. Now it
+        is in the account log, with who did it, and the person is emailed."""
+        user = self.get_object(request, id)
+        before = user.password if user else None
+        response = super().user_change_password(request, id, form_url)
+        if user is not None and request.method == "POST":
+            user.refresh_from_db()
+            if user.password != before:
+                record(user, "password_set_by_admin", f"admin:{request.user.username}", request=request)
+                two_factor.tell(user, "Your password was changed by an admin", "account/email/password_set_by_admin.txt")
+        return response
 
     def get_urls(self):
         return [

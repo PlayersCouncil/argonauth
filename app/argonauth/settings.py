@@ -72,6 +72,10 @@ SECRET_KEY = env_required("ARGONAUTH_SECRET_KEY")
 if not LOCAL and len(SECRET_KEY) < 50:
     raise ImproperlyConfigured("ARGONAUTH_SECRET_KEY must be at least 50 characters")
 
+# Keys this instance used before, comma-separated, newest first. What was signed or
+# encrypted with one of them (sessions, links in emails, two-factor secrets) still reads.
+SECRET_KEY_FALLBACKS = [k.strip() for k in env("ARGONAUTH_SECRET_KEY_OLD", "").split(",") if k.strip()]
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -281,6 +285,7 @@ LOGIN_REDIRECT_URL = "/"
 ACCOUNT_LOGOUT_REDIRECT_URL = "/accounts/login/"
 
 # Two-step sign-in: an authenticator app plus recovery codes. No passkeys yet.
+MFA_ADAPTER = "accounts.mfa_adapter.MFAAdapter"  # secrets encrypted in the database
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = "Player's Council"  # the label in the person's authenticator app
 MFA_RECOVERY_CODE_COUNT = 10
