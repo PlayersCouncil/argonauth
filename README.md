@@ -192,7 +192,19 @@ All of these are also reachable from the droplet as `docker exec argonauth pytho
 | Make another admin | `manage.py create_admin <username> <email>` (run with `docker exec -it`; it asks for a password) |
 | Register or change an app | `manage.py client ...`, below |
 
-Staff accounts cannot open the admin or the mod queue until they have switched on two-factor sign-in.
+Staff accounts cannot open the admin or the mod queue until they have switched on two-factor
+sign-in, and each browser is asked for a code before its first staff page (a browser that
+was signed in before two-factor was switched on is asked once, then carries on).
+
+**What the admin deliberately cannot do** (since the audit of 2026-11-23). Email addresses,
+connected logins and sessions can be looked at and not changed: an admin cannot mark an
+address verified, attach a Discord or Google login to someone, or see or replace anyone's
+authenticator, from a web form. Those were silent, unlogged ways into any account. What
+remains goes through paths that write the account log and email the person: disabling an
+account, **Remove Two-Factor**, and setting a password (Users, the person, the password
+form), which now records who did it and tells the person. The account's "Email address"
+field is a read-only copy of their primary address. To help someone whose verification
+mail never arrives, check the mail log first; there is no button to verify for them.
 
 The admin is Django's own, wearing the site's header, footer and colours
 (`app/templates/admin/base_site.html`, `app/static/argonauth-admin.css`). The link that reads
@@ -223,6 +235,10 @@ and set two-factor up again.
 If every admin is locked out, the way back is on the droplet:
 
     docker exec -it argonauth python manage.py remove_two_factor <username or email> --reason "..."
+
+It shows the account it found and asks you to type the username before it does anything.
+The name or address must be spelled as the account has it (upper and lower case aside):
+`frodó` is not `frodo`.
 
 ## Deploying
 

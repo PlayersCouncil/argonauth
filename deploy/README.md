@@ -91,8 +91,17 @@ What it does beyond proxying:
 - Serves `/static/` straight from `/srv/argonauth/docker/static/`.
 - Limits each visitor's address to 30 requests a minute (with a burst of 15) on the pages
   where passwords and codes are typed, and 10 a second everywhere else. The token, userinfo
-  and Link API paths are not limited by address: the apps' own servers call them, and the
-  app authenticates and limits those per client.
+  and Link API paths, which the apps' own servers call, get 20 a second per address: room
+  for an app, a ceiling for a stranger. (The app itself cuts off an address that keeps
+  failing to authenticate there.)
+- Counts an IPv6 visitor by their /64, as the app does.
+- Allows one address 20 connections at once, and gives a request 10 seconds to send its
+  headers and each part of its body. Without this one address trickling request bodies
+  could hold every connection nginx has, for the other sites on the droplet too.
+- Keeps password-reset and email-verification links out of the access log: each is a
+  secret until used. Those requests are logged as "(a secret link)". **The log file named
+  in that `location` is `/var/log/nginx/access.log`: change it in the generated file if
+  the droplet logs elsewhere.**
 - Refuses request bodies over 64 KB.
 
 **The app believes `X-Real-IP`.** That is how it tells visitors apart behind nginx, and it
@@ -172,7 +181,7 @@ complete list of what is scheduled for Argonauth:
 |---|---|---|---|
 | 03:30 daily | `deploy/backup.sh` | Dumps the database to `/srv/argonauth/backups`, keeps 30, copies to the DO Space if configured | No new backups. Nothing else breaks |
 | 04:10 daily | `manage.py prune_unverified` | Deletes accounts that never verified an email address in 7 days | Unverified sign-ups pile up and squat on usernames |
-| 04:20 daily | `manage.py housekeeping` | Deletes expired sessions, expired app tokens, lapsed username holds | Three tables grow slowly; nothing visible for months |
+| 04:20 daily | `manage.py housekeeping` | Deletes expired sessions, app tokens, rate-limit rows and username holds, and Link API look-ups and failed calls older than 90 days (links made, refused or removed are kept for good) | Those tables grow; nothing visible for months |
 
 To check they ran, or see why one failed:
 
@@ -184,29 +193,54 @@ out of `/etc/cron.d/argonauth`. To remove them all: `sudo deploy/install-cron.sh
 
 ## Backups
 
-`backup.sh` dumps the whole database (accounts, links, the link log, app registrations)
-with `mariadb-dump`, compressed, to `/srv/argonauth/backups/argonauth-<UTC time>.sql.gz`,
+`backup.sh` dumps the database (accounts, links, the link log, app registrations) with
+`mariadb-dump`, compressed, to `/srv/argonauth/backups/argonauth-<UTC time>.sql.gz`,
 root-only. It checks the dump is complete before keeping it. A dump holds every email
 address and password hash: treat it like the database.
 
-**To the DO Space as well.** Set `ARGONAUTH_BACKUP_S3_URI` in `docker/.env` to a *private*
-folder, for example `s3://pc-fileshare/backups/argonauth` (not under anything the CDN
-serves), and give root an `s3cmd` configured for the Space:
+**What is not in a dump.** Signed-in sessions, app tokens, rate-limit counters and the
+cache: their tables are dumped empty. A dump is therefore not a bundle of live sessions,
+and restoring one signs everybody out. Authenticator secrets and recovery codes are in
+it, encrypted with a key made from `ARGONAUTH_SECRET_KEY`, which is in `docker/.env` and
+not in the dump: keep the two apart.
+
+**Encrypt them.** Make a passphrase file once, and name it in `docker/.env`:
+
+    umask 077; python3 -c "import secrets; print(secrets.token_urlsafe(48))" > /root/argonauth-backup-passphrase
+    # docker/.env:  ARGONAUTH_BACKUP_PASSPHRASE_FILE=/root/argonauth-backup-passphrase
+
+Dumps are then written as `...sql.gz.gpg` (gpg, AES-256). **Copy the passphrase off the
+droplet, with the signing key and `.env`:** without it the dumps cannot be read by
+anyone, you included.
+
+**To a DO Space as well.** Only encrypted dumps are copied: with a Space address set and
+no passphrase file, the job stops and says so. Use a Space of its own for backups, with
+an access key limited to it. Not the shared file bucket: the CDN in front of that bucket
+serves anything in it whose own setting is public, the file names are predictable, and
+nothing but that one per-file setting would stand between a dump and the world. Then:
 
     apt install s3cmd
-    s3cmd --configure        # Access Key and Secret Key: a Spaces key; S3 Endpoint: nyc3.digitaloceanspaces.com (your region);
+    s3cmd --configure        # Access Key and Secret Key: the key for the backup Space; S3 Endpoint: nyc3.digitaloceanspaces.com (your region);
                              # DNS-style template: %(bucket)s.nyc3.digitaloceanspaces.com
-    s3cmd ls s3://pc-fileshare/      # should list the Space
+    s3cmd ls s3://<backup space>/      # should list the Space
+    # docker/.env:  ARGONAUTH_BACKUP_S3_URI=s3://<backup space>/argonauth
+
+The script uploads each dump private, then reads the object's access list back and fails
+loudly if it is public. After the first night, check once by hand that the world cannot
+fetch one. This must answer 403:
+
+    curl -sI https://<backup space>.nyc3.digitaloceanspaces.com/argonauth/$(ls -1t /srv/argonauth/backups | head -1) | head -1
 
 With the address set and no working `s3cmd`, the job fails loudly in the log, after
-writing the local dump.
+writing the local dump. `ARGONAUTH_BACKUP_KEEP` must be 1 or more; anything else stops
+the job before it deletes anything.
 
 **Rehearsing a restore** (the launch checklist wants this done once). Into a throwaway
 database container, touching nothing real:
 
     docker run -d --name argonauth_restore_test -e MARIADB_ROOT_PASSWORD=scratch mariadb:11.4
     sleep 20
-    ARGONAUTH_DB_CONTAINER=argonauth_restore_test /srv/argonauth/deploy/restore.sh "$(ls -1t /srv/argonauth/backups/*.sql.gz | head -1)"
+    ARGONAUTH_DB_CONTAINER=argonauth_restore_test /srv/argonauth/deploy/restore.sh "$(ls -1t /srv/argonauth/backups/*.sql.gz* | head -1)"
     docker exec argonauth_restore_test mariadb -uroot -pscratch -e "SELECT COUNT(*) FROM argonauth.accounts_user"
     docker rm -f argonauth_restore_test
 
@@ -216,6 +250,40 @@ database container, touching nothing real:
     docker compose stop argonauth
     ../deploy/restore.sh /srv/argonauth/backups/argonauth-<time>.sql.gz
     docker compose up -d
+
+Everybody is signed out by a restore, and app tokens are gone: a session that was signed
+out, or belonged to a password since changed, does not come back with the old data.
+Passwords, two-factor and links are as they were when the dump was made: anything changed
+since (a password reset, a removed two-factor) is undone, so tell people.
+
+## Changing The Secret Key
+
+`ARGONAUTH_SECRET_KEY` signs sessions and the links in emails, and is what authenticator
+secrets and recovery codes are encrypted with in the database. To change it (it leaked, or
+on principle):
+
+1. In `docker/.env`, move the current value to `ARGONAUTH_SECRET_KEY_OLD` and put a new
+   one in `ARGONAUTH_SECRET_KEY`.
+2. `docker compose up -d`.
+
+Everything made with the old key still works, and new things use the new one. Leave the
+old key in place: two-factor secrets stay encrypted with the key that was current when
+each was set up. **Changing the key without step 1 makes every account's two-factor
+unreadable**: sign-ins that need a code fail with an error naming this section, and the
+way back is to put the old key in `ARGONAUTH_SECRET_KEY_OLD`. A second instance
+(dev-auth) must have a key of its own, never a copy of this one.
+
+## When It Stops Answering
+
+`docker ps` shows `(unhealthy)` beside the app container when it has stopped answering
+(a health check asks it for a page every 30 seconds). `docker logs argonauth` has the
+reason; each request line there starts with the visitor's address as nginx reported it.
+Set `ARGONAUTH_ERROR_EMAILS` in `docker/.env` to be mailed when a page fails with a server
+error: without it nobody is told.
+
+The app container has 256 MB. That fits four password checks at once with room to spare
+(`app/argonauth/hashers.py` has the sum). If accounts are ever imported with password
+hashes made elsewhere, read that file first.
 
 ## Upgrading
 
@@ -282,13 +350,18 @@ From `mellon-plan/01`, with where each stands.
 - [ ] Issuer fixed: the discovery document shows `https://auth.lotrtcgpc.net` everywhere.
 - [ ] Security headers verified from outside (the `curl` above; securityheaders.com).
 - [ ] Mail reaches Gmail and Outlook inboxes, not spam. DKIM and DMARC in place.
+- [ ] Backups encrypted (`ARGONAUTH_BACKUP_PASSPHRASE_FILE`), the passphrase copied off the
+      droplet, and, if they go to a Space, a dump's address answers 403 from outside ("Backups").
 - [ ] Backup restored once onto a scratch container ("Rehearsing a restore").
+- [ ] `ARGONAUTH_ERROR_EMAILS` set to someone who will read it.
+- [ ] `auth.lotrtcgpc.net` has no AAAA record, or the droplet's nginx is confirmed to see
+      real IPv6 visitor addresses (the limits count a /64 as one visitor either way).
 - [ ] Every admin has read "Removing Someone's Two-Factor" in the main README, and knows the droplet command for when all admins are locked out.
 - [ ] Each staff account has a working email address: every new mod queue item is emailed to all of them.
 - [ ] Two staff accounts (`create_admin`) with two-factor. No seeded dev accounts exist (`seed_dev` refuses
       to run here; confirm `docker exec argonauth python manage.py shell -c "from accounts.models import User; print(list(User.objects.values_list('username', flat=True)))"`).
 - [ ] Privacy page read and agreed (`/privacy/`); it is also what Facebook will ask for.
-- [ ] Signing key and `.env` copied off the droplet.
+- [ ] Signing key, `.env` and the backup passphrase copied off the droplet.
 - [ ] `install-cron.sh` run; the next morning, three lines in `/var/log/argonauth-cron.log`.
 - [ ] Gemp player names imported. Run the import again when Gemp registration closes.
 - [ ] `ARGONAUTH_LINK_URL_GEMP` set in `.env` once Gemp has its link page.
@@ -310,9 +383,18 @@ Tried, on a Linux machine with Docker 29, nginx 1.24 and MariaDB 11.4 (not the d
 - `install-cron.sh`: install, `--show`, `--remove` (writing to a scratch path).
 - `prune_unverified` and `housekeeping` through `docker exec`.
 
+- After the audit of 2026-11-23: `nginx -t` on the site files of two instances together
+  (syntax only: not run against traffic, so the new limits, the connection limit and the
+  quiet log line for secret links are untested in use); `backup.sh` and `restore.sh`
+  against a running MariaDB, plain and encrypted, into a scratch container (sessions and
+  tokens absent from the dump and empty after the restore); three bursts of 16 wrong
+  passwords at the running 256 MB container (no worker killed; before, two at once
+  killed it); the container health check.
+
 Not tried:
 
-- **The copy to the DO Space.** No Space or `s3cmd` was available; that branch of
-  `backup.sh` has never run.
+- **The copy to the DO Space**, and with it the upload's private setting and the check
+  that reads it back. No Space or `s3cmd` was available; that branch of `backup.sh` has
+  never run. Do the `curl` check in "Backups" after the first night.
 - cron actually firing the jobs, and logrotate rotating the log.
 - Anything on the droplet itself; real mail; real Discord and Google.

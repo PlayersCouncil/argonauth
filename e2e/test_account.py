@@ -394,9 +394,16 @@ def test_staff_who_remove_their_two_factor_are_sent_to_switch_it_back_on(page: P
     for path in ("/admin/", "/moderation/"):
         page.goto(base_url + path)
         expect(page).to_have_url(base_url + "/accounts/2fa/")
-    enable_two_factor(page, base_url)
+    secret, _ = enable_two_factor(page, base_url)
+    # This browser signed in before the account had two-factor: it is asked for a code
+    # once before its first staff page (audit R-17), and then carries on to that page
     page.goto(base_url + "/admin/")
+    expect(page).to_have_url(base_url + "/accounts/2fa/reauthenticate/?next=%2Fadmin%2F")
+    page.fill("#id_code", fresh_code(secret, {int(time.time() // 30)}))
+    submit(page)
     expect(page.locator("#content h1")).to_have_text("Admin Dashboard")
+    page.goto(base_url + "/moderation/")
+    expect(page).to_have_url(base_url + "/moderation/")
 
     page.goto(base_url + "/accounts/2fa/")
     page.get_by_role("link", name="Deactivate").click()

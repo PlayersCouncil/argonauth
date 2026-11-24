@@ -207,11 +207,10 @@ def logout(request):
     allauth's own rule is looser: the registered address with anything added to its query
     string, and, for an app that registered none, any address at all on the app's site
     (audit R-28). Here the address must equal a registered one character for character.
-    One that does not is dropped: the person is still signed out, and ends on the sign-in
-    page here.
+    One that does not is refused on a page of this site, as an address on another site
+    always was: nobody is signed out and nobody is sent anywhere.
     """
-    for name in ("GET", "POST"):
-        params = getattr(request, name)
+    for params in (request.GET, request.POST):
         wanted = params.get("post_logout_redirect_uri")
         if not wanted:
             continue
@@ -224,10 +223,7 @@ def logout(request):
                 client_id = None
         client = Client.objects.filter(pk=client_id or "").first()
         if client is None or wanted not in client.get_post_logout_redirect_uris():
-            params = params.copy()
-            params.pop("post_logout_redirect_uri", None)
-            params.pop("state", None)
-            setattr(request, name, params)
+            return _refuse(request, "post_logout_redirect_uri is not an address registered for this app.")
     return allauth_views.logout(request)
 
 

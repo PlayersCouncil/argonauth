@@ -142,17 +142,26 @@ def sign_out(browser, client_id, uri):
 ])
 def test_after_sign_out_people_are_sent_only_to_an_address_the_app_registered_exactly(registered, asked):
     save_client(client_id="redbook", name="Red Book", redirect_uris=["https://rb.example/callback"], post_logout_uris=registered)
-    # Nobody signed in: straight on, but only ever to the sign-in page here
-    assert sign_out(Browser(), "redbook", asked)["Location"] == "/accounts/login/"
-    # Someone signed in is asked first (no ID token was sent), and the page carries no such address
     browser = Browser()
     browser.force_login(make_user())
-    page = sign_out(browser, "redbook", asked)
-    assert page.status_code == 200 and asked.split("?")[0].encode() not in page.content
-    # Whatever the confirming form posts back, the answer is the same
     form = {"client_id": "redbook", "post_logout_redirect_uri": asked, "action": "logout", "csrfmiddlewaretoken": "x"}
-    assert browser.post("/identity/o/logout", form)["Location"] == "/accounts/login/"
-    assert "_auth_user_id" not in browser.session
+    for refused in (sign_out(Browser(), "redbook", asked), sign_out(browser, "redbook", asked), browser.post("/identity/o/logout", form)):
+        assert refused.status_code == 400 and b"post_logout_redirect_uri" in refused.content
+        assert "Location" not in refused
+    assert "_auth_user_id" in browser.session  # and nobody was signed out by it
+
+
+def test_an_id_token_says_which_app_is_asking_when_client_id_is_left_out():
+    make_client()
+    save_client(client_id="gemp", name="Gemp", redirect_uris=["https://app.example/callback"], post_logout_uris=["https://app.example/out"])
+    browser = Browser()
+    browser.force_login(make_user())
+    response, verifier = authorize(browser)
+    hint = redeem(Browser(), code_from(response), verifier).json()["id_token"]
+    done = browser.get("/identity/o/logout", {"id_token_hint": hint, "post_logout_redirect_uri": "https://app.example/out"})
+    assert done["Location"] == "https://app.example/out" and "_auth_user_id" not in browser.session
+    refused = Browser().get("/identity/o/logout", {"id_token_hint": hint, "post_logout_redirect_uri": "https://app.example/out?x=1"})
+    assert refused.status_code == 400
 
 
 def test_the_registered_address_itself_still_works():

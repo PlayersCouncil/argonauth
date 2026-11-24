@@ -188,9 +188,8 @@ ask with `prompt=login` and check `auth_time`.
   confirm, then sent to your address.
 - Someone already signed out is sent straight to your address.
 - The address must be one registered for your client with `--post-logout-uri`, exactly:
-  no added query string, no other path. Send your own data back in `state`. An address
-  that is not registered is ignored: the person is still signed out, and is left on the
-  PC account sign-in page instead of being sent anywhere.
+  no added query string, no other path. Send your own data back in `state`. Anything
+  else is refused on Argonauth's own page, and the person is not signed out.
 
 ## The Link API
 
