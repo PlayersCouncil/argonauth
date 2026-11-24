@@ -169,3 +169,37 @@ def test_connected_logins_is_hyphenated_and_connecting_names_the_service():
     page = browser.get(response["Location"], follow=True).content.decode()
     assert "Dummy is connected. You can now use it to sign in." in page
     assert "The third-party account has been connected." not in page
+
+
+# --- U-38: a broken sign-in link from an app --------------------------------------------------
+
+def test_an_unknown_app_gets_plain_words_and_the_real_reason_under_details():
+    from .helpers import authorize
+
+    response, _ = authorize(Browser(), client_id="nobody")
+    page = response.content.decode()
+    assert response.status_code == 400
+    assert "<h1>This Sign-In Link Doesn't Work</h1>" in page
+    assert "This sign-in link is broken or out of date. Go back to the site you came from and try again." in page
+    assert "<details>" in page and "No app is registered with this client_id." in page and "PKCE" not in page
+    assert 'href="/accounts/login/">Back to Sign In</a>' in page
+
+
+def test_a_foreign_redirect_address_is_named_as_the_reason_not_pkce():
+    from .helpers import authorize, make_client
+
+    make_client()
+    response, _ = authorize(Browser(), redirect="https://elsewhere.example/cb", code_challenge=None)
+    assert response.status_code == 400
+    assert b"The redirect address is not one registered for this app." in response.content
+
+
+def test_a_bad_sign_out_link_says_nothing_was_changed():
+    from .helpers import make_client
+
+    make_client()
+    browser, _ = signed_in()
+    page = browser.get("/identity/o/logout", {"client_id": "gemp", "post_logout_redirect_uri": "https://elsewhere.example/"})
+    assert page.status_code == 400
+    assert "This sign-out link is broken or out of date, so nothing was changed." in page.content.decode()
+    assert 'href="/">Your Account</a>' in page.content.decode()
