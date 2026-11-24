@@ -142,12 +142,16 @@ def test_without_javascript_the_site_is_not_offered(browser, base_url):
     context = browser.new_context(java_script_enabled=False)
     page = context.new_page()
     try:
-        for path in ("/accounts/login/", "/accounts/signup/", "/privacy/", "/"):
+        for path in ("/accounts/login/", "/accounts/signup/", "/"):
             page.goto(base_url + path)
             expect(page.locator(".nojs h1")).to_have_text("JavaScript is switched off")
             expect(page.locator(".mid")).to_be_hidden()
             expect(page.locator("form").first).to_be_hidden()
             expect(page.locator(".brand")).to_be_visible()
+        # The one page that can be read all the same (audit U-43)
+        page.goto(base_url + "/privacy/")
+        expect(page.locator("main h1")).to_have_text("Privacy")
+        expect(page.locator(".nojs h1")).to_have_count(0)
     finally:
         context.close()
 

@@ -625,8 +625,9 @@ msgstr "##Browser:##"
 msgid "IP address:"
 msgstr "##IP address:##"
 
-msgid "Time:"
-msgstr "##Time:##"
+#, python-format
+msgid "Time: %(when)s UTC"
+msgstr "##Time: %(when)s UTC##"
 
 #, python-format
 msgid ""
@@ -1016,11 +1017,11 @@ msgstr "##Opened the link on another device?##"
 msgid "Sign in here"
 msgstr "##Sign in here##"
 
-msgid "Back to Sign In"
-msgstr "##Back to Sign In##"
-
 msgid "Your Account"
 msgstr "##Your Account##"
+
+msgid "Back To Sign In"
+msgstr "##Back To Sign In##"
 
 msgid "You're signed in. Where to?"
 msgstr "##You're signed in. Where to?##"
@@ -1118,9 +1119,6 @@ msgid ""
 msgstr ""
 "##This site needs JavaScript. Allow it for this site in your browser or "
 "script blocker, then reload the page.##"
-
-msgid "Back To Sign In"
-msgstr "##Back To Sign In##"
 
 msgid "Your account"
 msgstr "##Your account##"
@@ -3632,6 +3630,9 @@ msgstr "##Select %s to view##"
 
 msgid "Date:"
 msgstr "##Date:##"
+
+msgid "Time:"
+msgstr "##Time:##"
 
 msgid "Lookup"
 msgstr "##Lookup##"

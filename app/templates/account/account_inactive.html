@@ -7,5 +7,4 @@
     <h1>{% trans "Account Switched Off" %}</h1>
     <p>{% trans "This account has been switched off by a Council admin, so you can't sign in with it." %}</p>
     <p>{% blocktranslate with address=contact_email %}If you think this is a mistake, write to <a href="mailto:{{ address }}" translate="no">{{ address }}</a> from the account's email address.{% endblocktranslate %}</p>
-    {% include "accounts/_back_to_sign_in.html" %}
 {% endblock content %}

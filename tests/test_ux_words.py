@@ -66,7 +66,7 @@ def test_the_reset_page_names_the_address_to_write_to_and_has_the_way_back():
     page = Browser().get("/accounts/password/reset/").content.decode()
     assert "contact us" not in page
     assert 'Write to <a href="mailto:accounts@lotrtcgpc.net" translate="no">accounts@lotrtcgpc.net</a>' in page
-    assert 'href="/accounts/signup/"' in page and "Back to Sign In" in page
+    assert 'href="/accounts/signup/"' in page and "Back To Sign In" in page
 
 
 def test_the_reset_sent_page_names_the_address_to_write_to():
@@ -74,7 +74,7 @@ def test_the_reset_sent_page_names_the_address_to_write_to():
     browser = Browser()
     page = browser.post("/accounts/password/reset/", {"email": "frodo@example.com"}, follow=True).content.decode()
     assert "Nothing after a few minutes? Write to" in page and "contact us" not in page
-    assert "Back to Sign In" in page
+    assert "Back To Sign In" in page
 
 
 def test_a_used_reset_link_says_so_in_plain_words():
@@ -185,7 +185,7 @@ def test_an_unknown_app_gets_plain_words_and_the_real_reason_under_details():
     assert "<h1>This Sign-In Link Doesn't Work</h1>" in page
     assert "This sign-in link is broken or out of date. Go back to the site you came from and try again." in page
     assert "<details>" in page and "No app is registered with this client_id." in page and "PKCE" not in page
-    assert 'href="/accounts/login/">Back to Sign In</a>' in page
+    assert 'href="/accounts/login/">Back To Sign In</a>' in page
 
 
 def test_a_foreign_redirect_address_is_named_as_the_reason_not_pkce():
@@ -222,7 +222,7 @@ def test_a_member_at_the_admin_is_told_it_is_for_admins_not_that_a_form_expired(
 
 def test_not_found_offers_sign_in_to_someone_signed_out_and_the_account_to_someone_signed_in():
     page = Browser().get("/no/such/page").content.decode()
-    assert 'class="button" href="/accounts/login/">Back to Sign In</a>' in page
+    assert 'class="button" href="/accounts/login/">Back To Sign In</a>' in page
     browser, _ = signed_in()
     assert 'class="button" href="/">Your Account</a>' in browser.get("/no/such/page").content.decode()
 
@@ -232,7 +232,7 @@ def test_too_many_tries_says_how_long_and_has_a_way_on():
     from django.test import RequestFactory
 
     page = respond_429(RequestFactory().get("/")).content.decode()
-    assert "Wait a minute, then try again." in page and "Back to Sign In" in page
+    assert "Wait a minute, then try again." in page and "Back To Sign In" in page
 
 
 # --- U-25: what became of a username request --------------------------------------------------

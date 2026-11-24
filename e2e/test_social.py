@@ -192,7 +192,7 @@ def test_a_provider_login_already_on_another_account_cannot_be_connected(page: P
     provider_button(elsewhere).click()
     dummy_sign_in(elsewhere, uid, "shared_" + member.email)
     reenter_password(elsewhere, other.password)
-    expect(elsewhere.locator(".messages")).to_contain_text("already connected to a different account")
+    expect(elsewhere.locator(".messages")).to_contain_text("already connected to a different PC account")
     expect(elsewhere.locator(".top-user")).to_have_text(other.display_name)  # still themselves
     expect(elsewhere.locator("table.rows tbody tr")).to_have_count(0)
 

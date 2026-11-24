@@ -19,4 +19,4 @@
 
 - {% trans "Browser:" %} {{ user_agent|browser }}
 - {% trans "IP address:" %} {{ ip }}
-- {% trans "Time:" %} {{ timestamp|date:"j F Y, H:i T" }}{% endautoescape %}{% endblock content %}
+- {% blocktranslate with when=timestamp|date:"j F Y, H:i" %}Time: {{ when }} UTC{% endblocktranslate %}{% endautoescape %}{% endblock content %}

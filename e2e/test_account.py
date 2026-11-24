@@ -46,7 +46,7 @@ def test_add_verify_promote_and_remove_an_email_address(page: Page, base_url, me
     reenter_password(page)
     row = email_row(page, second)
     expect(row.locator(".badge.unverified")).to_be_visible()
-    expect(row.locator("button")).to_have_text(["Re-send Verification", "Remove"])
+    expect(row.locator("button")).to_have_text([re.compile(r"^Re-send Verification( \(\d+\))?$"), "Remove"])  # counts down while another cannot be sent
 
     page.goto(mail.link(second, r"http://\S+/accounts/confirm-email/\S+"))
     submit(page)

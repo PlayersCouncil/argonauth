@@ -197,7 +197,7 @@ def test_a_disabled_account_gets_nothing_from_an_app_login(page: Page, base_url,
     page.fill("#id_password", member.password)
     submit(page)
     expect(page).to_have_url(re.compile(re.escape(base_url)))
-    expect(page.locator("main")).to_contain_text(re.compile("inactive|disabled", re.I))
+    expect(page.locator("main")).to_contain_text(re.compile("switched off", re.I))
     page.goto(reference_client + "/login")
     expect(page).to_have_url(re.compile(re.escape(base_url) + r"/accounts/login/"))
 
