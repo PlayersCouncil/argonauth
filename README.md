@@ -81,8 +81,8 @@ Two suites.
 They run on SQLite by default so they work anywhere. To run them against MariaDB, as CI
 does, with the local stack up:
 
-    ARGONAUTH_DB_ENGINE=mariadb ARGONAUTH_DB_HOST=127.0.0.1 ARGONAUTH_DB_PORT=3310 \
-    ARGONAUTH_DB_USER=root ARGONAUTH_DB_PASSWORD=local-only-root python -m pytest
+    SSO_DB_ENGINE=mariadb SSO_DB_HOST=127.0.0.1 SSO_DB_PORT=3310 \
+    SSO_DB_USER=root SSO_DB_PASSWORD=local-only-root python -m pytest
 
 (PowerShell: set each with `$env:NAME = "value"` first.)
 
@@ -142,7 +142,7 @@ the last stylesheet un-hides it.
 | `app/modqueue/` | The moderation queue: items waiting for an admin, what was done to each, the emails to staff. `accounts/username_requests.py` is its one kind of item so far |
 | `client/reference_client.py` | A complete app integration in one file |
 | `app/templates/`, `app/static/` | Every page is ours; allauth's are overridden |
-| `docker/docker-compose.yml` | `argonauth` + `argonauth_db` (+ Mailpit locally), published on 127.0.0.1 only. Project, containers, image and network are named after `ARGONAUTH_INSTANCE` in `docker/.env`, so a second Argonauth can run beside this one: `deploy/README.md`, "A Second Instance" |
+| `docker/docker-compose.yml` | `argonauth` + `argonauth_db` (+ Mailpit locally), published on 127.0.0.1 only. Project, containers, image and network are named after `SSO_INSTANCE` in `docker/.env`, so a second Argonauth can run beside this one: `deploy/README.md`, "A Second Instance" |
 | `docker/.env.*.example` | The settings for each place it runs |
 | `docker/entrypoint.sh` | Container start |
 | `Dockerfile` | The image. At the repo root because the build needs `app/` and `requirements.txt` |
@@ -248,6 +248,6 @@ reaching the database with DBeaver over SSH, the launch checklist, and a plain l
 was and was not tested.
 
 Two things worth knowing before reading it. Locally, database migrations are applied at
-container start (`ARGONAUTH_AUTO_MIGRATE=1` in `.env.local.example`) and the signing key is
+container start (`SSO_AUTO_MIGRATE=1` in `.env.local.example`) and the signing key is
 made by itself; on the droplet neither happens silently. The container refuses to start
 with unapplied migrations or without a key, and its log gives the command to run.

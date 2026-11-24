@@ -385,9 +385,9 @@ def test_the_admin_wears_the_site_header_with_the_way_back_in_the_same_slot():
 def test_the_lockout_window_can_only_be_shortened_on_a_dev_machine():
     from .test_settings import PROD, load
 
-    refused = load({**PROD, "ARGONAUTH_LOCKOUT_SECONDS": "20"})
-    assert refused.returncode != 0 and "ARGONAUTH_LOCKOUT_SECONDS is for local development only" in refused.stderr
-    assert load({**PROD, "ARGONAUTH_LOCKOUT_SECONDS": "300"}).returncode == 0
+    refused = load({**PROD, "SSO_LOCKOUT_SECONDS": "20"})
+    assert refused.returncode != 0 and "SSO_LOCKOUT_SECONDS is for local development only" in refused.stderr
+    assert load({**PROD, "SSO_LOCKOUT_SECONDS": "300"}).returncode == 0
 
 
 def test_removing_two_factor_frees_a_browser_waiting_at_the_second_step(frodo):

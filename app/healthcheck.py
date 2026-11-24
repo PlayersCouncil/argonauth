@@ -8,7 +8,7 @@ import sys
 import urllib.request
 from urllib.parse import urlsplit
 
-site = urlsplit(os.environ["ARGONAUTH_SITE_URL"])
+site = urlsplit(os.environ["SSO_SITE_URL"])
 request = urllib.request.Request(
     "http://127.0.0.1:8000/.well-known/openid-configuration",
     headers={"Host": site.netloc, "X-Forwarded-Proto": site.scheme, "X-Real-IP": "127.0.0.1"},

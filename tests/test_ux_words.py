@@ -56,7 +56,7 @@ def test_a_switched_off_account_is_told_why_whom_to_write_to_and_the_way_back():
     user.save()
     page = Browser().post("/accounts/login/", {"login": "frodo", "password": PASSWORD}, follow=True).content.decode()
     assert "This account has been switched off by a Council admin, so you can't sign in with it." in page
-    assert 'href="mailto:accounts@lotrtcgpc.net"' in page
+    assert 'href="mailto:accounts@localhost"' in page
     assert 'href="/accounts/login/"' in page and 'href="/accounts/signup/"' in page
 
 
@@ -65,7 +65,7 @@ def test_a_switched_off_account_is_told_why_whom_to_write_to_and_the_way_back():
 def test_the_reset_page_names_the_address_to_write_to_and_has_the_way_back():
     page = Browser().get("/accounts/password/reset/").content.decode()
     assert "contact us" not in page
-    assert 'Write to <a href="mailto:accounts@lotrtcgpc.net" translate="no">accounts@lotrtcgpc.net</a>' in page
+    assert 'Write to <a href="mailto:accounts@localhost" translate="no">accounts@localhost</a>' in page
     assert 'href="/accounts/signup/"' in page and "Back To Sign In" in page
 
 
@@ -316,7 +316,7 @@ def test_a_security_notice_says_what_to_do_names_the_browser_and_gives_the_time_
     [sent] = mail.outbox
     assert sent.subject == "[PC Account] Password Changed"
     assert sent.body.startswith("A change was made to your PC account (frodo):\n\n    Its password was changed.")
-    assert "If this wasn't you, reset your password straight away, and write to accounts@lotrtcgpc.net to tell us:" in sent.body
+    assert "If this wasn't you, reset your password straight away, and write to accounts@localhost to tell us:" in sent.body
     assert "/accounts/password/reset/\n" in sent.body
     assert "- Browser: Firefox on Windows\n" in sent.body
     assert " UTC\n" in sent.body

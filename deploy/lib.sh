@@ -6,7 +6,7 @@
 #
 #   ROOT          this checkout, e.g. /srv/argonauth or /srv/argonauth_dev
 #   ENV_FILE      $ROOT/docker/.env
-#   INSTANCE      ARGONAUTH_INSTANCE from it ("argonauth" if unset)
+#   INSTANCE      SSO_INSTANCE from it ("argonauth" if unset)
 #   APP, DB       the container names: $INSTANCE and ${INSTANCE}_db
 #   EMPTY_TABLES  tables whose rows are never backed up and are emptied by a restore:
 #                 signed-in sessions, app tokens, rate-limit counters, the cache
@@ -20,15 +20,15 @@ setting() {  # setting NAME [default]: read one value from docker/.env without r
 }
 
 [ -r "$ENV_FILE" ] || { echo "$(basename "$0"): cannot read $ENV_FILE" >&2; exit 1; }
-INSTANCE=$(setting ARGONAUTH_INSTANCE argonauth)
+INSTANCE=$(setting SSO_INSTANCE argonauth)
 case "$INSTANCE" in
-    *[!a-z0-9_]*|"") echo "$(basename "$0"): ARGONAUTH_INSTANCE in $ENV_FILE must be lower-case letters, digits and underscores" >&2; exit 1 ;;
+    *[!a-z0-9_]*|"") echo "$(basename "$0"): SSO_INSTANCE in $ENV_FILE must be lower-case letters, digits and underscores" >&2; exit 1 ;;
 esac
 APP=$INSTANCE
 DB=${INSTANCE}_db
 EMPTY_TABLES="django_session usersessions_usersession allauth_idp_oidc_token accounts_ratecount argonauth_cache"
 
-# Two checkouts left with the same ARGONAUTH_INSTANCE would share containers, a cron file
+# Two checkouts left with the same SSO_INSTANCE would share containers, a cron file
 # and backups: the second one started would take the first one's over. Called by the
 # scripts a person runs (install-cron.sh, restore.sh) before they change anything.
 refuse_if_instance_is_another_checkouts() {
@@ -36,7 +36,7 @@ refuse_if_instance_is_another_checkouts() {
     [ -n "$owner" ] || return 0
     if [ "$(cd "$owner" 2>/dev/null && pwd -P)" != "$(cd "$ROOT/docker" && pwd -P)" ]; then
         echo "$(basename "$0"): the container \"$APP\" belongs to the checkout at ${owner%/docker}, not this one ($ROOT)." >&2
-        echo "$(basename "$0"): give this checkout its own ARGONAUTH_INSTANCE in $ENV_FILE (deploy/README.md, A Second Instance)." >&2
+        echo "$(basename "$0"): give this checkout its own SSO_INSTANCE in $ENV_FILE (deploy/README.md, A Second Instance)." >&2
         exit 1
     fi
 }

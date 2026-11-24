@@ -368,7 +368,7 @@ def test_small_things_on_the_entrance_pages_and_privacy(client):
         assert "way-back" not in client.get(path).content.decode()
     # Privacy is the one page readable with JavaScript off, and its address can be pressed
     privacy = client.get("/privacy/").content.decode()
-    assert "<noscript>" not in privacy and 'href="mailto:accounts@lotrtcgpc.net"' in privacy and "Back To Sign In" in privacy
+    assert "<noscript>" not in privacy and 'href="mailto:accounts@localhost"' in privacy and "Back To Sign In" in privacy
     assert "<noscript>" in client.get("/accounts/login/").content.decode()
     client.force_login(make_user())
     assert "Back To Sign In" not in client.get("/privacy/").content.decode()

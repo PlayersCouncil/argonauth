@@ -11,7 +11,7 @@ The password is not checked. Two extra form values exist for the tests and
 are not offered on the page: `unverified=1` reports the address as not
 verified, and `id` sets the provider's ID for the account apart from the name.
 
-Routed only when ARGONAUTH_DUMMY_PROVIDER is on, which settings refuse
+Routed only when SSO_DUMMY_PROVIDER is on, which settings refuse
 outside local mode.
 """
 from django import forms

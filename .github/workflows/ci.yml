@@ -26,10 +26,10 @@ jobs:
           --health-cmd="healthcheck.sh --connect --innodb_initialized"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      ARGONAUTH_DB_ENGINE: mariadb
-      ARGONAUTH_DB_HOST: 127.0.0.1
-      ARGONAUTH_DB_USER: root
-      ARGONAUTH_DB_PASSWORD: ci-root
+      SSO_DB_ENGINE: mariadb
+      SSO_DB_HOST: 127.0.0.1
+      SSO_DB_USER: root
+      SSO_DB_PASSWORD: ci-root
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

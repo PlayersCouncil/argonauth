@@ -1,6 +1,6 @@
 """Local development data: people, links and app registrations with known
 secrets, so the Gemp and Red Book integrations have something to sign in to.
-Refuses to run unless ARGONAUTH_LOCAL is on. Safe to re-run."""
+Refuses to run unless SSO_LOCAL is on. Safe to re-run."""
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 

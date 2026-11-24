@@ -156,7 +156,7 @@ def test_signed_out_visitor_picks_a_language(page: Page, base_url):
 
 # --- Second round of cases (the test-case sheet, ENT-12 onwards) --------------------
 
-LOCKOUT_SECONDS = 20  # docker/.env.local.example: ARGONAUTH_LOCKOUT_SECONDS, ARGONAUTH_RESEND_SECONDS
+LOCKOUT_SECONDS = 20  # docker/.env.local.example: SSO_LOCKOUT_SECONDS, SSO_RESEND_SECONDS
 REGISTER_FIELDS = ("username", "email", "display_name", "password1", "password2")
 
 
@@ -250,7 +250,7 @@ def test_five_wrong_passwords_lock_the_account_for_a_while(page: Page, base_url,
     sign_in(page, base_url, member.username, member.password)
     expect(page.locator("h1")).to_have_text(
         "Profile", timeout=5000
-    ), "still locked: is ARGONAUTH_LOCKOUT_SECONDS=20 in docker/.env (see .env.local.example)?"
+    ), "still locked: is SSO_LOCKOUT_SECONDS=20 in docker/.env (see .env.local.example)?"
 
 
 def test_a_signed_in_visitor_is_sent_on_from_sign_in_and_register(page: Page, base_url, member):
@@ -262,7 +262,7 @@ def test_a_signed_in_visitor_is_sent_on_from_sign_in_and_register(page: Page, ba
 
 def test_the_verification_email_can_be_sent_again_after_a_countdown(page: Page, base_url, person, mail):
     """ENT-18 (Ketura, 2026-11-23): a Send Again button that disables itself and counts down.
-    The wait is a minute; 20 seconds on a dev machine (ARGONAUTH_RESEND_SECONDS in docker/.env)."""
+    The wait is a minute; 20 seconds on a dev machine (SSO_RESEND_SECONDS in docker/.env)."""
     page.goto(base_url + "/accounts/signup/")
     fill_register(page, person)
     expect(page.locator("h1")).to_contain_text("Verify")
@@ -273,7 +273,7 @@ def test_the_verification_email_can_be_sent_again_after_a_countdown(page: Page, 
     expect(again).to_have_text(re.compile(r"^Send Again \((\d+)\)$"))
     seconds = lambda: int(re.search(r"\d+", again.inner_text()).group(0))  # noqa: E731
     start = seconds()
-    assert 15 <= start <= LOCKOUT_SECONDS, "is ARGONAUTH_RESEND_SECONDS=20 in docker/.env (see .env.local.example)?"
+    assert 15 <= start <= LOCKOUT_SECONDS, "is SSO_RESEND_SECONDS=20 in docker/.env (see .env.local.example)?"
     time.sleep(3)
     assert start - 5 <= seconds() <= start - 2  # it is counting
 

@@ -229,8 +229,8 @@ def test_on_a_dev_machine_the_api_answers_at_the_docker_host_with_the_public_iss
 
 
 def test_extra_host_names_are_refused_outside_a_dev_machine():
-    refused = load({**PROD, "ARGONAUTH_EXTRA_HOSTS": "host.docker.internal"})
-    assert refused.returncode != 0 and "ARGONAUTH_EXTRA_HOSTS" in refused.stderr
+    refused = load({**PROD, "SSO_EXTRA_HOSTS": "host.docker.internal"})
+    assert refused.returncode != 0 and "SSO_EXTRA_HOSTS" in refused.stderr
 
 
 # --- Request 10: a disabled account -------------------------------------------------

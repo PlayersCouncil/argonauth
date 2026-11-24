@@ -50,7 +50,7 @@ tell the Argonauth instance the right address and it will be changed in the seed
 
 **An app in a container cannot reach `localhost:1630`.** Its server-to-server calls (token,
 userinfo, keys, the Link API) go to the Docker host instead: `http://host.docker.internal:1630`,
-which a local Argonauth also answers at (`ARGONAUTH_EXTRA_HOSTS`). The browser still uses
+which a local Argonauth also answers at (`SSO_EXTRA_HOSTS`). The browser still uses
 `http://localhost:1630`, and that is the issuer in every token and every address in the
 discovery document whichever name it was fetched at: check `iss` against the public address,
 and swap the host yourself for the calls your server makes. On the droplets there is no
@@ -260,7 +260,7 @@ or mangled `Authorization` header) are counted against the address they come fro
 60 in a minute that address gets `429`, whatever it sends, until the minute is up. So a
 misconfigured secret locks your server's address out of the Link API within a minute or
 so of traffic; fix the secret and wait a minute. (A local Argonauth multiplies the
-per-address numbers by `ARGONAUTH_RATE_LIMIT_SCALE`, 30 in `.env.local.example`, for the
+per-address numbers by `SSO_RATE_LIMIT_SCALE`, 30 in `.env.local.example`, for the
 browser tests: you will not meet this limit locally, and will in production. In
 production nginx also holds each address to 20 requests a second on these paths.)
 `gemp` has no limit on links per person, so `422 over_limit` never comes back for it.
@@ -270,7 +270,7 @@ a full check of its secret (about a tenth of a second); after that the check is 
 ## Not Built Yet
 
 - The PC Accounts screen (at `/linked/`; called Linked Accounts in the specs) sends people to your app's link page once Argonauth is told
-  where it is (`ARGONAUTH_LINK_URL_GEMP` and friends in `docker/.env`). Until then it tells
+  where it is (`SSO_LINK_URL_GEMP` and friends in `docker/.env`). Until then it tells
   them to start from inside your app.
 - Unlinking is an admin's act in Argonauth, with a reason. Argonauth does not tell your app:
   if your app caches links (Gemp's `player_argonauth`), its admins need to clear the same one.

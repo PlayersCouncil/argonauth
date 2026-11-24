@@ -4,14 +4,14 @@
 #     sudo /srv/argonauth/deploy/backup.sh
 #
 # Writes a compressed dump to the backups folder of this checkout, named
-# <instance>-<UTC time>.sql.gz, keeps the newest ARGONAUTH_BACKUP_KEEP (default 30),
-# and, if ARGONAUTH_BACKUP_S3_URI is set in docker/.env, copies the new dump to that
+# <instance>-<UTC time>.sql.gz, keeps the newest SSO_BACKUP_KEEP (default 30),
+# and, if SSO_BACKUP_S3_URI is set in docker/.env, copies the new dump to that
 # DO Space folder with s3cmd.
 #
 # The dump holds every account's email address and password hash. It is as
 # sensitive as the database itself: the folder is root-only.
 #
-# Encryption. With ARGONAUTH_BACKUP_PASSPHRASE_FILE set in docker/.env (a root-only
+# Encryption. With SSO_BACKUP_PASSPHRASE_FILE set in docker/.env (a root-only
 # file holding one long line), dumps are encrypted with gpg before they are written
 # (<...>.sql.gz.gpg). A dump goes to the Space only if it is encrypted: a Space keeps
 # an object private by one setting on that object, and nothing else stands between a
@@ -32,21 +32,21 @@ STAMP=$(date -u +%Y-%m-%dT%H%MZ)
 # either one pruning the other's dumps
 OUT="$BACKUPS/$INSTANCE-$STAMP.sql.gz"
 
-KEEP=$(setting ARGONAUTH_BACKUP_KEEP 30)
-S3_URI=$(setting ARGONAUTH_BACKUP_S3_URI)
-PASSPHRASE_FILE=$(setting ARGONAUTH_BACKUP_PASSPHRASE_FILE)
+KEEP=$(setting SSO_BACKUP_KEEP 30)
+S3_URI=$(setting SSO_BACKUP_S3_URI)
+PASSPHRASE_FILE=$(setting SSO_BACKUP_PASSPHRASE_FILE)
 DATABASE=$(setting MARIADB_DATABASE argonauth)
 
 # Checked before anything is written or deleted
 case "$KEEP" in
-    ''|*[!0-9]*|0) echo "backup: ARGONAUTH_BACKUP_KEEP must be a number, 1 or more (it is '$KEEP'); nothing done" >&2; exit 1 ;;
+    ''|*[!0-9]*|0) echo "backup: SSO_BACKUP_KEEP must be a number, 1 or more (it is '$KEEP'); nothing done" >&2; exit 1 ;;
 esac
 if [ -n "$PASSPHRASE_FILE" ]; then
-    command -v gpg >/dev/null 2>&1 || { echo "backup: ARGONAUTH_BACKUP_PASSPHRASE_FILE is set but gpg is not installed; nothing done" >&2; exit 1; }
+    command -v gpg >/dev/null 2>&1 || { echo "backup: SSO_BACKUP_PASSPHRASE_FILE is set but gpg is not installed; nothing done" >&2; exit 1; }
     [ -s "$PASSPHRASE_FILE" ] || { echo "backup: cannot read $PASSPHRASE_FILE, or it is empty; nothing done" >&2; exit 1; }
     OUT="$OUT.gpg"
 elif [ -n "$S3_URI" ]; then
-    echo "backup: ARGONAUTH_BACKUP_S3_URI is set without ARGONAUTH_BACKUP_PASSPHRASE_FILE." >&2
+    echo "backup: SSO_BACKUP_S3_URI is set without SSO_BACKUP_PASSPHRASE_FILE." >&2
     echo "backup: dumps leave this droplet only encrypted (deploy/README.md, Backups); nothing done" >&2
     exit 1
 fi
@@ -86,7 +86,7 @@ done
 
 if [ -n "$S3_URI" ]; then
     if ! command -v s3cmd >/dev/null 2>&1; then
-        echo "backup: ARGONAUTH_BACKUP_S3_URI is set but s3cmd is not installed; the dump is local only" >&2
+        echo "backup: SSO_BACKUP_S3_URI is set but s3cmd is not installed; the dump is local only" >&2
         exit 1
     fi
     s3cmd --quiet --acl-private put "$OUT" "${S3_URI%/}/"
@@ -102,5 +102,5 @@ if [ -n "$S3_URI" ]; then
         echo "backup: removed $old"
     done
 else
-    echo "backup: ARGONAUTH_BACKUP_S3_URI is not set; the dump is on this droplet only"
+    echo "backup: SSO_BACKUP_S3_URI is not set; the dump is on this droplet only"
 fi
