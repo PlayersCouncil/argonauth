@@ -1,5 +1,5 @@
 {% extends "account/base_entrance.html" %}
-{% load i18n allauth %}
+{% load i18n allauth argonauth %}
 {% block head_title %}{% trans "Verify Your Email Address" %}{% endblock head_title %}
 {% block content %}
     <h1>{% trans "Verify Your Email Address" %}</h1>
@@ -7,6 +7,21 @@
         <p>{% blocktranslate with email=waiting.email %}We have sent an email to <strong translate="no">{{ email }}</strong>. Follow the link in it to finish. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
     {% else %}
         <p>{% blocktranslate %}We have sent you an email. Follow the link in it to finish. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
+    {% endif %}
+    {% if waiting.code %}
+        {# On the way into an app: the code from the email, typed here, carries straight on (accounts/verification.py) #}
+        <form method="post" action="{% url 'verification_code' %}" id="verification-code-form" novalidate>
+            {% csrf_token %}
+            <div class="field">
+                <label for="id_verification_code">{% trans "Code from the email" %}</label>
+                <input type="text" name="code" id="id_verification_code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required aria-describedby="id_verification_code_helptext">
+                <span class="help" id="id_verification_code_helptext">{% if waiting.app %}{% blocktranslate with app=waiting.app %}Enter it here to carry straight on to <strong translate="no">{{ app }}</strong>. The link in the same email works too, from any device.{% endblocktranslate %}{% endif %}</span>
+            </div>
+            <div class="actions">
+                {% code_button_wait as wait %}
+                <button type="submit" class="button prominent"{% if wait %} data-countdown="{{ wait }}"{% endif %}>{% trans "Verify" %}</button>
+            </div>
+        </form>
     {% endif %}
     {% if waiting %}
         {# Sends it again; waits out the time between sends, counting down (argonauth.js) #}

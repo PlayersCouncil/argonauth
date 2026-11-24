@@ -1,0 +1,9 @@
+{% load i18n %}{% if browser_code %}{% autoescape off %}{% blocktranslate with app=app_ahead minutes=browser_code_minutes %}Your code:
+
+    {{ browser_code }}
+
+Enter it on the page you have open and you will carry straight on to {{ app }}. It works for {{ minutes }} minutes, in that browser only.
+
+Or use the link instead, from any device:{% endblocktranslate %}
+
+{% endautoescape %}{% endif %}

@@ -31,18 +31,20 @@ def _state(request, purpose, bound_to):
     state = request.session.get(key)
     if not state:
         return None
-    lapsed = time.time() - state["at"] >= LIFETIME or state["tries"] >= MAX_TRIES
+    lapsed = time.time() - state["at"] >= state.get("life", LIFETIME) or state["tries"] >= MAX_TRIES
     if lapsed or not hmac.compare_digest(str(state.get("for", "")), str(bound_to)):
         del request.session[key]
         return None
     return state
 
 
-def issue(request, purpose, bound_to):
-    """Start (or restart) a code for `purpose`, good for `bound_to` only. Returns the code to send."""
+def issue(request, purpose, bound_to, lifetime=LIFETIME):
+    """Start (or restart) a code for `purpose`, good for `bound_to` only and for
+    `lifetime` seconds. Returns the code to send."""
     code = "".join(secrets.choice("0123456789") for _ in range(DIGITS))
     request.session[f"code:{purpose}"] = {
         "digest": _digest(purpose, bound_to, code), "for": str(bound_to), "at": time.time(), "tries": 0,
+        "life": lifetime,
     }
     return code
 

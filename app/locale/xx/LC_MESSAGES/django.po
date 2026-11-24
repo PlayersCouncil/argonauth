@@ -181,6 +181,15 @@ msgstr ""
 "##That contains a character that cannot be shown. Type it again without "
 "pasting.##"
 
+msgid "That isn't the code from the email. Check it and try again."
+msgstr "##That isn't the code from the email. Check it and try again.##"
+
+msgid "That code can no longer be used. Press Send Again for a new one."
+msgstr "##That code can no longer be used. Press Send Again for a new one.##"
+
+msgid "Too many wrong codes today. Use the link in the email instead."
+msgstr "##Too many wrong codes today. Use the link in the email instead.##"
+
 msgid "Profile saved."
 msgstr "##Profile saved.##"
 
@@ -450,6 +459,26 @@ msgstr "##Add Email##"
 
 #, python-format
 msgid ""
+"Your code:\n"
+"\n"
+"    %(browser_code)s\n"
+"\n"
+"Enter it on the page you have open and you will carry straight on to "
+"%(app)s. It works for %(minutes)s minutes, in that browser only.\n"
+"\n"
+"Or use the link instead, from any device:"
+msgstr ""
+"##Your code:\n"
+"\n"
+"    %(browser_code)s\n"
+"\n"
+"Enter it on the page you have open and you will carry straight on to "
+"%(app)s. It works for %(minutes)s minutes, in that browser only.\n"
+"\n"
+"Or use the link instead, from any device:##"
+
+#, python-format
+msgid ""
 "Someone signed in with %(provider)s using this email address and asked to "
 "connect it to your PC account.\n"
 "\n"
@@ -473,6 +502,18 @@ msgstr ""
 "\n"
 "If it wasn't you, ignore this email. Nothing has been connected, and nothing "
 "will be without the code.##"
+
+#, python-format
+msgid ""
+"You're receiving this email because user %(user_display)s has given your "
+"email address to register an account on %(site_domain)s."
+msgstr ""
+"##You're receiving this email because user %(user_display)s has given your "
+"email address to register an account on %(site_domain)s.##"
+
+#, python-format
+msgid "To confirm this is correct, go to %(activate_url)s"
+msgstr "##To confirm this is correct, go to %(activate_url)s##"
 
 #, python-format
 msgid ""
@@ -643,6 +684,17 @@ msgid ""
 msgstr ""
 "##We have sent you an email. Follow the link in it to finish. If it isn't in "
 "your inbox, look in your spam folder.##"
+
+#, python-format
+msgid ""
+"Enter it here to carry straight on to <strong translate=\"no\">%(app)s</"
+"strong>. The link in the same email works too, from any device."
+msgstr ""
+"##Enter it here to carry straight on to <strong translate=\"no\">%(app)s</"
+"strong>. The link in the same email works too, from any device.##"
+
+msgid "Verify"
+msgstr "##Verify##"
 
 msgid "Nothing after a minute or so?"
 msgstr "##Nothing after a minute or so?##"
@@ -4940,24 +4992,12 @@ msgstr "##Your email has been confirmed.##"
 msgid "Email Confirmation"
 msgstr "##Email Confirmation##"
 
-#, python-format
-msgid ""
-"You're receiving this email because user %(user_display)s has given your "
-"email address to register an account on %(site_domain)s."
-msgstr ""
-"##You're receiving this email because user %(user_display)s has given your "
-"email address to register an account on %(site_domain)s.##"
-
 msgid ""
 "Your email verification code is listed below. Please enter it in your open "
 "browser window."
 msgstr ""
 "##Your email verification code is listed below. Please enter it in your open "
 "browser window.##"
-
-#, python-format
-msgid "To confirm this is correct, go to %(activate_url)s"
-msgstr "##To confirm this is correct, go to %(activate_url)s##"
 
 msgid "Please Confirm Your Email Address"
 msgstr "##Please Confirm Your Email Address##"

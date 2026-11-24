@@ -142,6 +142,13 @@ class AccountAdapter(DefaultAccountAdapter):
                 return
             if template_prefix in self.NEVER_WANTED_TWICE and not allow("mail-unwanted", email.lower(), *settings.UNWANTED_MAIL_PER_RECIPIENT):
                 return
+        if getattr(self, "_code_for_this_mail", ""):
+            context = {
+                **context,
+                "browser_code": self._code_for_this_mail,
+                "browser_code_minutes": verification.CODE_LIFETIME // 60,
+                "app_ahead": verification.app_ahead(request) if request is not None else "",
+            }
         super().send_mail(template_prefix, email, context)
 
     def get_http_user_agent(self, request):
@@ -149,6 +156,15 @@ class AccountAdapter(DefaultAccountAdapter):
         # be, cut to a line of ordinary characters
         claimed = super().get_http_user_agent(request)
         return "".join(ch if ch.isprintable() and ord(ch) < 127 else "?" for ch in claimed)[:200]
+
+    def send_confirmation_mail(self, request, emailconfirmation, signup):
+        # The same email as ever, plus a code for someone on their way into an app
+        # (accounts/verification.py). send_mail adds it to what the template is given.
+        self._code_for_this_mail = verification.code_for_email(request, emailconfirmation.email_address)
+        try:
+            super().send_confirmation_mail(request, emailconfirmation, signup)
+        finally:
+            self._code_for_this_mail = ""
 
     def respond_email_verification_sent(self, request, user):
         # Remember whose email this browser is waiting on, for the "Send Again" button

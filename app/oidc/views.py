@@ -221,7 +221,12 @@ def asking_app(request):
     if request.path == reverse("idp:oidc:logout"):
         client = _client_named_in(request.GET) or _client_named_in(request.POST)
         return client.name if client else ""
-    onward = urlsplit(request.GET.get("next") or request.POST.get("next") or "")
+    return app_for(request.GET.get("next") or request.POST.get("next") or "")
+
+
+def app_for(next_url):
+    """The name of the app whose sign-in request `next_url` is, or ""."""
+    onward = urlsplit(next_url or "")
     if onward.path != reverse("idp:oidc:authorization") or onward.netloc:
         return ""
     client = Client.objects.filter(pk=(parse_qs(onward.query).get("client_id") or [""])[0]).first()

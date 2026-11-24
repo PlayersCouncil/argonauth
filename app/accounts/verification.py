@@ -5,6 +5,15 @@ After registering, or signing in with an address not yet verified, a person
 lands on that page. The button sends the verification email again, at most once
 per settings.RESEND_SECONDS, and counts that time down while it waits.
 
+A code as well as a link, for someone on their way into an app (Ketura, 2026-11-24).
+The link breaks the journey: it opens in whatever the mail program likes, often another
+browser or another device, and the app's sign-in cannot be finished there. So when the
+person was sent here by an app, the email also carries a six-digit code, and the
+waiting page has a box for it: typed there, it verifies the address, signs the person
+in and carries straight on to the app, all in the browser that began. The link is
+always in the email too, and works from anywhere, as before. Someone registering here
+directly, heading to no app, gets the link alone: there is no journey to break.
+
 The page looks and behaves the same for an address that already has an account
 (registering with one shows the same page, so as not to give the account away):
 the button is there, counts down, and says "sent"; what goes out is the "you
@@ -15,18 +24,49 @@ import time
 from django.conf import settings
 from django.core.cache import cache
 from django.dispatch import receiver
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.http import urlencode
+from django.utils.translation import gettext as _
 
 from allauth.account import signals
 from allauth.account.adapter import get_adapter
 from allauth.account.internal.flows import email_verification
-from allauth.account.models import EmailAddress
+from allauth.account.models import EmailAddress, EmailConfirmationHMAC
 from allauth.account.utils import get_next_redirect_url
 
-from . import emails
+from argonauth.ratelimit import allow, blocked
+
+from . import codes, emails
 
 SESSION_KEY = "argonauth_verifying"
+CODE = "verify-email"
+CODE_LIFETIME = 15 * 60
+# Wrong codes for one account in a day, across every code sent: a verified address is
+# what makes an address someone's, so guessing at it is bounded outright
+WRONG_CODES_A_DAY = 20
+
+
+def app_ahead(request):
+    """The name of the app this browser is on its way into, or "": from the request
+    itself (the sign-up or sign-in form carries `next`), or from what the waiting page
+    remembered of it."""
+    from oidc.views import app_for
+
+    state = request.session.get(SESSION_KEY) or {}
+    return app_for(get_next_redirect_url(request) or state.get("next"))
+
+
+def _bound(user_pk, email):
+    return f"{user_pk}:{email.lower()}"
+
+
+def code_for_email(request, address):
+    """Called as a verification email is written. Returns the code to put in it, having
+    started it in this browser's session, or "" when no code belongs in this one."""
+    if request is None or not hasattr(request, "session") or not app_ahead(request):
+        return ""
+    return codes.issue(request, CODE, _bound(address.user_id, address.email), lifetime=CODE_LIFETIME)
 
 
 def _stamp_key(email):
@@ -62,6 +102,11 @@ def waiting_on(request, user):
         # Where they were heading (an app's sign-in request, say), for sign_in_url below
         "next": get_next_redirect_url(request) or "",
     }
+    if app_ahead(request) and user is None:
+        # An address that already has an account, or a form the honeypot caught: no code
+        # was sent, and the page must not show that. A code nobody was told stands in,
+        # so that the box, the wrong answers and the running out of tries are all the same.
+        codes.issue(request, CODE, _bound("nobody", email), lifetime=CODE_LIFETIME)
     # No record of a send means one has just gone (or is treated as if it had)
     _stamp(email, only_if_missing=True)
 
@@ -73,7 +118,40 @@ def waiting(request):
         return None
     sent_at = cache.get(_stamp_key(state["email"]))
     left = 0 if sent_at is None else max(0, int(settings.RESEND_SECONDS - (time.time() - sent_at) + 0.999))
-    return {**state, "seconds_left": left}
+    bound = _bound(state["user"] or "nobody", state["email"])
+    return {**state, "seconds_left": left, "code": codes.pending(request, CODE, bound), "app": app_ahead(request)}
+
+
+def enter_code(request, typed):
+    """The code box on the waiting page. Returns (response, error): the response to send
+    when the code was right (the person is signed in and on their way), or None and the
+    sentence to show."""
+    state = request.session.get(SESSION_KEY)
+    wrong = _("That isn't the code from the email. Check it and try again.")
+    spent = _("That code can no longer be used. Press Send Again for a new one.")
+    if not state:
+        return None, spent
+    bound = _bound(state["user"] or "nobody", state["email"])
+    if not codes.pending(request, CODE, bound):
+        return None, spent
+    counted_by = state["user"] or state["email"].lower()
+    if blocked("verify-code-wrong", counted_by, WRONG_CODES_A_DAY, 24 * 60 * 60):
+        codes.discard(request, CODE)
+        return None, _("Too many wrong codes today. Use the link in the email instead.")
+    address = None
+    if state["user"]:
+        address = EmailAddress.objects.filter(user_id=state["user"], email=state["email"].lower(), verified=False).first()
+    if not codes.check(request, CODE, typed, bound) or address is None:
+        allow("verify-code-wrong", counted_by, WRONG_CODES_A_DAY, 24 * 60 * 60)
+        return None, (wrong if codes.pending(request, CODE, bound) else spent)
+    # Exactly what pressing Confirm on the emailed link does in this browser: verify, sign
+    # in (it is the browser that registered), and go where the person was going
+    onward = state.get("next") or ""
+    verified, response = email_verification.verify_email_and_resume(request, EmailConfirmationHMAC.create(address))
+    if not verified:
+        return None, spent  # verified by another account in the meantime: allauth has said so
+    request.session.pop(SESSION_KEY, None)
+    return response or redirect(onward or "account_login"), None
 
 
 def verified_elsewhere(request):

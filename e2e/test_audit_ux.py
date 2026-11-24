@@ -38,21 +38,51 @@ def test_a_sign_up_sent_at_once_comes_back_and_pressing_register_again_finishes_
 
 # --- X-03 and R-22 -----------------------------------------------------------------------------
 
-def test_registering_on_the_way_into_an_app_ends_in_the_app(page: Page, base_url, reference_client, person, mail):
+def register_from_the_app(page: Page, reference_client, person):
     page.goto(reference_client + "/")
     page.get_by_role("link", name=re.compile("Sign in with PC Account")).click()
     expect(page).to_have_url(re.compile(r"/accounts/login/\?next="))
+    expect(page.locator("main .lede")).to_contain_text("Sign in to carry on to")
     page.get_by_role("link", name="Register").click()
     fill_register(page, person)
     time.sleep(2.2)
     submit(page)
     expect(page.locator("h1")).to_contain_text("Verify")
-    # The link from the email, opened in the same browser
+
+
+def test_registering_on_the_way_into_an_app_the_code_carries_straight_on(page: Page, base_url, reference_client, person, mail):
+    """Ketura, 2026-11-24: one uninterrupted flow back to the app, no link to follow."""
+    register_from_the_app(page, reference_client, person)
+    button = page.locator("#verification-code-form button[type=submit]")
+    expect(button).to_be_disabled()  # the five seconds since the email went
+    expect(page.locator("#verification-code-form")).to_contain_text("carry straight on to")
+    code = mail.link(person.email, r"(?m)^ {4}\d{6}\r?$").strip()
+    page.fill("#id_verification_code", code)
+    expect(button).to_be_enabled(timeout=7000)
+    button.click()
+    expect(page).to_have_url(re.compile("^" + re.escape(reference_client)))
+    expect(page.locator("body")).to_contain_text(person.username)
+
+
+def test_registering_on_the_way_into_an_app_the_link_ends_in_the_app_too(page: Page, base_url, reference_client, person, mail):
+    register_from_the_app(page, reference_client, person)
+    # The link from the same email, opened in the same browser
     page.goto(mail.link(person.email, r"http://\S+/accounts/confirm-email/\S+"))
     expect(page.locator("main")).to_contain_text(person.email)
     submit(page)
     expect(page).to_have_url(re.compile("^" + re.escape(reference_client)))
     expect(page.locator("body")).to_contain_text(person.username)
+
+
+def test_registering_here_directly_shows_no_code_box(page: Page, base_url, person, mail):
+    page.goto(base_url + "/accounts/signup/")
+    fill_register(page, person)
+    time.sleep(2.2)
+    submit(page)
+    expect(page.locator("h1")).to_contain_text("Verify")
+    expect(page.locator("#verification-code-form")).to_have_count(0)
+    _, text = mail.latest(person.email)
+    assert "Your code" not in text
 
 
 def test_verifying_on_another_device_moves_the_waiting_tab_on(page: Page, base_url, person, mail, elsewhere):

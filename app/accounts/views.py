@@ -202,6 +202,18 @@ def verification_send_again(request):
     return redirect("account_email_verification_sent")
 
 
+@require_POST
+def verification_code(request):
+    """The code box on the waiting page (accounts/verification.py)."""
+    if verification.verified_elsewhere(request):
+        return _verified_on_another_device(request)
+    response, error = verification.enter_code(request, request.POST.get("code", ""))
+    if response is not None:
+        return response
+    messages.error(request, error)
+    return redirect("account_email_verification_sent")
+
+
 def reauthentication_code(view):
     """allauth's two "send me a code instead of my password" pages, for accounts that have
     no password only (accounts/adapter.py, get_reauthentication_methods). For anyone else
