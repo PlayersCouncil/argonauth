@@ -1,6 +1,6 @@
 {% extends "account/email/base_message.txt" %}
 {% load i18n %}
-{% block content %}{% autoescape off %}{% blocktranslate %}Someone signed in with {{ provider }} using this email address and asked to connect it to your Argonauth account.
+{% block content %}{% autoescape off %}{% blocktranslate %}Someone signed in with {{ provider }} using this email address and asked to connect it to your PC account.
 
 If that was you, enter this code on the page you have open:
 

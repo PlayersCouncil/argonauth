@@ -155,10 +155,10 @@ def assert_link(request):
         return JsonResponse(_link_json(result.link), status=200)
     if result.outcome == services.CONFLICT:
         # Never says who
-        return _error(409, "linked_elsewhere", "That account is already linked to another Argonauth account.")
+        return _error(409, "linked_elsewhere", "That account is already linked to another PC account.")
     if result.outcome == services.PROOF_REFUSED:
         return _error(403, "proof_not_allowed", f"Proof '{proof}' is not accepted for {system}.")
-    return _error(422, "over_limit", f"This Argonauth account already has the most {system} links allowed.")
+    return _error(422, "over_limit", f"This PC account already has the most {system} links allowed.")
 
 
 @csrf_exempt

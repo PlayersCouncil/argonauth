@@ -4,7 +4,7 @@
 {% block content %}
     <h1>{% trans "You Already Have An Account" %}</h1>
     <p>
-        {% blocktranslate with provider=pending.provider email=pending.email %}There's an Argonauth account with <strong>{{ email }}</strong>. Show it's yours and {{ provider }} will be connected to it, so you can sign in either way from now on.{% endblocktranslate %}
+        {% blocktranslate with provider=pending.provider email=pending.email %}There's a PC account with <strong>{{ email }}</strong>. Show it's yours and {{ provider }} will be connected to it, so you can sign in either way from now on.{% endblocktranslate %}
     </p>
 
     {% if code_pending %}

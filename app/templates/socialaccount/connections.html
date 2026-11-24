@@ -3,7 +3,7 @@
 {% block head_title %}{% trans "Connected Logins" %}{% endblock head_title %}
 {% block content %}
     <h1>{% trans "Connected Logins" %}</h1>
-    <p>{% trans "You can use the below accounts to sign in to this Argonauth PC account.  They are used for signing in only; we do not access information on these accounts." %}</p>
+    <p>{% trans "You can use the below accounts to sign in to this PC account.  They are used for signing in only; we do not access information on these accounts." %}</p>
     {% if form.non_field_errors %}
         <ul class="errorlist nonfield" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
     {% endif %}

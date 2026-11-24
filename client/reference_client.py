@@ -50,6 +50,7 @@ _config = None
 _state = None
 _verifier = None
 _access_token = None
+_id_token = None  # kept only to send back at sign-out (id_token_hint)
 _userinfo = None
 
 
@@ -155,14 +156,14 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def route_get(self):
-        global _state, _verifier, _access_token, _userinfo
+        global _state, _verifier, _access_token, _id_token, _userinfo
         url = urllib.parse.urlparse(self.path)
         query = urllib.parse.parse_qs(url.query)
 
         if url.path == "/":
             self.send_page(
                 "Argonauth reference client",
-                '<p>Issuer: %s<br>Client: %s</p><p><a href="/login">Sign in with Argonauth</a></p>'
+                '<p>Issuer: %s<br>Client: %s</p><p><a href="/login">Sign in with PC Account</a></p>'
                 % (html.escape(ISSUER), html.escape(ARGS.client_id)),
             )
 
@@ -202,6 +203,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_page("Sign-in failed", "<p>Token endpoint said %s</p><pre>%s</pre>" % (status, pretty(tokens)), 400)
                 return
             _access_token = tokens["access_token"]  # good for ten minutes; there is no refresh token
+            _id_token = tokens.get("id_token")
             # Step 3: who is it? Then a real app starts its own session and forgets the token.
             status, _userinfo = call(
                 discovery()["userinfo_endpoint"], headers={"Authorization": "Bearer " + _access_token}
@@ -214,8 +216,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_page("Link lookup", "<p>HTTP %s</p><pre>%s</pre><p><a href='/'>Back</a></p>" % (status, pretty(body)))
 
         elif url.path == "/logout":
-            _access_token = _userinfo = None
+            # With the ID token as a hint, the PC account's session ends without the person
+            # being asked a second time; without it they are asked to confirm.
             params = {"post_logout_redirect_uri": f"http://localhost:{ARGS.port}/", "client_id": ARGS.client_id}
+            if _id_token:
+                params["id_token_hint"] = _id_token
+            _access_token = _id_token = _userinfo = None
             self.redirect(discovery()["end_session_endpoint"] + "?" + urllib.parse.urlencode(params))
 
         else:

@@ -21,7 +21,7 @@ def userinfo(page: Page):
 
 def test_app_login_from_signed_out_then_silently_then_sign_out(page: Page, base_url, reference_client):
     page.goto(reference_client)
-    page.get_by_role("link", name="Sign in with Argonauth").click()
+    page.get_by_role("link", name="Sign in with PC Account").click()
     expect(page).to_have_url(re.compile(re.escape(base_url) + r"/accounts/login/\?next="))
     page.fill("#id_login", "frodo")
     page.fill("#id_password", SEED_PASSWORD)
@@ -38,10 +38,8 @@ def test_app_login_from_signed_out_then_silently_then_sign_out(page: Page, base_
     expect(page).to_have_url(re.compile(re.escape(reference_client) + r"/callback"))
     assert userinfo(page)["sub"] == info["sub"]
 
-    # Sign-out from the app: Argonauth asks, then returns to the app
+    # Sign-out from the app, which sends the ID token along: no second question, straight back
     page.goto(reference_client + "/logout")
-    expect(page).to_have_url(re.compile(re.escape(base_url) + r"/identity/o/logout"))
-    submit(page)
     expect(page).to_have_url(reference_client + "/")
     page.goto(base_url + "/")
     expect(page).to_have_url(re.compile(r"/accounts/login/"))

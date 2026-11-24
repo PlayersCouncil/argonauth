@@ -1,6 +1,6 @@
 {% extends "account/email/base_message.txt" %}
 {% load i18n %}
-{% block content %}{% autoescape off %}{% blocktranslate with name=user.username %}An admin declined your request to change your Argonauth username to {{ requested }}. Your username is still {{ name }}.{% endblocktranslate %}{% if note %}
+{% block content %}{% autoescape off %}{% blocktranslate with name=user.username %}An admin declined your request to change your PC account username to {{ requested }}. Your username is still {{ name }}.{% endblocktranslate %}{% if note %}
 
 {% trans "The admin's note:" %}
 

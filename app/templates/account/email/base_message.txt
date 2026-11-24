@@ -1,6 +1,6 @@
 {% load i18n %}{% autoescape off %}{% block content %}{% endblock content %}
 
 --
-{% trans "Argonauth, your Player's Council account" %}
+{% trans "Your Player's Council account" %}
 {{ site_url }}
 {% endautoescape %}

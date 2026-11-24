@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         {# Dark from the first instant, before any stylesheet has arrived #}
         <meta name="color-scheme" content="dark">
-        <title>{% block head_title %}{% endblock head_title %} · Argonauth</title>
+        <title>{% block head_title %}{% endblock head_title %} · {% trans "PC Account" %}</title>
         <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
         <link rel="stylesheet" href="{% static 'tokens.css' %}">
         <link rel="stylesheet" href="{% static 'bars.css' %}">
@@ -25,7 +25,7 @@
         <noscript>
             <div class="nojs">
                 <h1>{% trans "JavaScript is switched off" %}</h1>
-                <p>{% trans "Argonauth needs JavaScript. Allow it for this site in your browser or script blocker, then reload the page." %}</p>
+                <p>{% trans "This site needs JavaScript. Allow it for this site in your browser or script blocker, then reload the page." %}</p>
             </div>
         </noscript>
         <div class="mid">

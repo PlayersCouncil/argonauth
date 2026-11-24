@@ -58,12 +58,12 @@ class Mail:
 
     def latest(self, to, subject_contains="", timeout=10, subject=None):
         """The newest message to `to`, as text. Waits for it to arrive.
-        `subject` is the exact subject, without the "[Argonauth] " prefix."""
+        `subject` is the exact subject, without the "[PC Account] " prefix."""
         query = urllib.parse.quote(f'to:"{to}"')
         deadline = time.time() + timeout
         while time.time() < deadline:
             for summary in self._get(f"/api/v1/search?query={query}")["messages"]:
-                if subject is not None and summary["Subject"] != f"[Argonauth] {subject}":
+                if subject is not None and summary["Subject"] != f"[PC Account] {subject}":
                     continue
                 if subject_contains.lower() in summary["Subject"].lower():
                     message = self._get(f"/api/v1/message/{summary['ID']}")

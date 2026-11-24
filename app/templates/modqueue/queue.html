@@ -31,7 +31,7 @@
                 <ol class="queue-log">
                     {% for event in item.log %}
                         <li>
-                            <strong translate="no">{% if event.user %}{{ event.user.username }}{% else %}Argonauth{% endif %}</strong>
+                            <strong translate="no">{% if event.user %}{{ event.user.username }}{% else %}System{% endif %}</strong>
                             {{ event.label }}
                             <time datetime="{{ event.at|date:'c' }}" class="dim small">{{ event.at|date:"j M Y H:i" }}</time>
                             {% if event.note %}<span class="queue-note" translate="no">{{ event.note }}</span>{% endif %}

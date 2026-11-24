@@ -248,7 +248,9 @@ PREVIOUS_USERNAME_HELD_FOR = timedelta(days=30)
 ACCOUNT_PRESERVE_USERNAME_CASING = True
 ACCOUNT_EMAIL_NOTIFICATIONS = True
 ACCOUNT_REAUTHENTICATION_REQUIRED = True
-ACCOUNT_EMAIL_SUBJECT_PREFIX = "[Argonauth] "
+# People never see the word "Argonauth": it is the repository's name. To them this is
+# their PC account (Ketura, 2026-11-23).
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "[PC Account] "
 # A field people never see; a filled one gets the normal "check your email" page
 ACCOUNT_SIGNUP_FORM_HONEYPOT_FIELD = "website"
 # After signing out people land on the sign-in page, not on a redirect to it
@@ -258,7 +260,7 @@ ACCOUNT_LOGOUT_REDIRECT_URL = "/accounts/login/"
 
 # Two-step sign-in: an authenticator app plus recovery codes. No passkeys yet.
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
-MFA_TOTP_ISSUER = "Argonauth"
+MFA_TOTP_ISSUER = "Player's Council"  # the label in the person's authenticator app
 MFA_RECOVERY_CODE_COUNT = 10
 USERSESSIONS_TRACK_ACTIVITY = True
 
@@ -280,6 +282,12 @@ for _provider, _extra in {"discord": {}, "google": {"SCOPE": ["profile", "email"
 # What is switched off is switched off in oidc/urls.py (no route exists) and
 # asserted by tests/test_switched_off.py. These settings are the second lock.
 IDP_OIDC_ADAPTER = "oidc.adapter.ArgonauthOIDCAdapter"
+# Sign-out started by an app (Ketura, 2026-11-23). If the app sends the ID token it was
+# given for the person now signed in (id_token_hint), the session is ended without
+# asking: the person already pressed "Log Out" there, and only the app they signed in to
+# holds that token. Without it the person is asked first, as before, since any site can
+# link to the sign-out address.
+IDP_OIDC_RP_INITIATED_LOGOUT_ASKS_FOR_OP_LOGOUT = False
 IDP_OIDC_DCR_ENABLED = False
 IDP_OIDC_CIMD_ENABLED = False
 IDP_OIDC_INTROSPECTION_ENABLED = False
@@ -368,7 +376,7 @@ EMAIL_HOST_USER = env("ARGONAUTH_EMAIL_USER", "")
 EMAIL_HOST_PASSWORD = env("ARGONAUTH_EMAIL_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("ARGONAUTH_EMAIL_TLS", default=not LOCAL)
 EMAIL_TIMEOUT = 15
-DEFAULT_FROM_EMAIL = env("ARGONAUTH_EMAIL_FROM", "Argonauth <accounts@lotrtcgpc.net>")
+DEFAULT_FROM_EMAIL = env("ARGONAUTH_EMAIL_FROM", "Player's Council Accounts <accounts@lotrtcgpc.net>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 # --- Where To Next -------------------------------------------------------------

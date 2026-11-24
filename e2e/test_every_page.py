@@ -201,7 +201,7 @@ def test_every_email_goes_to_the_right_person_with_links_to_this_site(page: Page
     mail.wait_for_count(second, 1)
     czech_subject = mail.all(second)[0]["Subject"]
     expected[czech_subject] = second
-    assert czech_subject != "[Argonauth] Please Confirm Your Email Address", "the account's language was not used"
+    assert czech_subject != "[PC Account] Please Confirm Your Email Address", "the account's language was not used"
 
     page.goto(base_url + "/accounts/password/change/")  # password changed
     new_password = "yet another long passphrase 9"
@@ -235,7 +235,7 @@ def test_every_email_goes_to_the_right_person_with_links_to_this_site(page: Page
             subject = message["Subject"]
             assert [to["Address"] for to in message["To"]] == [address], subject
             assert not message["Cc"] and not message["Bcc"], subject
-            assert subject.startswith("[Argonauth] "), subject
+            assert subject.startswith("[PC Account] "), subject
             assert message["HTML"] == "", f"{subject}: has an HTML part"
             links = re.findall(r"https?://[^\s>)\]]+", message["Text"])
             assert links, f"{subject}: no link at all (the footer has the site's address)"
@@ -292,7 +292,7 @@ def untranslatable(page: Page, known=()):
     if words:
         problems.append("text: " + " ".join(words[:12]))
     # The browser tab reads "<page> · Argonauth": the site's name is not a sentence
-    for value in found["attrs"] + [re.sub(r" · Argonauth$", "", found["title"])]:
+    for value in found["attrs"] + [re.sub(r" · (##)?PC Account(##)?$", "", found["title"])]:
         rest = re.sub(r"##.*?##", "", value, flags=re.S)
         for own in known:
             rest = rest.replace(own, "")
@@ -366,7 +366,7 @@ def test_devlang_shows_no_words_a_translator_could_not_reach(page: Page, base_ur
         for own in known:
             body = body.replace(own, " ")
         words = re.findall(r"[^\W\d_]{2,}", re.sub(r"##.*?##", " ", body, flags=re.S))
-        subject = re.sub(r"##.*?##", "", message["Subject"].replace("[Argonauth]", ""))
+        subject = re.sub(r"##.*?##", "", message["Subject"].replace("[PC Account]", ""))
         if words or subject.strip():
             failures["email: " + message["Subject"]] = [" ".join(words[:12]), subject]
     finally:

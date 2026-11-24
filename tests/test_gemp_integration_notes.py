@@ -166,26 +166,39 @@ def gemp_with_logout(address="https://play.lotrtcgpc.net/gemp-lotr/ng/login"):
     return address
 
 
-def test_sign_out_from_an_app_asks_once_then_ends_the_session_and_returns_with_state():
+def test_sign_out_with_the_persons_id_token_ends_the_session_without_asking():
+    """Ketura, 2026-11-23: the person pressed Log Out in the app already."""
     address = gemp_with_logout()
     frodo = make_user("frodo")
     browser = Browser()
     browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})
     id_token = sign_in_app(frodo)["id_token"]
-    params = {"client_id": "gemp", "post_logout_redirect_uri": address, "state": "from-gemp"}
-
-    # client_id and the registered address are what is needed. Argonauth asks the person once.
-    asked = browser.get(LOGOUT, params)
-    assert asked.status_code == 200 and b"csrfmiddlewaretoken" in asked.content
-    # id_token_hint is accepted and changes nothing while Argonauth is set to ask
-    assert browser.get(LOGOUT, {**params, "id_token_hint": id_token}).status_code == 200
-    assert browser.get("/").status_code == 200  # still signed in: asking is not doing
-
-    token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', asked.content.decode()).group(1)
-    done = browser.post(LOGOUT, {**params, "csrfmiddlewaretoken": token, "action": "logout"})
+    done = browser.get(LOGOUT, {"client_id": "gemp", "post_logout_redirect_uri": address, "state": "from-gemp",
+                                "id_token_hint": id_token})
     assert done.status_code == 302
     back = urlsplit(done["Location"])
     assert f"{back.scheme}://{back.netloc}{back.path}" == address and parse_qs(back.query) == {"state": ["from-gemp"]}
+    assert browser.get("/")["Location"].startswith("/accounts/login/")
+
+
+def test_sign_out_without_a_token_or_with_someone_elses_still_asks():
+    """Any site can link to the sign-out address; only the app the person signed in to has their token."""
+    address = gemp_with_logout()
+    frodo, sam = make_user("frodo"), make_user("sam")
+    browser = Browser()
+    browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})
+    params = {"client_id": "gemp", "post_logout_redirect_uri": address, "state": "from-gemp"}
+
+    for extra in ({}, {"id_token_hint": sign_in_app(sam)["id_token"]}):
+        asked = browser.get(LOGOUT, {**params, **extra})
+        assert asked.status_code == 200 and b"csrfmiddlewaretoken" in asked.content, extra
+        assert browser.get("/").status_code == 200  # still signed in: asking is not doing
+    assert browser.get(LOGOUT, {**params, "id_token_hint": "not.a.token"}).status_code in (200, 400)
+    assert browser.get("/").status_code == 200
+
+    token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', asked.content.decode()).group(1)
+    done = browser.post(LOGOUT, {**params, "csrfmiddlewaretoken": token, "action": "logout"})
+    assert done.status_code == 302 and done["Location"] == address + "?state=from-gemp"
     assert browser.get("/")["Location"].startswith("/accounts/login/")
 
 

@@ -1,6 +1,6 @@
 {% extends "account/email/base_message.txt" %}
 {% load i18n %}
-{% block content %}{% autoescape off %}{% blocktranslate with name=user.username %}An admin has removed two-factor sign-in from your Argonauth account ({{ name }}), so you can sign in with your password alone.
+{% block content %}{% autoescape off %}{% blocktranslate with name=user.username %}An admin has removed two-factor sign-in from your PC account ({{ name }}), so you can sign in with your password alone.
 
 Once you are in, set it up again under Two-Factor Authentication, and keep the new recovery codes somewhere you won't lose them.
 

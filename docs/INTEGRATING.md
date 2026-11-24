@@ -140,14 +140,16 @@ discovery document at `/.well-known/openid-configuration`.
         ?client_id=<id>                                   required
         &post_logout_redirect_uri=<a registered address>  required to come back; exact match
         &state=<anything>                                 optional; comes back as ?state=
-        &id_token_hint=<the ID token>                     optional; accepted, not needed today
+        &id_token_hint=<the ID token>                     optional, and worth sending: see below
 
-- Someone signed in to Argonauth is **asked once to confirm** ("sign out of your account
-  too?"), then sent to your address. Someone already signed out is sent straight there.
+- **With `id_token_hint`** (the ID token you were given for the person who is signed in):
+  the PC account's session ends at once and the browser comes straight back to you. The
+  person already pressed "Log Out" in your app; they are not asked again. An expired ID
+  token is fine as a hint, so keep the one from sign-in for the life of your session.
+- **Without it**, or with a token that is someone else's, the person is asked once to
+  confirm, then sent to your address.
+- Someone already signed out is sent straight to your address.
 - An address that is not registered for your client is refused on Argonauth's own page.
-- `id_token_hint` makes no difference while Argonauth is set to ask every time. Whether it
-  keeps asking is Ketura's to decide; if that changes, the hint is what will let a sign-out
-  through without the question, so an app that can keep the ID token should send it.
 
 ## The Link API
 

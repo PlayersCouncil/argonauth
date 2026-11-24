@@ -169,7 +169,7 @@ def test_connected_logins_wording_and_table():
     SocialAccount.objects.create(user=user, provider="dummy", uid="77", extra_data={"email": "frodo@elsewhere.example"})
     body = main(signed_in_browser(user).get("/accounts/3rdparty/").content.decode())
     assert (
-        "You can use the below accounts to sign in to this Argonauth PC account.  They are used for "
+        "You can use the below accounts to sign in to this PC account.  They are used for "
         "signing in only; we do not access information on these accounts." in body
     )
     assert "<h2>Add Third Party Login</h2>" in body and "Connect Another Login" not in body
