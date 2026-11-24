@@ -63,6 +63,13 @@ case "${1:-}" in
 esac
 
 [ "$(id -u)" = 0 ] || { echo "install-cron: run with sudo (it writes $CRON_FILE)" >&2; exit 1; }
+refuse_if_instance_is_another_checkouts
+if [ -e "$CRON_FILE" ] && ! grep -q "^# Scheduled jobs of the Argonauth at $ROOT " "$CRON_FILE"; then
+    echo "install-cron: $CRON_FILE is already there and belongs to another checkout:" >&2
+    sed -n '1p' "$CRON_FILE" | sed 's/^/install-cron:     /' >&2
+    echo "install-cron: give this checkout its own ARGONAUTH_INSTANCE in $ENV_FILE (deploy/README.md, A Second Instance)." >&2
+    exit 1
+fi
 chmod +x "$ROOT/deploy/backup.sh" "$ROOT/deploy/restore.sh"
 
 cron_contents > "$CRON_FILE.new"

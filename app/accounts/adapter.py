@@ -49,6 +49,12 @@ class AccountAdapter(DefaultAccountAdapter):
 
     def authentication_failed(self, request, **credentials):
         allow("login-failed", address_key(client_ip(request)), *settings.LOGIN_FAILURES_PER_ADDRESS)
+        # In the account log, so that "was that me?" can be answered. At most five per
+        # lockout period: after that the attempts are refused before they get here.
+        from .events import record
+
+        for user in accounts_signing_in(credentials)[:1]:
+            record(user, "wrong_password", request=request)
         super().authentication_failed(request, **credentials)
 
     # --- "Enter your password again" ------------------------------------------------

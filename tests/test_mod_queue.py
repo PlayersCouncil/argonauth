@@ -328,10 +328,10 @@ def test_the_right_password_is_logged_before_the_second_step(frodo):
     with_two_factor(frodo)
     browser = Browser()
     assert browser.post("/accounts/login/", {"login": "frodo", "password": "wrong"}).status_code == 200
-    assert not AccountEvent.objects.filter(user=frodo).exclude(kind__startswith="two_factor").exists()
+    events = AccountEvent.objects.filter(user=frodo).exclude(kind__startswith="two_factor").order_by("pk")
+    assert list(events.values_list("kind", flat=True)) == ["wrong_password"]  # since the audit: tests/test_audit_deploy.py
     assert browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})["Location"] == "/accounts/2fa/authenticate/"
-    kinds = list(AccountEvent.objects.filter(user=frodo).exclude(kind__startswith="two_factor").values_list("kind", flat=True))
-    assert kinds == ["password_accepted"]
+    assert list(events.values_list("kind", flat=True)) == ["wrong_password", "password_accepted"]
 
 
 def test_admin_finds_a_person_by_a_linked_gemp_name_or_a_second_email(frodo):

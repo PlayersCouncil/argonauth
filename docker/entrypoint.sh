@@ -52,7 +52,10 @@ fi
 python manage.py collectstatic --noinput --clear >/dev/null
 
 # --forwarded-allow-ips: the port is published on 127.0.0.1 only, so host nginx is the only client
+# --threads belongs with the password hasher's memory and mem_limit: app/argonauth/hashers.py
+# The access log's format (visitor address, secret links blanked): app/argonauth/gunicorn_conf.py
 exec gunicorn argonauth.wsgi \
+    --config python:argonauth.gunicorn_conf \
     --bind 0.0.0.0:8000 \
     --workers 1 --threads 4 \
     --worker-tmp-dir /tmp \

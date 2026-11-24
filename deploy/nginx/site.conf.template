@@ -11,9 +11,28 @@
 # this site uses them, and named after the instance so that a second Argonauth on
 # this droplet can have its own. The app has its own limits as well; these keep floods
 # from reaching it at all.
-limit_req_zone $binary_remote_addr zone=@INSTANCE@_general:10m rate=10r/s;
+#
+# "Address" for an IPv6 visitor means their /64: a home or a hosting customer is handed
+# that whole block, and counting single addresses would give them 2^64 allowances. The
+# app counts the same way. (An address written with "::" inside its first four groups is
+# counted singly: those are not ordinary visitors' addresses.)
+map $remote_addr $@INSTANCE@_visitor {
+        default                                                              $binary_remote_addr;
+        "~^(?<@INSTANCE@_net>[0-9a-f]+:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+):"                 $@INSTANCE@_net;
+}
+limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_general:10m rate=10r/s;
 # Typing a password, asking for a reset, signing up: a person does these a few times a minute
-limit_req_zone $binary_remote_addr zone=@INSTANCE@_entrance:10m rate=30r/m;
+limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_entrance:10m rate=30r/m;
+# The endpoints the apps' own servers call. Generous (an app makes all its calls from one
+# address), but not unlimited: a stranger can call them too.
+limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_apps:10m rate=20r/s;
+# Connections open at once from one address
+limit_conn_zone $@INSTANCE@_visitor zone=@INSTANCE@_connections:10m;
+
+# The access log line for links that are themselves secrets (password reset, email
+# verification): everything but the address after the method.
+log_format @INSTANCE@_secret_link '$remote_addr - - [$time_local] "$request_method (a secret link) $server_protocol" '
+                                  '$status $body_bytes_sent "-" "$http_user_agent"';
 
 # Pages link to copies of the static files named after their contents
 # (argonauth.3f2a9c1b6d70.css). Such a file never changes, so browsers may keep
@@ -30,6 +49,14 @@ server {
         # Forms and JSON only; nothing is uploaded here
         client_max_body_size 64k;
         limit_req_status 429;
+        # One address may hold a few connections open, and must send its request promptly:
+        # otherwise a single address trickling request bodies can use up every connection
+        # nginx has, for this site and the others on the droplet.
+        limit_conn @INSTANCE@_connections 20;
+        limit_conn_status 429;
+        client_header_timeout 10s;
+        client_body_timeout 10s;
+        send_timeout 30s;
 
         # The app sends these four itself. nginx sends them instead, so that they are
         # also on what nginx answers by itself (errors, rate-limit refusals, the
@@ -59,10 +86,21 @@ server {
                 proxy_pass http://127.0.0.1:@PORT@;
         }
 
+        # A password-reset or verification link is a secret until it is used: its address
+        # is kept out of the access log. (The app's own log blanks it too.)
+        location ~ ^/accounts/(password/reset/key|confirm-email)/. {
+                access_log /var/log/nginx/access.log @INSTANCE@_secret_link;
+                limit_req zone=@INSTANCE@_entrance burst=15 nodelay;
+                include snippets/proxy.conf;
+                proxy_pass http://127.0.0.1:@PORT@;
+        }
+
         # The apps' own servers call these (token, userinfo, the Link API), many
         # times a minute from one address at busy moments. The app authenticates
-        # and rate-limits each call per client; no per-address limit here.
+        # each call and limits it per client, and cuts off an address that keeps
+        # failing to authenticate; the limit here only stops a flood.
         location ~ ^/(identity/o/api/|api/v1/) {
+                limit_req zone=@INSTANCE@_apps burst=100 nodelay;
                 include snippets/proxy.conf;
                 proxy_pass http://127.0.0.1:@PORT@;
         }

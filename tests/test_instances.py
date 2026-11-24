@@ -46,10 +46,11 @@ def cookie_names(**env):
 
 def test_a_named_instance_has_its_own_cookies_and_the_ordinary_one_the_ordinary_names():
     """Browsers ignore the port: two instances on localhost would otherwise sign each other out."""
-    assert cookie_names() == ["sessionid", "csrftoken", "django_language"]
-    assert cookie_names(ARGONAUTH_INSTANCE="argonauth") == ["sessionid", "csrftoken", "django_language"]
+    # Over https the session and CSRF cookies are "__Host-" cookies as well (tests/test_audit_deploy.py)
+    assert cookie_names() == ["__Host-sessionid", "__Host-csrftoken", "django_language"]
+    assert cookie_names(ARGONAUTH_INSTANCE="argonauth") == ["__Host-sessionid", "__Host-csrftoken", "django_language"]
     assert cookie_names(ARGONAUTH_INSTANCE="argonauth_dev") == [
-        "argonauth_dev_sessionid", "argonauth_dev_csrftoken", "argonauth_dev_language"
+        "__Host-argonauth_dev_sessionid", "__Host-argonauth_dev_csrftoken", "argonauth_dev_language"
     ]
 
 
@@ -110,9 +111,10 @@ def test_each_instance_gets_its_own_nginx_site_with_nothing_shared(checkouts):
                 sorted(set(re.findall(r"\$(\w+_static_expires)", conf))))
 
     assert facts(main) == (["auth.lotrtcgpc.net"], ["http://127.0.0.1:1630"], [f"{checkouts['argonauth']}/docker/static/"],
-                           ["argonauth_entrance", "argonauth_general"], ["argonauth_static_expires"])
+                           ["argonauth_apps", "argonauth_connections", "argonauth_entrance", "argonauth_general"], ["argonauth_static_expires"])
     assert facts(dev) == (["dev-auth.lotrtcgpc.net"], ["http://127.0.0.1:1640"], [f"{checkouts['argonauth_dev']}/docker/static/"],
-                          ["argonauth_dev_entrance", "argonauth_dev_general"], ["argonauth_dev_static_expires"])
+                          ["argonauth_dev_apps", "argonauth_dev_connections", "argonauth_dev_entrance", "argonauth_dev_general"],
+                          ["argonauth_dev_static_expires"])
 
 
 @needs_sh

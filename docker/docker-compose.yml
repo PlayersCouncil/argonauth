@@ -88,6 +88,7 @@ services:
       ARGONAUTH_EMAIL_USER: ${ARGONAUTH_EMAIL_USER:-}
       ARGONAUTH_EMAIL_PASSWORD: ${ARGONAUTH_EMAIL_PASSWORD:-}
       ARGONAUTH_EMAIL_FROM: ${ARGONAUTH_EMAIL_FROM:-}
+      ARGONAUTH_ERROR_EMAILS: ${ARGONAUTH_ERROR_EMAILS:-}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -113,7 +114,15 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+    # Sized together with the password hasher and gunicorn's threads: app/argonauth/hashers.py
     mem_limit: 256m
+    # "docker ps" says (unhealthy) when the app has stopped answering
+    healthcheck:
+      test: ["CMD", "python", "/srv/app/healthcheck.py"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     logging: *logging
 
   # The service name is the database host the app uses.

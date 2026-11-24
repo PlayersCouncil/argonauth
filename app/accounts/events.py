@@ -98,6 +98,13 @@ def _authenticator_removed(sender, request, user, authenticator, **kwargs):
     record(user, "two_factor_removed", authenticator.type, request)
 
 
+@receiver(mfa_signals.authenticator_used)
+def _authenticator_used(sender, request, user, authenticator, **kwargs):
+    # A recovery code is used when the authenticator is lost, or by someone who found the codes
+    if authenticator.type == authenticator.Type.RECOVERY_CODES:
+        record(user, "recovery_code_used", request=request)
+
+
 @receiver(pre_save, sender=User)
 def _profile_changed(sender, instance, **kwargs):
     """Names and language, whoever changed them (the profile page, the admin, a command)."""

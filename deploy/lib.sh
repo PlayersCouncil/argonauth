@@ -8,6 +8,8 @@
 #   ENV_FILE      $ROOT/docker/.env
 #   INSTANCE      ARGONAUTH_INSTANCE from it ("argonauth" if unset)
 #   APP, DB       the container names: $INSTANCE and ${INSTANCE}_db
+#   EMPTY_TABLES  tables whose rows are never backed up and are emptied by a restore:
+#                 signed-in sessions, app tokens, rate-limit counters, the cache
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 ENV_FILE="$ROOT/docker/.env"
@@ -24,3 +26,17 @@ case "$INSTANCE" in
 esac
 APP=$INSTANCE
 DB=${INSTANCE}_db
+EMPTY_TABLES="django_session usersessions_usersession allauth_idp_oidc_token accounts_ratecount argonauth_cache"
+
+# Two checkouts left with the same ARGONAUTH_INSTANCE would share containers, a cron file
+# and backups: the second one started would take the first one's over. Called by the
+# scripts a person runs (install-cron.sh, restore.sh) before they change anything.
+refuse_if_instance_is_another_checkouts() {
+    owner=$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' "$APP" 2>/dev/null || true)
+    [ -n "$owner" ] || return 0
+    if [ "$(cd "$owner" 2>/dev/null && pwd -P)" != "$(cd "$ROOT/docker" && pwd -P)" ]; then
+        echo "$(basename "$0"): the container \"$APP\" belongs to the checkout at ${owner%/docker}, not this one ($ROOT)." >&2
+        echo "$(basename "$0"): give this checkout its own ARGONAUTH_INSTANCE in $ENV_FILE (deploy/README.md, A Second Instance)." >&2
+        exit 1
+    fi
+}

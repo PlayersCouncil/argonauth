@@ -56,6 +56,16 @@ if _site.scheme not in ("http", "https") or not _site.hostname or _site.path:
 HTTPS = _site.scheme == "https"
 if not LOCAL and not HTTPS:
     raise ImproperlyConfigured("ARGONAUTH_SITE_URL must be https unless ARGONAUTH_LOCAL=1")
+# Local mode stops trusting the proxy's word for a visitor's address, sends mail without
+# TLS, and allows the stand-in login provider and the seeded admin with its published
+# password. It is for a machine only its owner can reach, so it is refused for any
+# address that is not this machine's own (audit R-08).
+_LOCAL_NAMES = ("localhost", "127.0.0.1", "::1", "testserver")
+if LOCAL and not (_site.hostname in _LOCAL_NAMES or _site.hostname.endswith((".localhost", ".test"))):
+    raise ImproperlyConfigured(
+        f"ARGONAUTH_LOCAL=1 is for a dev machine: ARGONAUTH_SITE_URL must be localhost, not {_site.hostname}. "
+        "On a server, leave ARGONAUTH_LOCAL empty (docker/.env.prod.example)."
+    )
 ALLOWED_HOSTS = [_site.hostname]
 if LOCAL:
     # On a dev machine an app in another container cannot reach "localhost:1630"; it calls
@@ -272,6 +282,10 @@ RESERVED_USERNAMES = ("admin", "administrator", "moderator", "librarian", "playe
 # from everyone else for this long.
 PREVIOUS_USERNAME_HELD_FOR = timedelta(days=30)
 ACCOUNT_PRESERVE_USERNAME_CASING = True
+# Email verification links are signed with the secret key and say only "address number N".
+# The salt ties them to this site, so that another instance which was (wrongly) given the
+# same secret key cannot mint links that verify addresses here (audit R-35).
+ACCOUNT_SALT = f"account:{SITE_URL}"
 ACCOUNT_EMAIL_NOTIFICATIONS = True
 ACCOUNT_REAUTHENTICATION_REQUIRED = True
 # People never see the word "Argonauth": it is the repository's name. To them this is
@@ -381,10 +395,15 @@ if not LOCAL:
 INSTANCE = env("ARGONAUTH_INSTANCE", "argonauth")
 if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", INSTANCE):
     raise ImproperlyConfigured("ARGONAUTH_INSTANCE: lower-case letters, digits and underscores, starting with a letter")
-if INSTANCE != "argonauth":
-    SESSION_COOKIE_NAME = f"{INSTANCE}_sessionid"
-    CSRF_COOKIE_NAME = f"{INSTANCE}_csrftoken"
-    LANGUAGE_COOKIE_NAME = f"{INSTANCE}_language"
+_cookie = "" if INSTANCE == "argonauth" else f"{INSTANCE}_"
+# Over https the two cookies that matter are "__Host-" cookies: a browser accepts one only
+# from this exact host, over https, for the whole site. Without the prefix, a script on
+# any other lotrtcgpc.net site (the wiki, the forum, a forgotten DNS name) could plant a
+# session cookie here and leave a visitor signed in to somebody else's account (audit R-14).
+_host_only = "__Host-" if HTTPS else ""
+SESSION_COOKIE_NAME = f"{_host_only}{_cookie}sessionid"
+CSRF_COOKIE_NAME = f"{_host_only}{_cookie}csrftoken"
+LANGUAGE_COOKIE_NAME = f"{_cookie}language" if _cookie else "django_language"
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
 # A session nobody has signed in to (someone part-way through signing in or up, or a
 # stranger who pressed a "Log in with" button) is kept only this long (audit R-09)
@@ -414,6 +433,9 @@ EMAIL_USE_TLS = env_bool("ARGONAUTH_EMAIL_TLS", default=not LOCAL)
 EMAIL_TIMEOUT = 15
 DEFAULT_FROM_EMAIL = env("ARGONAUTH_EMAIL_FROM", "Player's Council Accounts <accounts@lotrtcgpc.net>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Who is emailed when a page fails with a server error (Django's own report: the
+# traceback, with passwords and keys blanked). Comma-separated; nobody if empty.
+ADMINS = [("Argonauth", address.strip()) for address in env("ARGONAUTH_ERROR_EMAILS", "").split(",") if address.strip()]
 
 # --- Where To Next -------------------------------------------------------------
 # The Council's sites, offered in a row on the page a person lands on after

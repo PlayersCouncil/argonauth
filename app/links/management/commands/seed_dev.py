@@ -49,7 +49,8 @@ class Command(BaseCommand):
     help = "Create local development users, links and clients (local mode only)"
 
     def handle(self, *args, **options):
-        if not settings.LOCAL:
+        # Checked here as well as in settings: this command must never depend on one switch
+        if not settings.LOCAL or settings.HTTPS or not settings.SITE_URL.startswith(("http://localhost", "http://127.0.0.1", "http://testserver")):
             raise CommandError("seed_dev is for local development: it creates accounts with published passwords.")
         for username, display_name, staff, links in PEOPLE:
             email = f"{username}@example.com"

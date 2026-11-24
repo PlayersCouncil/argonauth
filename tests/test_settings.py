@@ -17,9 +17,8 @@ PROD = {
 }
 
 
-def load(env):
+def load(env, code="import django; from django.conf import settings; django.setup(); print(settings.ALLOWED_HOSTS)"):
     """Import the settings in a fresh interpreter with exactly this environment."""
-    code = "import django; from django.conf import settings; django.setup(); print(settings.ALLOWED_HOSTS)"
     full = {"PATH": os.environ["PATH"], "DJANGO_SETTINGS_MODULE": "argonauth.settings", **env}
     return subprocess.run([sys.executable, "-c", code], cwd=APP, env=full, capture_output=True, text=True)
 
