@@ -1,0 +1,14 @@
+# English, for one purpose: words from allauth and Django that appear on our pages in
+# sentence case are given here in Title Case, the same as our own (audit U-39;
+# Ketura, 2026-11-24). Add a pair when a page shows one. Rebuild the .mo after a change:
+#   python manage.py compilemessages -l en
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "Password (again)"
+msgstr "Password (Again)"
+
+msgid "New Password (again)"
+msgstr "New Password (Again)"

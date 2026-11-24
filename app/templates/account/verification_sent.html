@@ -13,7 +13,7 @@
         <form method="post" action="{% url 'verification_code' %}" id="verification-code-form" novalidate>
             {% csrf_token %}
             <div class="field">
-                <label for="id_verification_code">{% trans "Code from the email" %}</label>
+                <label for="id_verification_code">{% trans "Code From The Email" %}</label>
                 <input type="text" name="code" id="id_verification_code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required aria-describedby="id_verification_code_helptext">
                 <span class="help" id="id_verification_code_helptext">{% if waiting.app %}{% blocktranslate with app=waiting.app %}Enter it here to carry straight on to <strong translate="no">{{ app }}</strong>. The link in the same email works too, from any device.{% endblocktranslate %}{% endif %}</span>
             </div>

@@ -175,11 +175,11 @@ def test_pc_accounts_for_someone_with_none(page: Page, base_url, member):
     menu.nth(1).click()
     expect(page.locator("h1")).to_have_text("PC Accounts")
     expect(page.locator(".system h2")).to_have_text(
-        ["GEMP", "LOTR-TCG Wiki", "Red Book", "The Last Homely House", "CobraCards"]
+        ["GEMP", "LOTR-TCG Wiki", "RedBook", "The Last Homely House", "CobraCards"]
     )
     expect(page.locator(".system[data-system=gemp]")).to_contain_text("None linked.")
     redbook = page.locator(".system[data-system=redbook]")
-    expect(redbook.get_by_role("link", name="on Red Book")).to_have_attribute("href", "https://redbook.lotrtcgpc.net")
+    expect(redbook.get_by_role("link", name="on RedBook")).to_have_attribute("href", "https://redbook.lotrtcgpc.net")
     expect(redbook.locator("button")).to_have_count(0)
 
 
@@ -191,7 +191,7 @@ def test_pc_accounts_for_a_seeded_person(page: Page, base_url):
     expect(gemp.locator("tbody")).to_contain_text("Frodo")
     expect(gemp.locator("tbody")).to_contain_text("Underhill")
     expect(gemp.locator(".badge.primary")).to_have_count(1)
-    expect(gemp).to_contain_text("Created with this account")
+    expect(gemp).to_contain_text("Created With This Account")
     expect(page.locator(".system[data-system=tlhh] tbody")).to_contain_text("frodo_b")
     expect(page.locator(".system[data-system=cc] tbody")).to_contain_text("FrodoOfTheShire")
     # The button sits centred under its table

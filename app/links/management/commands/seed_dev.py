@@ -36,10 +36,10 @@ CLIENTS = [
     ("reference-client", "Reference Client", "reference-client-secret",
      ["http://localhost:1632/callback"], ["http://localhost:1632/"],
      "gemp", {"gemp": "all", "tlhh": "all", "cc": "all"}),
-    ("gemp-dev", "Gemp (dev)", "gemp-dev-secret",
+    ("gemp-dev", "GEMP (dev)", "gemp-dev-secret",
      ["http://localhost:17001/gemp-lotr-server/argonauth/callback"], ["http://localhost:17001/gemp-lotr/ng/login"],
      "gemp", {"gemp": "all"}),
-    ("redbook-dev", "Red Book (dev)", "redbook-dev-secret",
+    ("redbook-dev", "RedBook (dev)", "redbook-dev-secret",
      ["http://localhost:1524/login/callback"], ["http://localhost:1524/"],
      "", {"tlhh": "all", "cc": "all", "gemp": "primary"}),
 ]

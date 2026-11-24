@@ -28,7 +28,7 @@ from .validators import USERNAME_HINT
 class LoginForm(AllauthLoginForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["login"].label = _("Username or email")
+        self.fields["login"].label = _("Username Or Email")
 
 
 class TakenMeansVerified:

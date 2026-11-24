@@ -116,7 +116,7 @@ def test_every_admin_is_emailed_about_a_new_item_and_nobody_else(frodo, django_c
         ask(signed_in(frodo))
     assert sorted(m.to[0] for m in mail.outbox) == ["gandalf@example.com", "root@example.com"]
     message = mail.outbox[0]
-    assert message.subject == "[PC Account] Mod queue: frodo asks to become Strider"
+    assert message.subject == "[PC Account] Mod Queue: frodo asks to become Strider"
     assert "It's what they call me in Bree." in message.body
     assert f"/moderation/?item={Item.objects.get().pk}" in message.body
 

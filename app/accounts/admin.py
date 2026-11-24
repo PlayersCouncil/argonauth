@@ -53,8 +53,8 @@ if admin.site.is_registered(Group):
 # The dashboard heads each section with its app's name, and allauth calls its
 # address book "Accounts", the same as ours (audit U-50). Plain names for what is
 # in them, the same words the site uses.
-apps.get_app_config("account").verbose_name = _("Email addresses")
-apps.get_app_config("socialaccount").verbose_name = _("Connected logins")
+apps.get_app_config("account").verbose_name = _("Email Addresses")
+apps.get_app_config("socialaccount").verbose_name = _("Connected Logins")
 
 
 @admin.register(EmailAddress)
@@ -96,7 +96,7 @@ class ArgonauthUserAdmin(UserAdmin):
         (None, {"fields": ("id", "username", "display_name", "email", "language", "two_factor")}),
         (_("Access"), {"fields": ("is_active", "is_staff", "is_superuser")}),
         (_("Password"), {"fields": ("password",)}),
-        (_("Groups and permissions"), {"classes": ("collapse",), "fields": ("groups", "user_permissions")}),
+        (_("Groups And Permissions"), {"classes": ("collapse",), "fields": ("groups", "user_permissions")}),
         (_("Dates"), {"fields": ("date_joined", "last_login", "username_changed_at", "erased_at")}),
     )
     add_fieldsets = (
@@ -127,7 +127,7 @@ class ArgonauthUserAdmin(UserAdmin):
             user.refresh_from_db()
             if user.password != before:
                 record(user, "password_set_by_admin", f"admin:{request.user.username}", request=request)
-                two_factor.tell(user, "Your password was changed by an admin", "account/email/password_set_by_admin.txt")
+                two_factor.tell(user, "Your Password Was Changed By An Admin", "account/email/password_set_by_admin.txt")
         return response
 
     def get_urls(self):

@@ -44,11 +44,11 @@ msgstr ""
 "##You can't sign in until your email address is confirmed. Follow the link "
 "in the email we sent you.##"
 
-msgid "Email addresses"
-msgstr "##Email addresses##"
+msgid "Email Addresses"
+msgstr "##Email Addresses##"
 
-msgid "Connected logins"
-msgstr "##Connected logins##"
+msgid "Connected Logins"
+msgstr "##Connected Logins##"
 
 msgid "Access"
 msgstr "##Access##"
@@ -56,14 +56,14 @@ msgstr "##Access##"
 msgid "Password"
 msgstr "##Password##"
 
-msgid "Groups and permissions"
-msgstr "##Groups and permissions##"
+msgid "Groups And Permissions"
+msgstr "##Groups And Permissions##"
 
 msgid "Dates"
 msgstr "##Dates##"
 
-msgid "Username or email"
-msgstr "##Username or email##"
+msgid "Username Or Email"
+msgstr "##Username Or Email##"
 
 msgid "You sign in with this."
 msgstr "##You sign in with this.##"
@@ -106,8 +106,8 @@ msgstr "##%(provider)s is now connected to your account.##"
 msgid "Username"
 msgstr "##Username##"
 
-msgid "Display name"
-msgstr "##Display name##"
+msgid "Display Name"
+msgstr "##Display Name##"
 
 msgid ""
 "What other players see. It doesn't have to be unique, and you can change it."
@@ -134,11 +134,11 @@ msgstr ""
 msgid "Request Username Change"
 msgstr "##Request Username Change##"
 
-msgid "New username"
-msgstr "##New username##"
+msgid "New Username"
+msgstr "##New Username##"
 
-msgid "Why you'd like to change"
-msgstr "##Why you'd like to change##"
+msgid "Why You'd Like To Change"
+msgstr "##Why You'd Like To Change##"
 
 msgid "An admin reads this and decides. A sentence is enough."
 msgstr "##An admin reads this and decides. A sentence is enough.##"
@@ -146,8 +146,8 @@ msgstr "##An admin reads this and decides. A sentence is enough.##"
 msgid "That is your username already."
 msgstr "##That is your username already.##"
 
-msgid "Code from the email"
-msgstr "##Code from the email##"
+msgid "Code From The Email"
+msgstr "##Code From The Email##"
 
 msgid ""
 "You were signed out, because your password was changed or this browser was "
@@ -161,9 +161,6 @@ msgstr "##username##"
 
 msgid "That username is taken."
 msgstr "##That username is taken.##"
-
-msgid "display name"
-msgstr "##display name##"
 
 msgid "language"
 msgstr "##language##"
@@ -189,23 +186,23 @@ msgid "That account no longer exists. Mark the item addressed instead."
 msgstr "##That account no longer exists. Mark the item addressed instead.##"
 
 #, python-format
-msgid "Your new username is %(name)s"
-msgstr "##Your new username is %(name)s##"
+msgid "Your New Username Is %(name)s"
+msgstr "##Your New Username Is %(name)s##"
 
 #, python-format
 msgid "%(previous)s is now %(requested)s, and has been emailed."
 msgstr "##%(previous)s is now %(requested)s, and has been emailed.##"
 
-msgid "Your username request was declined"
-msgstr "##Your username request was declined##"
+msgid "Your Username Request Was Declined"
+msgstr "##Your Username Request Was Declined##"
 
 #, python-format
 msgid "Declined. %(name)s has been emailed, with your note if you wrote one."
 msgstr ""
 "##Declined. %(name)s has been emailed, with your note if you wrote one.##"
 
-msgid "Username change"
-msgstr "##Username change##"
+msgid "Username Change"
+msgstr "##Username Change##"
 
 #, python-format
 msgid "%(current)s asks to become %(requested)s"
@@ -280,8 +277,8 @@ msgid "That isn't the password for this account."
 msgstr "##That isn't the password for this account.##"
 
 #, python-format
-msgid "Your code to connect %(provider)s"
-msgstr "##Your code to connect %(provider)s##"
+msgid "Your Code To Connect %(provider)s"
+msgstr "##Your Code To Connect %(provider)s##"
 
 #, python-format
 msgid "We've emailed a code to %(email)s."
@@ -310,17 +307,17 @@ msgstr ""
 "##Staff accounts must switch on two-factor authentication before using the "
 "admin.##"
 
-msgid "Signed in there"
-msgstr "##Signed in there##"
+msgid "Signed In There"
+msgstr "##Signed In There##"
 
-msgid "Emailed code"
-msgstr "##Emailed code##"
+msgid "Emailed Code"
+msgstr "##Emailed Code##"
 
-msgid "Created with this account"
-msgstr "##Created with this account##"
+msgid "Created With This Account"
+msgstr "##Created With This Account##"
 
-msgid "An admin"
-msgstr "##An admin##"
+msgid "An Admin"
+msgstr "##An Admin##"
 
 msgid "Open"
 msgstr "##Open##"
@@ -329,8 +326,8 @@ msgid "Addressed"
 msgstr "##Addressed##"
 
 #, python-format
-msgid "Mod queue: %(title)s"
-msgstr "##Mod queue: %(title)s##"
+msgid "Mod Queue: %(title)s"
+msgstr "##Mod Queue: %(title)s##"
 
 msgid "asked"
 msgstr "##asked##"
@@ -388,8 +385,8 @@ msgstr ""
 "##Your account doesn't have access to this page. Some pages are for Council "
 "admins only.##"
 
-msgid "That page was out of date"
-msgstr "##That page was out of date##"
+msgid "That Page Was Out Of Date"
+msgstr "##That Page Was Out Of Date##"
 
 msgid ""
 "Nothing was changed. This happens when you have signed in or out in another "
@@ -422,8 +419,8 @@ msgstr ""
 "##That's more attempts than we allow in a short time. Wait a minute, then "
 "try again.##"
 
-msgid "Your Player's Council account"
-msgstr "##Your Player's Council account##"
+msgid "Your Player's Council Account"
+msgstr "##Your Player's Council Account##"
 
 msgid "Privacy"
 msgstr "##Privacy##"
@@ -467,8 +464,8 @@ msgstr ""
 msgid "Confirm It's You"
 msgstr "##Confirm It's You##"
 
-msgid "Other Ways to Confirm"
-msgstr "##Other Ways to Confirm##"
+msgid "Other Ways To Confirm"
+msgstr "##Other Ways To Confirm##"
 
 #, python-format
 msgid "Connect %(provider)s"
@@ -502,24 +499,21 @@ msgstr "##Forgot your password?##"
 msgid "The code by email, below, needs no password."
 msgstr "##The code by email, below, needs no password.##"
 
-msgid "Email me a new code"
-msgstr "##Email me a new code##"
+msgid "Email Me A New Code"
+msgstr "##Email Me A New Code##"
 
-msgid "Email me a code instead"
-msgstr "##Email me a code instead##"
+msgid "Email Me A Code Instead"
+msgstr "##Email Me A Code Instead##"
 
 #, python-format
 msgid "Sign in with %(other)s to connect %(provider)s"
 msgstr "##Sign in with %(other)s to connect %(provider)s##"
 
-msgid "Cancel, and don't connect anything"
-msgstr "##Cancel, and don't connect anything##"
+msgid "Cancel, And Don't Connect Anything"
+msgstr "##Cancel, And Don't Connect Anything##"
 
 msgid "This page stops working after five minutes."
 msgstr "##This page stops working after five minutes.##"
-
-msgid "Email Addresses"
-msgstr "##Email Addresses##"
 
 msgid ""
 "Your primary address is where we write to you, and how you recover this "
@@ -622,8 +616,8 @@ msgstr "##Where the change was made from:##"
 msgid "Browser:"
 msgstr "##Browser:##"
 
-msgid "IP address:"
-msgstr "##IP address:##"
+msgid "IP Address:"
+msgstr "##IP Address:##"
 
 #, python-format
 msgid "Time: %(when)s UTC"
@@ -854,23 +848,23 @@ msgid "Sign in to carry on to <strong translate=\"no\">%(app)s</strong>."
 msgstr "##Sign in to carry on to <strong translate=\"no\">%(app)s</strong>.##"
 
 msgid ""
-"It uses your Player's Council account, as Gemp, Red Book and the rest do."
+"It uses your Player's Council account, as GEMP, RedBook and the rest do."
 msgstr ""
-"##It uses your Player's Council account, as Gemp, Red Book and the rest do.##"
+"##It uses your Player's Council account, as GEMP, RedBook and the rest do.##"
 
-msgid "One account for Gemp, Red Book and the rest of the Player's Council."
+msgid "One account for GEMP, RedBook and the rest of the Player's Council."
 msgstr ""
-"##One account for Gemp, Red Book and the rest of the Player's Council.##"
+"##One account for GEMP, RedBook and the rest of the Player's Council.##"
 
 msgid "This signs you out of your Player's Council account in this browser."
 msgstr ""
 "##This signs you out of your Player's Council account in this browser.##"
 
 msgid ""
-"Gemp, Red Book and the other sites keep you signed in until you sign out "
+"GEMP, RedBook and the other sites keep you signed in until you sign out "
 "there too."
 msgstr ""
-"##Gemp, Red Book and the other sites keep you signed in until you sign out "
+"##GEMP, RedBook and the other sites keep you signed in until you sign out "
 "there too.##"
 
 msgid "Stay Signed In"
@@ -912,8 +906,8 @@ msgstr ""
 "##Nothing after a few minutes? Write to <a href=\"mailto:%(address)s\" "
 "translate=\"no\">%(address)s</a> from the email address on your account.##"
 
-msgid "This Link Has Already Been Used or Has Expired"
-msgstr "##This Link Has Already Been Used or Has Expired##"
+msgid "This Link Has Already Been Used Or Has Expired"
+msgstr "##This Link Has Already Been Used Or Has Expired##"
 
 msgid "Change Password"
 msgstr "##Change Password##"
@@ -925,8 +919,8 @@ msgstr ""
 "##Each password reset link works only once, and only for a limited time. Ask "
 "for a new one.##"
 
-msgid "Send a New Link"
-msgstr "##Send a New Link##"
+msgid "Send A New Link"
+msgstr "##Send A New Link##"
 
 msgid "Cancel"
 msgstr "##Cancel##"
@@ -961,11 +955,11 @@ msgstr ""
 msgid "To continue, we'll email you a code, to check it's you."
 msgstr "##To continue, we'll email you a code, to check it's you.##"
 
-msgid "Send the code to"
-msgstr "##Send the code to##"
+msgid "Send The Code To"
+msgstr "##Send The Code To##"
 
-msgid "Email Me a Code"
-msgstr "##Email Me a Code##"
+msgid "Email Me A Code"
+msgstr "##Email Me A Code##"
 
 msgid "Register"
 msgstr "##Register##"
@@ -1060,8 +1054,8 @@ msgstr "##Withdraw##"
 msgid "Withdraw Request"
 msgstr "##Withdraw Request##"
 
-msgid "Back to Profile"
-msgstr "##Back to Profile##"
+msgid "Back To Profile"
+msgstr "##Back To Profile##"
 
 #, python-format
 msgid ""
@@ -1094,12 +1088,12 @@ msgstr ""
 msgid "Send Request"
 msgstr "##Send Request##"
 
-msgid "No, take me back"
-msgstr "##No, take me back##"
+msgid "No, Take Me Back"
+msgstr "##No, Take Me Back##"
 
 #, python-format
-msgid "Continue with %(name)s"
-msgstr "##Continue with %(name)s##"
+msgid "Continue With %(name)s"
+msgstr "##Continue With %(name)s##"
 
 msgid "PC Account"
 msgstr "##PC Account##"
@@ -1110,8 +1104,8 @@ msgstr "##Show##"
 msgid "Hide"
 msgstr "##Hide##"
 
-msgid "JavaScript is switched off"
-msgstr "##JavaScript is switched off##"
+msgid "JavaScript Is Switched Off"
+msgstr "##JavaScript Is Switched Off##"
 
 msgid ""
 "This site needs JavaScript. Allow it for this site in your browser or script "
@@ -1120,14 +1114,8 @@ msgstr ""
 "##This site needs JavaScript. Allow it for this site in your browser or "
 "script blocker, then reload the page.##"
 
-msgid "Your account"
-msgstr "##Your account##"
-
 msgid "PC Accounts"
 msgstr "##PC Accounts##"
-
-msgid "Connected Logins"
-msgstr "##Connected Logins##"
 
 msgid "Two-Factor Authentication"
 msgstr "##Two-Factor Authentication##"
@@ -1135,8 +1123,8 @@ msgstr "##Two-Factor Authentication##"
 msgid "Sessions"
 msgstr "##Sessions##"
 
-msgid "Sign in or register"
-msgstr "##Sign in or register##"
+msgid "Sign In Or Register"
+msgstr "##Sign In Or Register##"
 
 msgid "This Sign-Out Link Doesn't Work"
 msgstr "##This Sign-Out Link Doesn't Work##"
@@ -1158,8 +1146,8 @@ msgstr ""
 "##This sign-in link is broken or out of date. Go back to the site you came "
 "from and try again.##"
 
-msgid "Details, for the people who run that site"
-msgstr "##Details, for the people who run that site##"
+msgid "Technical Details"
+msgstr "##Technical Details##"
 
 #, python-format
 msgid ""
@@ -1183,19 +1171,19 @@ msgid "These legacy PC accounts have all been claimed by you."
 msgstr "##These legacy PC accounts have all been claimed by you.##"
 
 msgid ""
-"You haven't linked any old accounts yet. If you already play on Gemp, or had "
+"You haven't linked any old accounts yet. If you already play on GEMP, or had "
 "an account on one of the sites below, this is where it will show once you "
 "have linked it."
 msgstr ""
-"##You haven't linked any old accounts yet. If you already play on Gemp, or "
+"##You haven't linked any old accounts yet. If you already play on GEMP, or "
 "had an account on one of the sites below, this is where it will show once "
 "you have linked it.##"
 
 msgid "Account"
 msgstr "##Account##"
 
-msgid "Shown to be yours by"
-msgstr "##Shown to be yours by##"
+msgid "Shown To Be Yours By"
+msgstr "##Shown To Be Yours By##"
 
 msgid "Linked"
 msgstr "##Linked##"
@@ -1205,9 +1193,9 @@ msgstr "##None linked.##"
 
 #, python-format
 msgid ""
-"Claim your historical accounts <a href=\"%(redbook_url)s\">on Red Book</a>."
+"Claim your historical accounts <a href=\"%(redbook_url)s\">on RedBook</a>."
 msgstr ""
-"##Claim your historical accounts <a href=\"%(redbook_url)s\">on Red Book</a>."
+"##Claim your historical accounts <a href=\"%(redbook_url)s\">on RedBook</a>."
 "##"
 
 msgid "Link Account"
@@ -1313,8 +1301,8 @@ msgstr ""
 "lose your phone, each code signs you in once in place of the code from the "
 "app. Without them, only a Council admin can get you back in.##"
 
-msgid "Unused codes"
-msgstr "##Unused codes##"
+msgid "Unused Codes"
+msgstr "##Unused Codes##"
 
 msgid "Copied"
 msgstr "##Copied##"
@@ -1344,8 +1332,8 @@ msgstr "##Is the app on this device?##"
 msgid "Open It In The App"
 msgstr "##Open It In The App##"
 
-msgid "Or type this key into the app"
-msgstr "##Or type this key into the app##"
+msgid "Or Type This Key Into The App"
+msgstr "##Or Type This Key Into The App##"
 
 msgid "Copy Key"
 msgstr "##Copy Key##"
@@ -1369,8 +1357,8 @@ msgstr "##See it and act on it here:##"
 msgid "Search"
 msgstr "##Search##"
 
-msgid "Username, title or note"
-msgstr "##Username, title or note##"
+msgid "Username, Title Or Note"
+msgstr "##Username, Title Or Note##"
 
 msgid "Find"
 msgstr "##Find##"
@@ -1381,8 +1369,8 @@ msgstr "##Showing one item. See the whole queue.##"
 msgid "Note"
 msgstr "##Note##"
 
-msgid "Note (optional; kept with the item)"
-msgstr "##Note (optional; kept with the item)##"
+msgid "Note (Optional; Kept With The Item)"
+msgstr "##Note (Optional; Kept With The Item)##"
 
 msgid "Mark Addressed"
 msgstr "##Mark Addressed##"
@@ -1444,13 +1432,13 @@ msgstr ""
 "decide to do so).##"
 
 msgid ""
-"We also keep a list of all older accounts you have linked: Gemp, the wiki, "
+"We also keep a list of all older accounts you have linked: GEMP, the wiki, "
 "the PC forum, and The Last Homely House / CobraCards.  If you had to prove "
 "ownership of those accounts, the proof is also stored.  You and the PC "
 "admins can see that list, but it is otherwise private and not shared "
 "publicly."
 msgstr ""
-"##We also keep a list of all older accounts you have linked: Gemp, the wiki, "
+"##We also keep a list of all older accounts you have linked: GEMP, the wiki, "
 "the PC forum, and The Last Homely House / CobraCards.  If you had to prove "
 "ownership of those accounts, the proof is also stored.  You and the PC "
 "admins can see that list, but it is otherwise private and not shared "
@@ -1484,7 +1472,7 @@ msgid ""
 "address on your account. An admin will erase your email addresses, names and "
 "sign-in methods. Your account ID and its links are kept, with nothing "
 "personal attached, so that nobody else can later claim your old accounts.  "
-"Publicly published information, such as posts on Redbook or replays on Gemp, "
+"Publicly published information, such as posts on Redbook or replays on GEMP, "
 "are part of the community's heritage and will not be removed."
 msgstr ""
 "##If you wish to have your account deactivated or removed, email <a "
@@ -1492,7 +1480,7 @@ msgstr ""
 "address on your account. An admin will erase your email addresses, names and "
 "sign-in methods. Your account ID and its links are kept, with nothing "
 "personal attached, so that nobody else can later claim your old accounts.  "
-"Publicly published information, such as posts on Redbook or replays on Gemp, "
+"Publicly published information, such as posts on Redbook or replays on GEMP, "
 "are part of the community's heritage and will not be removed.##"
 
 msgid ""
@@ -1502,8 +1490,8 @@ msgstr ""
 "##You can use the below accounts to sign in to this PC account.  They are "
 "used for signing in only; we do not access information on these accounts.##"
 
-msgid "Set a Password"
-msgstr "##Set a Password##"
+msgid "Set A Password"
+msgstr "##Set A Password##"
 
 msgid "Service"
 msgstr "##Service##"
@@ -1574,8 +1562,8 @@ msgstr "##Signed In##"
 msgid "Last Seen"
 msgstr "##Last Seen##"
 
-msgid "This one?"
-msgstr "##This one?##"
+msgid "This Browser?"
+msgstr "##This Browser?##"
 
 msgid "This Browser"
 msgstr "##This Browser##"
@@ -3351,6 +3339,9 @@ msgstr "##Objects##"
 msgid "Yes, I’m sure"
 msgstr "##Yes, I’m sure##"
 
+msgid "No, take me back"
+msgstr "##No, take me back##"
+
 #, python-format
 msgid ""
 "Deleting the selected %(objects_name)s would result in deleting related "
@@ -4809,6 +4800,9 @@ msgstr "##The domain name cannot contain any spaces or tabs.##"
 msgid "domain name"
 msgstr "##domain name##"
 
+msgid "display name"
+msgstr "##display name##"
+
 msgid "This account is currently inactive."
 msgstr "##This account is currently inactive.##"
 
@@ -4923,6 +4917,9 @@ msgstr "##Login##"
 
 msgid "Username, email or phone"
 msgstr "##Username, email or phone##"
+
+msgid "Username or email"
+msgstr "##Username or email##"
 
 msgid "Username or phone"
 msgstr "##Username or phone##"
@@ -5876,6 +5873,9 @@ msgstr "##This action will invalidate your existing codes.##"
 
 msgid "Are you sure?"
 msgstr "##Are you sure?##"
+
+msgid "Unused codes"
+msgstr "##Unused codes##"
 
 msgid "Download codes"
 msgstr "##Download codes##"

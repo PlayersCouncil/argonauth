@@ -215,7 +215,7 @@ def test_every_email_goes_to_the_right_person_with_links_to_this_site(page: Page
     page.fill("#id_username", person.username + "_x")
     page.fill("#id_reason", "Browser test: emails")
     page.locator("main form button[type=submit]").first.click()
-    sent("admin@example.com", f"Mod queue: {person.username} asks to become {person.username}_x")
+    sent("admin@example.com", f"Mod Queue: {person.username} asks to become {person.username}_x")
     admin_page.goto(f"{base_url}/moderation/?q={person.username}")
     admin_page.locator(".queue-item", has_text=person.username).get_by_role("button", name="Decline").click()
     confirm_dialog(admin_page)

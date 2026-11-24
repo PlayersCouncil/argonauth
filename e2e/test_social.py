@@ -139,7 +139,7 @@ def test_matching_email_and_the_right_password_connects(page: Page, base_url, me
 
 def test_matching_email_and_an_emailed_code_connects(page: Page, base_url, member, mail):
     arrive_with_matching_email(page, base_url, member)
-    page.get_by_role("button", name="Email me a code instead").click()
+    page.get_by_role("button", name="Email Me A Code Instead").click()
     expect(page.locator(".messages")).to_contain_text(member.email)
     _, text = mail.latest(member.email, "code to connect")
     code = re.search(r"\b\d{6}\b", text).group(0)
@@ -157,7 +157,7 @@ def test_matching_email_and_an_emailed_code_connects(page: Page, base_url, membe
 
 def test_cancel_connects_nothing(page: Page, base_url, member):
     arrive_with_matching_email(page, base_url, member)
-    page.get_by_role("button", name="Cancel, and don't connect anything").click()
+    page.get_by_role("button", name="Cancel, And Don't Connect Anything").click()
     expect(page).to_have_url(re.compile(r"/accounts/login/"))
     sign_in(page, base_url, member.username, member.password)
     page.goto(base_url + "/accounts/3rdparty/")

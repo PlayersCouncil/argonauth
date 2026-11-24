@@ -14,10 +14,10 @@ SECTIONS = ["gemp", "wiki", "redbook", "tlhh", "cc"]
 def _proof_descriptions():
     return {
         PASSWORD: _("Password"),
-        SESSION: _("Signed in there"),
-        EMAIL: _("Emailed code"),
-        CREATED: _("Created with this account"),
-        ADMIN: _("An admin"),
+        SESSION: _("Signed In There"),
+        EMAIL: _("Emailed Code"),
+        CREATED: _("Created With This Account"),
+        ADMIN: _("An Admin"),
     }
 
 

@@ -89,7 +89,7 @@ def _approve(item, by, note):
     hold_previous_username(user, previous)
     _tell(
         user,
-        lambda: _("Your new username is %(name)s") % {"name": requested},
+        lambda: _("Your New Username Is %(name)s") % {"name": requested},
         "account/email/username_request_approved.txt",
         {"previous": previous, "note": note},
     )
@@ -100,7 +100,7 @@ def _decline(item, by, note):
     if item.subject is not None and not item.subject.erased_at:
         _tell(
             item.subject,
-            lambda: _("Your username request was declined"),
+            lambda: _("Your Username Request Was Declined"),
             "account/email/username_request_declined.txt",
             {"requested": item.data["requested"], "note": note},
         )
@@ -111,7 +111,7 @@ def register():
     kinds.register(
         kinds.Kind(
             key=KIND,
-            label=gettext_lazy("Username change"),
+            label=gettext_lazy("Username Change"),
             template="modqueue/username_change.html",
             title=lambda item: _("%(current)s asks to become %(requested)s") % item.data,
             # "You'll get an email either way", the person was told: Approve or Decline, each of which sends one

@@ -47,7 +47,7 @@ def _tell_staff(item, note):
             with translation.override(admin.language):
                 title = kinds.get(item.kind).title_of(item)
                 send_mail(
-                    settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _("Mod queue: %(title)s") % {"title": title},
+                    settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _("Mod Queue: %(title)s") % {"title": title},
                     render_to_string(
                         "modqueue/email/new_item.txt",
                         {"item": item, "title": title, "note": note, "url": item_url(item), "site_url": settings.SITE_URL},

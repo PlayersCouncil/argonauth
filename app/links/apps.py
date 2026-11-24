@@ -3,4 +3,4 @@ from django.apps import AppConfig
 
 class LinksConfig(AppConfig):
     name = "links"
-    verbose_name = "Linked accounts"
+    verbose_name = "Linked Accounts"

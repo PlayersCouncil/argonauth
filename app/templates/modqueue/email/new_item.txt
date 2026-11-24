@@ -10,6 +10,6 @@
 {{ url }}
 
 --
-{% trans "Your Player's Council account" %}
+{% trans "Your Player's Council Account" %}
 {{ site_url }}
 {% endautoescape %}

@@ -2,7 +2,7 @@
 {% load i18n %}
 {% block content %}
     <p>Unlink <strong>{{ object }}</strong> from <strong>{{ object.user }}</strong>?</p>
-    <p>The old account becomes free to be linked by someone else. The app itself (Gemp, the wiki)
+    <p>The old account becomes free to be linked by someone else. The app itself (GEMP, the wiki)
        keeps its own note of this link: tell its admins, or the two will disagree.</p>
     <form method="post">
         {% csrf_token %}
@@ -14,7 +14,7 @@
         </p>
         <div class="submit-row">
             <input type="submit" value="Unlink">
-            <a href="../" class="button cancel-link">{% translate "No, take me back" %}</a>
+            <a href="../" class="button cancel-link">{% translate "No, Take Me Back" %}</a>
         </div>
     </form>
 {% endblock content %}

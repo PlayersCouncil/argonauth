@@ -29,7 +29,7 @@ def test_the_page_after_sign_in_offers_the_council_sites():
     found = re.findall(r'<a class="button" href="([^"]+)" data-app="(\w+)" translate="no">([^<]+)</a>', body)
     assert found == [
         ("https://play.lotrtcgpc.net/gemp-lotr/", "gemp", "GEMP"),
-        ("https://redbook.lotrtcgpc.net/", "redbook", "Red Book"),
+        ("https://redbook.lotrtcgpc.net/", "redbook", "RedBook"),
         ("https://wiki.lotrtcgpc.net/", "wiki", "LOTR-TCG Wiki"),
         ("https://forum.lotrtcgpc.net/", "forum", "PC Forum"),
     ]

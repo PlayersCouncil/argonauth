@@ -14,7 +14,7 @@
             {% csrf_token %}
             {# By hand for the label: allauth's says "Recipient" #}
             <div class="field{% if form.recipient.errors %} has-error{% endif %}">
-                <label for="{{ form.recipient.id_for_label }}">{% trans "Send the code to" %}</label>
+                <label for="{{ form.recipient.id_for_label }}">{% trans "Send The Code To" %}</label>
                 {{ form.recipient }}
                 {{ form.recipient.errors }}
             </div>
@@ -22,7 +22,7 @@
         {% endslot %}
         {% slot actions %}
             {% element button type="submit" tags="primary,reauthenticate" %}
-                {% translate "Email Me a Code" %}
+                {% translate "Email Me A Code" %}
             {% endelement %}
         {% endslot %}
     {% endelement %}

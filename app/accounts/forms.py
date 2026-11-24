@@ -14,7 +14,7 @@ class SignupExtras(forms.Form):
     display_name = forms.CharField(
         max_length=40,
         validators=display_name_validators,
-        label=_("Display name"),
+        label=_("Display Name"),
         help_text=_("What other players see. It doesn't have to be unique, and you can change it."),
     )
 
@@ -49,14 +49,14 @@ class ProfileForm(forms.ModelForm):
 
 class UsernameRequestForm(forms.Form):
     username = forms.CharField(
-        label=_("New username"),
+        label=_("New Username"),
         max_length=USERNAME_MAX_LENGTH,
         validators=username_validators,
         help_text=USERNAME_HINT,
         widget=forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "none", "spellcheck": "false"}),
     )
     reason = forms.CharField(
-        label=_("Why you'd like to change"),
+        label=_("Why You'd Like To Change"),
         max_length=500,
         widget=forms.Textarea(attrs={"rows": 4}),
         help_text=_("An admin reads this and decides. A sentence is enough."),
@@ -82,7 +82,7 @@ class ConnectPasswordForm(forms.Form):
 
 class ConnectCodeForm(forms.Form):
     code = forms.CharField(
-        label=_("Code from the email"),
+        label=_("Code From The Email"),
         max_length=12,
         widget=forms.TextInput(attrs={"autocomplete": "one-time-code", "inputmode": "numeric"}),
     )

@@ -18,7 +18,7 @@ from allauth.mfa.models import Authenticator
 from .events import record
 
 # For makemessages, which cannot see through tell()'s variable
-_SUBJECTS = (_noop("Two-factor sign-in was removed from your account"), _noop("Your password was changed by an admin"))
+_SUBJECTS = (_noop("Two-Factor Sign-In Was Removed From Your Account"), _noop("Your Password Was Changed By An Admin"))
 
 
 def is_on(user):
@@ -34,7 +34,7 @@ def remove(user, by, reason):
         return False
     found.delete()
     record(user, "two_factor_removed_by_admin", f"{by}: {reason}")
-    tell(user, "Two-factor sign-in was removed from your account", "account/email/two_factor_removed_by_admin.txt")
+    tell(user, "Two-Factor Sign-In Was Removed From Your Account", "account/email/two_factor_removed_by_admin.txt")
     return True
 
 

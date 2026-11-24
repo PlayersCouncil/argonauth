@@ -170,7 +170,7 @@ def section(body, key):
 def test_pc_accounts_has_keturas_five_sections_in_order_and_no_forum():
     body = signed_in_browser().get("/linked/").content.decode()
     assert sections(body) == [
-        ("gemp", "GEMP"), ("wiki", "LOTR-TCG Wiki"), ("redbook", "Red Book"),
+        ("gemp", "GEMP"), ("wiki", "LOTR-TCG Wiki"), ("redbook", "RedBook"),
         ("tlhh", "The Last Homely House"), ("cc", "CobraCards"),
     ]
     assert "linked any old accounts yet." in body and "all been claimed by you" not in body
@@ -181,7 +181,7 @@ def test_pc_accounts_has_keturas_five_sections_in_order_and_no_forum():
 def test_pc_accounts_red_book_points_to_red_book_and_has_no_button(settings):
     settings.REDBOOK_URL = "https://redbook.lotrtcgpc.net"
     redbook = section(signed_in_browser().get("/linked/").content.decode(), "redbook")
-    assert 'Claim your historical accounts <a href="https://redbook.lotrtcgpc.net">on Red Book</a>.' in redbook
+    assert 'Claim your historical accounts <a href="https://redbook.lotrtcgpc.net">on RedBook</a>.' in redbook
     assert "Link Account" not in redbook and "<table" not in redbook
 
 
@@ -203,9 +203,9 @@ def test_pc_accounts_lists_each_systems_accounts_in_a_table():
     body = signed_in_browser(user).get("/linked/").content.decode()
     gemp, tlhh = section(body, "gemp"), section(body, "tlhh")
     assert gemp.count("<tr>") == 3 and "Frodo" in gemp and "Underhill" in gemp  # header + two accounts
-    assert "Password" in gemp and "Created with this account" in gemp
+    assert "Password" in gemp and "Created With This Account" in gemp
     assert gemp.count('class="badge primary"') == 1  # only where there is more than one to choose between
-    assert "frodo_b" in tlhh and "Emailed code" in tlhh and 'class="badge primary"' not in tlhh
+    assert "frodo_b" in tlhh and "Emailed Code" in tlhh and 'class="badge primary"' not in tlhh
     assert "<table" not in section(body, "wiki")
 
 

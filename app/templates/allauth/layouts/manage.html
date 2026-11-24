@@ -3,7 +3,7 @@
 {# Everything a signed-in person manages: one side list, one content column. #}
 {% block shell %}
     <div class="manage">
-        <nav class="side" aria-label="{% trans 'Your account' %}">
+        <nav class="side" aria-label="{% trans 'Your Account' %}">
             {% with here=request.resolver_match.url_name %}
                 <ul>
                     <li><a href="{% url 'profile' %}" {% if here == "profile" or here == "username_request" %}aria-current="page"{% endif %}>{% trans "Profile" %}</a></li>

@@ -6,7 +6,7 @@
     <h1>{% trans "Mod Queue" %}</h1>
     <form method="get" class="queue-find">
         <label class="visually-hidden" for="queue-q">{% trans "Search" %}</label>
-        <input type="text" id="queue-q" name="q" value="{{ q }}" placeholder="{% trans 'Username, title or note' %}">
+        <input type="text" id="queue-q" name="q" value="{{ q }}" placeholder="{% trans 'Username, Title Or Note' %}">
         <label class="visually-hidden" for="queue-status">{% trans "Show" %}</label>
         <select id="queue-status" name="status" data-autosubmit>
             {% for value, label in statuses %}
@@ -42,7 +42,7 @@
                     {% csrf_token %}
                     <input type="hidden" name="back" value="?{{ request.GET.urlencode }}">
                     <label class="visually-hidden" for="note-{{ item.pk }}">{% trans "Note" %}</label>
-                    <textarea id="note-{{ item.pk }}" name="note" rows="2" maxlength="2000" placeholder="{% trans 'Note (optional; kept with the item)' %}"></textarea>
+                    <textarea id="note-{{ item.pk }}" name="note" rows="2" maxlength="2000" placeholder="{% trans 'Note (Optional; Kept With The Item)' %}"></textarea>
                     <div class="actions">
                         {% if item.is_open %}
                             {% for decision in item.kind_info.decisions %}

@@ -24,7 +24,7 @@ def test_the_dashboard_has_one_accounts_section_and_plain_names_for_the_others()
     html = staff_browser().get("/admin/").content.decode()
     names = section_names(html)
     assert names.count("Accounts") == 1, names
-    assert "Email addresses" in names and "Connected logins" in names, names
+    assert "Email Addresses" in names and "Connected Logins" in names, names
     assert "Social Accounts" not in names
 
 

@@ -88,8 +88,8 @@ def test_a_used_reset_link_says_so_in_plain_words():
     browser.post(form.wsgi_request.path, {"password1": "a new and different one", "password2": "a new and different one"})
     page = Browser().get(link, follow=True).content.decode()
     assert "Bad Token" not in page
-    assert "<h1>This Link Has Already Been Used or Has Expired</h1>" in page
-    assert 'href="/accounts/password/reset/">Send a New Link</a>' in page
+    assert "<h1>This Link Has Already Been Used Or Has Expired</h1>" in page
+    assert 'href="/accounts/password/reset/">Send A New Link</a>' in page
 
 
 # --- U-28: "Please reauthenticate to safeguard your account" ----------------------------------
@@ -111,8 +111,8 @@ def test_an_account_without_a_password_is_told_the_code_is_how_to_set_one():
     browser.force_login(user)
     page = browser.get("/accounts/password/change/", follow=True).content.decode()
     assert "Your account has no password yet. To set one, we first email you a code, to check it's you." in page
-    assert ">Send the code to<" in page and "Recipient" not in page
-    assert "Email Me a Code" in page
+    assert ">Send The Code To<" in page and "Recipient" not in page
+    assert "Email Me A Code" in page
 
 
 def test_on_the_way_to_an_app_the_check_stays_in_the_entrance_layout():
@@ -152,7 +152,7 @@ def test_removing_the_only_way_in_says_it_was_refused_and_offers_a_password():
     browser, account = social_only_browser()
     page = browser.post("/accounts/3rdparty/", {"account": account.pk}, follow=True).content.decode()
     assert "You can&#x27;t remove your only way to sign in. Set a password first, then remove this login." in page
-    assert 'href="/accounts/password/set/">Set a Password</a>' in page
+    assert 'href="/accounts/password/set/">Set A Password</a>' in page
     assert "no password set up" not in page
     assert type(account).objects.filter(pk=account.pk).exists()
 
@@ -251,7 +251,7 @@ def decided(decision, note=""):
 
 def test_the_approval_email_says_the_new_name_in_its_subject_and_the_page_keeps_the_record():
     browser, user = decided("approved", "fine by me")
-    assert [m.subject for m in mail.outbox] == ["[PC Account] Your new username is Strider"]
+    assert [m.subject for m in mail.outbox] == ["[PC Account] Your New Username Is Strider"]
     page = browser.get("/username/").content.decode()
     assert "an admin approved your last request: your username changed from" in page
     assert '<strong translate="no">frodo</strong> to <strong translate="no">Strider</strong>. The old name no longer signs in.' in page
@@ -260,7 +260,7 @@ def test_the_approval_email_says_the_new_name_in_its_subject_and_the_page_keeps_
 
 def test_the_decline_email_says_so_in_its_subject_and_the_page_keeps_the_record():
     browser, user = decided("declined")
-    assert [m.subject for m in mail.outbox] == ["[PC Account] Your username request was declined"]
+    assert [m.subject for m in mail.outbox] == ["[PC Account] Your Username Request Was Declined"]
     page = browser.get("/username/").content.decode()
     assert 'an admin declined your last request, to change your username to <strong translate="no">Strider</strong>.' in page
     assert "The admin" not in page.split("an admin declined", 1)[1].split("</div>", 1)[0]

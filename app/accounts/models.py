@@ -29,7 +29,7 @@ class User(AbstractUser):
         validators=username_validators,
         error_messages={"unique": _("That username is taken.")},
     )
-    display_name = models.CharField(_("display name"), max_length=40, validators=display_name_validators)
+    display_name = models.CharField(_("Display Name"), max_length=40, validators=display_name_validators)
     language = models.CharField(
         _("language"), max_length=10, choices=language_choices, default=settings.LANGUAGE_CODE
     )

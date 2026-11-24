@@ -42,12 +42,12 @@
         {% csrf_token %}
         <div class="button-group vertical">
             <button type="submit" name="action" value="send_code" class="button secondary">
-                {% if code_pending %}{% trans "Email me a new code" %}{% else %}{% trans "Email me a code instead" %}{% endif %}
+                {% if code_pending %}{% trans "Email Me A New Code" %}{% else %}{% trans "Email Me A Code Instead" %}{% endif %}
             </button>
             {% for name, provider_id in other_logins %}
                 <button type="submit" class="button secondary" formaction="{% if next_url %}{% provider_login_url provider_id process='login' next=next_url %}{% else %}{% provider_login_url provider_id process='login' %}{% endif %}">{% blocktranslate with other=name provider=pending.provider %}Sign in with {{ other }} to connect {{ provider }}{% endblocktranslate %}</button>
             {% endfor %}
-            <button type="submit" name="action" value="cancel" class="button link">{% trans "Cancel, and don't connect anything" %}</button>
+            <button type="submit" name="action" value="cancel" class="button link">{% trans "Cancel, And Don't Connect Anything" %}</button>
         </div>
     </form>
     <p class="dim small">{% trans "This page stops working after five minutes." %}</p>

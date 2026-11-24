@@ -173,7 +173,7 @@ def test_any_other_stale_form_gets_the_sites_own_page_and_a_way_back(page: Page,
     page.fill("#id_password1", "another pass phrase entirely")
     page.fill("#id_password2", "another pass phrase entirely")
     submit(page)
-    expect(page.locator("h1")).to_have_text("That page was out of date")
+    expect(page.locator("h1")).to_have_text("That Page Was Out Of Date")
     expect(page.locator("header")).to_be_visible()  # the site's own page, not Django's
     page.get_by_role("link", name="Open The Page Again").click()
     expect(page).to_have_url(re.compile(r"/accounts/(password/change|login)/"))
@@ -209,7 +209,7 @@ def test_the_code_button_waits_five_seconds_from_the_email_and_no_longer(page: P
     page.locator("button[data-provider=dummy]").click()
     dummy_sign_in(page, new_uid(), member.email)
     expect(page.locator("h1")).to_have_text("You Already Have An Account")
-    page.get_by_role("button", name="Email me a code instead").click()
+    page.get_by_role("button", name="Email Me A Code Instead").click()
     sent = time.time()
     button = page.locator("#connect-code-form button[type=submit]")
     expect(button).to_be_disabled()

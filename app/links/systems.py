@@ -45,7 +45,7 @@ SYSTEMS = {
         # A live account with a collection and trophies; Gemp has no emails, so never EMAIL
         System("gemp", "GEMP", None, frozenset({PASSWORD, SESSION, CREATED}), NUMBER),  # player.id
         # After cutover a Red Book account is the Argonauth account
-        System("redbook", "Red Book", 1, frozenset({CREATED})),
+        System("redbook", "RedBook", 1, frozenset({CREATED})),
         System("wiki", "LOTR-TCG Wiki", 1, frozenset({SESSION, PASSWORD, EMAIL}), NUMBER),  # MediaWiki user_id
         System("forum", "PC Forum", 1, frozenset({SESSION, PASSWORD, EMAIL}), NUMBER),  # phpBB user_id
         # Attribution of old posts; nobody logs in to these

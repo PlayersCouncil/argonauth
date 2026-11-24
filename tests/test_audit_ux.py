@@ -91,7 +91,7 @@ def strict():
 def test_a_stale_form_gets_the_sites_own_page_with_a_way_back():
     page = strict().post("/accounts/signup/?next=/somewhere", {"username": "x"})
     html = page.content.decode()
-    assert page.status_code == 403 and "That page was out of date" in html and "Nothing was changed" in html
+    assert page.status_code == 403 and "That Page Was Out Of Date" in html and "Nothing was changed" in html
     assert 'href="/accounts/signup/?next=/somewhere"' in html and "argonauth.css" in html
     assert "CSRF" not in html
 

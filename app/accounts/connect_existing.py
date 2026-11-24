@@ -65,7 +65,7 @@ def _existing_account_for(sociallogin):
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
     # Removing a login on Connected Logins is refused when it is the only way in. allauth's
     # "Your account has no password set up." did not say that anything was refused, or why
-    # (audit U-31). The page adds a "Set a Password" button under the first.
+    # (audit U-31). The page adds a "Set A Password" button under the first.
     error_messages = {
         **DefaultSocialAccountAdapter.error_messages,
         "no_password": gettext_lazy("You can't remove your only way to sign in. Set a password first, then remove this login."),

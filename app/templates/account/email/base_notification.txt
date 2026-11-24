@@ -18,5 +18,5 @@
 {% trans "Where the change was made from:" %}
 
 - {% trans "Browser:" %} {{ user_agent|browser }}
-- {% trans "IP address:" %} {{ ip }}
+- {% trans "IP Address:" %} {{ ip }}
 - {% blocktranslate with when=timestamp|date:"j F Y, H:i" %}Time: {{ when }} UTC{% endblocktranslate %}{% endautoescape %}{% endblock content %}

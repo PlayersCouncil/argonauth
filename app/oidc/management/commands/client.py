@@ -23,7 +23,7 @@ class Command(BaseCommand):
                  "--system and --visible keep what is registered when left out; give 'none' to remove.",
         )
         save.add_argument("client_id", help="e.g. gemp, redbook, wiki")
-        save.add_argument("--name", required=True, help="Shown on Argonauth's pages, e.g. 'Gemp'")
+        save.add_argument("--name", required=True, help="Shown on Argonauth's pages, e.g. 'GEMP'")
         save.add_argument(
             "--redirect-uri", action="append", required=True, dest="redirect_uris",
             help="Exact callback address; repeat for more than one",

@@ -158,7 +158,7 @@ def test_after_a_reset_the_app_is_one_click_from_the_page_you_land_on(page: Page
 def test_the_page_after_sign_in_offers_each_council_site(page: Page, base_url, member):
     """APP-07: Gemp, Red Book, the wiki and the forum, as buttons, in that order."""
     links = page.locator("nav.where-next a.button")
-    expect(links).to_have_text(["GEMP", "Red Book", "LOTR-TCG Wiki", "PC Forum", "Reference Client"])
+    expect(links).to_have_text(["GEMP", "RedBook", "LOTR-TCG Wiki", "PC Forum", "Reference Client"])
     hosts = [urllib.parse.urlsplit(links.nth(i).get_attribute("href")).netloc for i in range(4)]
     assert hosts == ["play.lotrtcgpc.net", "redbook.lotrtcgpc.net", "wiki.lotrtcgpc.net", "forum.lotrtcgpc.net"]
     for size in ({"width": 1280, "height": 720}, {"width": 360, "height": 740}):

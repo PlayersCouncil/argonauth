@@ -13,7 +13,7 @@ lockout can be prevented, and it said nothing. Lost two-factor is otherwise an a
     {% if can_view_codes %}
         {% element field id="recovery_codes" type="textarea" rows=unused_codes|length readonly=True %}
             {% slot label %}
-                {% translate "Unused codes" %}
+                {% translate "Unused Codes" %}
             {% endslot %}
 {% slot value %}{% for code in unused_codes %}{% if forloop.counter0 %}
 {% endif %}{{ code }}{% endfor %}{% endslot %}

@@ -1,6 +1,6 @@
 {% load i18n %}{% autoescape off %}{% block content %}{% endblock content %}
 
 --
-{% trans "Your Player's Council account" %}
+{% trans "Your Player's Council Account" %}
 {{ site_url }}
 {% endautoescape %}

@@ -59,7 +59,7 @@ def test_an_admin_is_emailed_approves_and_the_username_changes(page: Page, base_
     sign_out(page, base_url)
 
     # Every admin is emailed, with a link straight to the item
-    subject, text = mail.latest("admin@example.com", subject=f"Mod queue: {member.username} asks to become {wanted}")
+    subject, text = mail.latest("admin@example.com", subject=f"Mod Queue: {member.username} asks to become {wanted}")
     assert "Browser test: it's what they call me in Bree." in text
     link = re.search(r"http://\S+/moderation/\?item=\d+", text).group(0)
 
@@ -94,7 +94,7 @@ def test_an_admin_is_emailed_approves_and_the_username_changes(page: Page, base_
     sign_out(page, base_url)
 
     # The person is told, and signs in under the new name
-    _, text = mail.latest(member.email, subject=f"Your new username is {wanted}")
+    _, text = mail.latest(member.email, subject=f"Your New Username Is {wanted}")
     assert f"now {wanted}" in text and "Browser test: fine by me." in text
     sign_in(page, base_url, wanted, PASSWORD)
     expect(page.locator("#id_username")).to_have_value(wanted)
@@ -130,7 +130,7 @@ def test_an_admin_declines_with_a_note_and_can_reopen(page: Page, base_url, memb
     expect(page.locator(".messages")).to_contain_text("Declined.")
     sign_out(page, base_url)
 
-    _, text = mail.latest(member.email, subject="Your username request was declined")
+    _, text = mail.latest(member.email, subject="Your Username Request Was Declined")
     assert "declined" in text and "too close to another player's name" in text
     sign_in(page, base_url, member.username, PASSWORD)
     expect(page.locator("#id_username")).to_have_value(member.username)
@@ -144,7 +144,7 @@ def test_without_javascript_the_site_is_not_offered(browser, base_url):
     try:
         for path in ("/accounts/login/", "/accounts/signup/", "/"):
             page.goto(base_url + path)
-            expect(page.locator(".nojs h1")).to_have_text("JavaScript is switched off")
+            expect(page.locator(".nojs h1")).to_have_text("JavaScript Is Switched Off")
             expect(page.locator(".mid")).to_be_hidden()
             expect(page.locator("form").first).to_be_hidden()
             expect(page.locator(".brand")).to_be_visible()

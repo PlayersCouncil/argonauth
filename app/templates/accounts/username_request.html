@@ -9,7 +9,7 @@
             {% csrf_token %}
             <div class="actions">
                 <button type="submit" name="action" value="withdraw" class="secondary">{% trans "Withdraw Request" %}</button>
-                <a href="{% url 'profile' %}">{% trans "Back to Profile" %}</a>
+                <a href="{% url 'profile' %}">{% trans "Back To Profile" %}</a>
             </div>
         </form>
     {% else %}

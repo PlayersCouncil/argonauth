@@ -335,7 +335,7 @@ for _provider, _extra in {"discord": {}, "google": {"SCOPE": ["profile", "email"
             **_extra,
         }
 
-# --- Sign-in provider (OIDC) -------------------------------------------------
+# --- Sign-In Provider (OIDC) -------------------------------------------------
 # What is switched off is switched off in oidc/urls.py (no route exists) and
 # asserted by tests/test_switched_off.py. These settings are the second lock.
 IDP_OIDC_ADAPTER = "oidc.adapter.ArgonauthOIDCAdapter"
@@ -467,7 +467,7 @@ APP_LINKS = [
     {"key": key, "label": label, "url": env(f"ARGONAUTH_APP_URL_{key.upper()}", default)}
     for key, label, default in (
         ("gemp", "GEMP", "https://play.lotrtcgpc.net/gemp-lotr/"),
-        ("redbook", "Red Book", "https://redbook.lotrtcgpc.net/"),
+        ("redbook", "RedBook", "https://redbook.lotrtcgpc.net/"),
         ("wiki", "LOTR-TCG Wiki", "https://wiki.lotrtcgpc.net/"),
         ("forum", "PC Forum", "https://forum.lotrtcgpc.net/"),
     )

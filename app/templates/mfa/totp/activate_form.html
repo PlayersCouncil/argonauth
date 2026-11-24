@@ -28,7 +28,7 @@ will not let anyone copy from.)
             {% csrf_token %}
             {% element field id="authenticator_secret" type="textarea" rows="2" readonly=True %}
                 {% slot label %}
-                    {% translate "Or type this key into the app" %}
+                    {% translate "Or Type This Key Into The App" %}
                 {% endslot %}
                 {% slot value %}{{ form.secret }}{% endslot %}
                 {% slot help_text %}

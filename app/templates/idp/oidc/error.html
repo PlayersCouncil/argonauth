@@ -17,7 +17,7 @@
         <p>{% trans "This sign-in link is broken or out of date. Go back to the site you came from and try again." %}</p>
     {% endif %}
     <details>
-        <summary>{% trans "Details, for the people who run that site" %}</summary>
+        <summary>{% trans "Technical Details" %}</summary>
         {% if error_form %}
             <div translate="no">{{ error_form.errors }}</div>
         {% else %}

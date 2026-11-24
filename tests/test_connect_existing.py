@@ -104,7 +104,7 @@ def test_emailed_code_connects_and_signs_in(held, frodo):
     assert response.status_code == 302
     code = _emailed_code()
     mail.outbox.clear()
-    assert b"Code from the email" in held.get(PAGE).content
+    assert b"Code From The Email" in held.get(PAGE).content
     held.post(PAGE, {"action": "code", "code-code": code})
     assert signed_in(held) == str(frodo.pk)
     assert SocialAccount.objects.get().user == frodo
