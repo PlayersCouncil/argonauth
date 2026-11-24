@@ -132,7 +132,7 @@ def test_ones_own_link_says_nothing_about_signing_out(client):
     sign_up(client)
     page = client.get(verification_link()).content.decode()
     assert "Is <strong>frodo@example.com</strong> an email address of the PC account <strong>Frodo</strong>?" in page
-    assert "sign" not in page.split("<main", 1)[1].split("</main>")[0].lower().replace("design", "")
+    assert "signed in as" not in page and "will sign" not in page
 
 
 def test_a_link_opened_a_second_time_says_what_to_do(client):
@@ -358,3 +358,18 @@ def test_the_connect_page_names_its_two_buttons_and_offers_the_forgotten_passwor
     assert "Connect With The Code" in page and "Connect With My Password" in page
     assert 'href="/accounts/password/reset/"' in page
     assert "works for 5 minutes" in mail.outbox[-1].body  # as long as the page it is typed into
+
+
+def test_small_things_on_the_entrance_pages_and_privacy(client):
+    # A way back to Sign In on entrance pages that have no tabs; none on the two that do
+    for path in ("/accounts/password/reset/", "/accounts/password/reset/key/done/"):
+        assert re.search(r'<p class="way-back"><a href="/accounts/login/">Back To Sign In</a></p>', client.get(path).content.decode()), path
+    for path in ("/accounts/login/", "/accounts/signup/"):
+        assert "way-back" not in client.get(path).content.decode()
+    # Privacy is the one page readable with JavaScript off, and its address can be pressed
+    privacy = client.get("/privacy/").content.decode()
+    assert "<noscript>" not in privacy and 'href="mailto:accounts@lotrtcgpc.net"' in privacy and "Back To Sign In" in privacy
+    assert "<noscript>" in client.get("/accounts/login/").content.decode()
+    client.force_login(make_user())
+    assert "Back To Sign In" not in client.get("/privacy/").content.decode()
+    assert "way-back" not in client.get("/accounts/reauthenticate/?next=/").content.decode()

@@ -9,6 +9,12 @@
             <div class="gate-body">
                 {% include "allauth/snippets/messages.html" %}
                 {% block content %}{% endblock content %}
+                {# Pages without the Sign In / Register tabs had no way back but the header (audit U-47) #}
+                {% block way_back %}
+                    {% if not user.is_authenticated and request.resolver_match.url_name != "account_login" and request.resolver_match.url_name != "account_signup" %}
+                        <p class="way-back"><a href="{% url 'account_login' %}">{% trans "Back To Sign In" %}</a></p>
+                    {% endif %}
+                {% endblock way_back %}
             </div>
         </main>
         <div class="pillar pillar-right" aria-hidden="true"></div>

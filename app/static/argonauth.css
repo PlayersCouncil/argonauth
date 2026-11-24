@@ -244,7 +244,7 @@ button:hover, .button:hover { background: var(--gold-hi); border-color: var(--go
   border-color: var(--line-strong);
 }
 .providers button:hover { border-color: var(--gold); color: var(--gold-hi); background: var(--raised); }
-.or { display: flex; align-items: center; gap: .9rem; margin: 1.75rem 0 0; color: var(--text-faint); font-size: var(--t-small); max-width: var(--measure); }
+.or { display: flex; align-items: center; gap: .9rem; margin: 1.75rem 0 0; color: var(--text-dim); font-size: var(--t-small); max-width: var(--measure); }
 .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line-strong); }
 
 /* ---------- panels, tables, badges ---------- */
@@ -274,7 +274,19 @@ img.qr { background: #fff; padding: .5rem; border-radius: var(--radius); width: 
 .system { max-width: 44rem; margin: 0 0 2.25rem; }
 .system h2 { margin: 2rem 0 .6rem; padding-bottom: .35rem; border-bottom: 1px solid var(--line-strong); color: var(--gold); }
 .system .account-name { font-weight: 600; }
-.system-action { display: flex; align-items: center; justify-content: center; gap: .75rem; margin: 1rem 0 0; max-width: none; }
+.system-action { display: flex; align-items: center; justify-content: flex-start; gap: .75rem; margin: 1rem 0 0; max-width: none; }
+/* The same three columns in every section, so that they line up down the page */
+@media (min-width: 60.001rem) {
+  .system table { table-layout: fixed; }
+  .system th:nth-child(1) { width: 40%; }
+  .system th:nth-child(2) { width: 35%; }
+}
+.way-back { margin: 1.75rem 0 0; font-size: var(--t-small); }
+/* On a phone: everything that is pressed is big enough to press */
+@media (max-width: 46rem) {
+  button, .button, input[type=text], input[type=email], input[type=password], select { min-height: 2.75rem; }
+  .button.small, button.small { min-height: 2.5rem; }
+}
 .empty { color: var(--text-dim); }
 
 /* ---------- tables with a button per row ---------- */
@@ -307,7 +319,7 @@ table.rows td { vertical-align: middle; }
 .with-reveal input { flex: 1 1 auto; min-width: 0; }
 .with-reveal button { flex: none; min-width: 4.2rem; padding-left: .6rem; padding-right: .6rem; }
 .button.small, button.small { padding: .3rem .7rem; font-size: var(--t-small); }
-button:disabled, .button[disabled] { opacity: .45; cursor: not-allowed; }
+button:disabled, .button[disabled] { opacity: .6; cursor: not-allowed; }
 button:disabled:hover { color: var(--gold); background: transparent; border-color: var(--line-strong); }
 
 /* ---------- the site's own "are you sure?" ---------- */

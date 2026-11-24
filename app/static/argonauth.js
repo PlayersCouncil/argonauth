@@ -76,6 +76,23 @@
     }
   });
 
+  // <button data-copy="id-of-a-box" data-copied="Copied">: puts the box's text on the
+  // clipboard and says so on the button for a moment.
+  Array.prototype.forEach.call(document.querySelectorAll("button[data-copy]"), function (button) {
+    var source = document.getElementById(button.dataset.copy);
+    if (!source || !navigator.clipboard) {
+      button.hidden = true; // nothing to copy with: the box can still be selected by hand
+      return;
+    }
+    var label = button.textContent;
+    button.addEventListener("click", function () {
+      navigator.clipboard.writeText(source.value).then(function () {
+        button.textContent = button.dataset.copied;
+        setTimeout(function () { button.textContent = label; }, 2000);
+      });
+    });
+  });
+
   // A form that came back with something wrong: the first wrong box is brought into view
   // and given the cursor, so that the message beside it is what a person (and a screen
   // reader) meets first. A message about the whole form is brought into view instead.

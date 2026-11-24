@@ -32,6 +32,7 @@ will not let anyone copy from.)
                 {% endslot %}
                 {% slot value %}{{ form.secret }}{% endslot %}
                 {% slot help_text %}
+                    <button type="button" class="button secondary small" data-copy="authenticator_secret" data-copied="{% translate 'Copied' %}">{% translate "Copy Key" %}</button>
                     {% translate "Anyone with this key can make your codes. There is no need to keep it once the app is set up." %}
                 {% endslot %}
             {% endelement %}

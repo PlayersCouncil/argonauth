@@ -14,7 +14,7 @@
         <link rel="stylesheet" href="{% static 'argonauth.css' %}">
         <script src="{% static 'argonauth.js' %}" defer></script>
         {# Without JavaScript the site is not offered at all, rather than behaving differently (Ketura, 2026-11-22) #}
-        <noscript><link rel="stylesheet" href="{% static 'nojs.css' %}"></noscript>
+        {% block noscript_head %}<noscript><link rel="stylesheet" href="{% static 'nojs.css' %}"></noscript>{% endblock noscript_head %}
         {% block extra_head %}{% endblock extra_head %}
     </head>
     {% comment %}
@@ -25,12 +25,14 @@
     {% endcomment %}
     <body hidden data-show="{% trans 'Show' %}" data-hide="{% trans 'Hide' %}">
         {% include "_topbar.html" %}
+        {% block noscript_body %}
         <noscript>
             <div class="nojs">
                 <h1>{% trans "JavaScript is switched off" %}</h1>
                 <p>{% trans "This site needs JavaScript. Allow it for this site in your browser or script blocker, then reload the page." %}</p>
             </div>
         </noscript>
+        {% endblock noscript_body %}
         <div class="mid">
             {% block shell %}
                 <main class="page">
