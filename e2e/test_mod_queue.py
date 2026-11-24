@@ -124,6 +124,7 @@ def test_an_admin_declines_with_a_note_and_can_reopen(page: Page, base_url, memb
     expect(queue_item(page, title).locator(".badge")).to_have_text("Open")
     # A username request has no "Mark Addressed": the person was promised an answer
     expect(queue_item(page, title).get_by_role("button", name="Mark Addressed")).to_have_count(0)
+    queue_item(page, title).locator("textarea").fill("Browser test: too close to another player's name.")
     queue_item(page, title).get_by_role("button", name="Decline").click()
     confirm_dialog(page)
     expect(page.locator(".messages")).to_contain_text("Declined.")

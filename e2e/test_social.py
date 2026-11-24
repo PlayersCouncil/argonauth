@@ -114,7 +114,7 @@ def arrive_with_matching_email(page: Page, base_url, member, uid=None):
 def test_matching_email_is_not_signed_in_and_wrong_password_connects_nothing(page: Page, base_url, member):
     arrive_with_matching_email(page, base_url, member)
     page.fill("#id_pw-password", "not the password at all")
-    page.locator("#connect-password-form button").click()
+    page.locator("#connect-password-form button[type=submit]").click()
     expect(page.locator("#connect-password-form .errorlist")).to_be_visible()
     page.goto(base_url + "/")
     expect(page).to_have_url(re.compile(r"/accounts/login/"))
@@ -124,7 +124,7 @@ def test_matching_email_and_the_right_password_connects(page: Page, base_url, me
     uid = new_uid()
     arrive_with_matching_email(page, base_url, member, uid)
     page.fill("#id_pw-password", member.password)
-    page.locator("#connect-password-form button").click()
+    page.locator("#connect-password-form button[type=submit]").click()
     expect(page.locator(".messages")).to_contain_text("Dummy is now connected to your account.")
     expect(page.locator(".top-user")).to_have_text(member.display_name)
     mail.latest(member.email, "Third-Party Account Connected")

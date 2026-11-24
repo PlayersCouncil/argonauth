@@ -154,9 +154,10 @@ def test_admin_removes_a_lost_two_factor_with_a_reason(page: Page, base_url, mem
     enable_two_factor(page, base_url)
     sign_out(page, base_url)
     # The person knows the password and is stuck at the second step; nothing on the page offers a way round
+    # (it does say a recovery code works in the same box: that is the second factor, not a way round it)
     sign_in(page, base_url, member.username, member.password)
     expect(page).to_have_url(re.compile(r"/accounts/2fa/authenticate/"))
-    expect(page.locator("main")).not_to_contain_text(re.compile("email|reset|lost", re.I))
+    expect(page.locator("main")).not_to_contain_text(re.compile("email|reset", re.I))
 
     admin_find_user(admin_page, base_url, member.username)
     expect(admin_page.locator(".field-two_factor .readonly")).to_have_text("On")
