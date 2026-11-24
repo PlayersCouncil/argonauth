@@ -1,10 +1,12 @@
 """Subclasses of allauth's own forms. Kept apart from forms.py, which allauth
 imports while its own forms module is still loading (ACCOUNT_SIGNUP_FORM_CLASS)."""
+import hashlib
 import time
 
 from django import forms
 from django.conf import settings
 from django.core import signing
+from django.core.cache import cache
 from django.utils.translation import gettext_lazy as _
 
 from allauth.account.adapter import get_adapter
@@ -60,12 +62,15 @@ _stamp = signing.TimestampSigner(salt="argonauth.signup.rendered")
 
 
 class SignupForm(TakenMeansVerified, AllauthSignupForm):
-    """Sign-up, refusing forms that come back faster than a person could fill them.
+    """Sign-up, with a form that cannot be sent back faster than a person could fill it.
 
-    The form carries a signed note of when it was drawn. One returned sooner
-    than SIGNUP_MIN_SECONDS later, or with the note missing, forged or stale,
-    is treated exactly like a filled honeypot: the sender sees the normal
-    "check your email" page, and nothing is created or sent.
+    The form carries a signed note of when it was drawn. One returned sooner than
+    SIGNUP_MIN_SECONDS later, with the note older than SIGNUP_MAX_SECONDS, or with a note
+    that was already used for a sign-up, is shown again with a sentence saying so and a
+    fresh note: pressing Register again is enough. (Until the audit of 2026-11-23 such
+    a form was answered with the "check your email" page and nothing was made, which is
+    right for the hidden honeypot field and wrong for this: a password manager fills
+    the form in under two seconds, and people leave tabs open overnight.)
     """
 
     rendered = forms.CharField(widget=forms.HiddenInput, required=False)
@@ -74,19 +79,43 @@ class SignupForm(TakenMeansVerified, AllauthSignupForm):
         super().__init__(*args, **kwargs)
         self.fields["rendered"].initial = _stamp.sign("signup")
 
-    def _came_back_too_fast(self):
-        minimum = settings.SIGNUP_MIN_SECONDS
-        if not minimum:
-            return False
-        value = self.cleaned_data.get("rendered") or ""
+    def _stamp_fault(self):
+        """None, or which sentence to show."""
+        if not settings.SIGNUP_MIN_SECONDS:
+            return None
+        value = self.data.get("rendered") or ""
         try:
             _stamp.unsign(value, max_age=settings.SIGNUP_MAX_SECONDS)
         except signing.BadSignature:  # missing, forged, or older than the maximum
-            return True
+            return "stale"
+        if cache.get(_used_key(value)):
+            return "stale"
         drawn_at = signing.b62_decode(value.rsplit(":", 2)[1])
-        return time.time() - drawn_at < minimum
+        return "fast" if time.time() - drawn_at < settings.SIGNUP_MIN_SECONDS else None
+
+    def clean(self):
+        cleaned = super().clean()
+        fault = self._stamp_fault()
+        if fault:
+            if fault == "stale":
+                # A new note in place of the old one; it is old enough by the time a person reads this
+                self.data = self.data.copy()
+                self.data["rendered"] = _stamp.sign("signup")
+            self.add_error(None, self.STAMP_MESSAGES[fault])
+        return cleaned
+
+    STAMP_MESSAGES = {
+        "fast": _("That was quick! Please check your details and press Register again."),
+        "stale": _("This page had been open for a while. Please check your details and press Register again."),
+    }
 
     def try_save(self, request):
-        if self._came_back_too_fast():
+        # One note, one sign-up: a note cannot be fetched once and used for a stream of them
+        value = self.data.get("rendered") or ""
+        if settings.SIGNUP_MIN_SECONDS and not cache.add(_used_key(value), 1, settings.SIGNUP_MAX_SECONDS):
             return None, get_adapter().respond_email_verification_sent(request, None)
         return super().try_save(request)
+
+
+def _used_key(stamp):
+    return "signup-stamp-used:" + hashlib.sha256(stamp.encode()).hexdigest()

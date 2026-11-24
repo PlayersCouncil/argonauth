@@ -21,6 +21,8 @@ from allauth.account.adapter import get_adapter
 from allauth.account.internal.flows import email_verification
 from allauth.account.models import EmailAddress
 
+from . import emails
+
 SESSION_KEY = "argonauth_verifying"
 
 
@@ -78,7 +80,9 @@ def send_again(request):
         address = EmailAddress.objects.filter(user_id=state["user"], email__iexact=email, verified=False).first()
         if address is not None:
             email_verification.send_verification_email_to_address(request, address)
-    elif email_verification.handle_verification_email_rate_limit(request, email):
+    elif emails.verified_owner(email) and email_verification.handle_verification_email_rate_limit(request, email):
+        # Only where there is such an account. This branch is also reached after a form
+        # caught by the honeypot, with an address nobody has: then nothing is sent at all.
         get_adapter().send_account_already_exists_mail(email)
     _stamp(email)
     return email
