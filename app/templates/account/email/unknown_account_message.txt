@@ -1,0 +1,9 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n %}
+{% block content %}{% autoescape off %}{% blocktranslate %}Someone, maybe you, asked to reset the password of a PC account with this email address ({{ email }}). No PC account uses this address, so there is no password to reset.{% endblocktranslate %}
+
+{% trans "If you'd like an account, you can register here:" %}
+
+{{ signup_url }}
+
+{% trans "If it wasn't you, ignore this email. Nothing has changed." %}{% endautoescape %}{% endblock content %}

@@ -32,3 +32,11 @@ def code_button_wait(context):
 
     request = context.get("request")
     return codes.button_wait(request) if request is not None and hasattr(request, "session") else 0
+
+
+@register.filter
+def browser(user_agent):
+    """A User-Agent header as "Firefox on Windows" (accounts/useragent.py)."""
+    from accounts.useragent import describe
+
+    return describe(user_agent)

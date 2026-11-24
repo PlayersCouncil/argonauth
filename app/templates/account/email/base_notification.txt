@@ -1,0 +1,22 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n argonauth %}
+{% comment %}
+    Every security notice: allauth's, and through it the two-factor and connected-login ones.
+    One action line for "this wasn't me", the browser in words, the time with its zone
+    (audit U-41). `pc_account` is added by accounts/adapter.py, send_notification_mail.
+{% endcomment %}
+{% block content %}{% autoescape off %}{% blocktranslate with name=pc_account.username %}A change was made to your PC account ({{ name }}):{% endblocktranslate %}
+
+    {% block notification_message %}{% endblock notification_message %}
+
+{% trans "If this was you, there is nothing more to do." %}
+
+{% blocktranslate with address=contact_email %}If this wasn't you, reset your password straight away, and write to {{ address }} to tell us:{% endblocktranslate %}
+
+{{ reset_url }}
+
+{% trans "Where the change was made from:" %}
+
+- {% trans "Browser:" %} {{ user_agent|browser }}
+- {% trans "IP address:" %} {{ ip }}
+- {% trans "Time:" %} {{ timestamp|date:"j F Y, H:i T" }}{% endautoescape %}{% endblock content %}

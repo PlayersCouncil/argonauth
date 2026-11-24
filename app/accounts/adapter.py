@@ -135,6 +135,20 @@ class AccountAdapter(DefaultAccountAdapter):
     NEVER_WANTED_TWICE = ("account/email/unknown_account", "account/email/account_already_exists")
 
     def send_mail(self, template_prefix, email, context):
+        # What the emails' own words need (templates/account/email/): where to write, and
+        # the reset link the security notices point to (audit U-41)
+        context = {
+            "site_url": settings.SITE_URL,
+            "contact_email": settings.CONTACT_EMAIL,
+            "reset_url": settings.SITE_URL + reverse("account_reset_password"),
+            **context,
+        }
+        if template_prefix == "account/email/email_confirmation" and context.get("user") is not None:
+            # Also sent for the person's own sign-up (sent again, or at sign-in): that account
+            # has no verified address yet. One that has is adding this address (audit U-27).
+            from allauth.account.models import EmailAddress
+
+            context["adding"] = EmailAddress.objects.filter(user=context["user"], verified=True).exists()
         if template_prefix in self.CAUSED_BY_STRANGERS:
             from allauth.core import context as allauth_context
 
@@ -145,6 +159,10 @@ class AccountAdapter(DefaultAccountAdapter):
             if template_prefix in self.NEVER_WANTED_TWICE and not allow("mail-unwanted", email.lower(), *settings.UNWANTED_MAIL_PER_RECIPIENT):
                 return
         super().send_mail(template_prefix, email, context)
+
+    def send_notification_mail(self, template_prefix, user, context=None, email=None):
+        # The security notices name the account they are about (templates/account/email/base_notification.txt)
+        super().send_notification_mail(template_prefix, user, {**(context or {}), "pc_account": user}, email)
 
     def get_http_user_agent(self, request):
         # Printed in security emails ("a new sign-in from ..."): what a browser claims to

@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% trans "No PC Account Uses This Address" %}{% endautoescape %}

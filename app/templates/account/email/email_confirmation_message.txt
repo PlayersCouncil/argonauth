@@ -1,0 +1,18 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n %}
+{% comment %}
+    Two cases (accounts/adapter.py, send_mail): someone's own new account, or an account that
+    already has a confirmed address `adding` this one, which may be somebody else's. For the
+    second, the behaviour was decided (ACC-13); the words are audit U-27.
+{% endcomment %}
+{% block content %}{% autoescape off %}{% if adding %}{% blocktranslate with name=user.username %}Someone asked to add this email address ({{ email }}) to their PC account, {{ name }}.{% endblocktranslate %}
+
+{% trans "If that was you, confirm the address by opening this link:" %}
+
+{{ activate_url }}
+
+{% trans "If it wasn't you, ignore this email. Nothing changes, and any PC account of your own is not affected." %}{% else %}{% blocktranslate with name=user.username %}To finish setting up your PC account ({{ name }}), confirm your email address by opening this link:{% endblocktranslate %}
+
+{{ activate_url }}
+
+{% trans "If you didn't register, ignore this email. Nothing more will happen." %}{% endif %}{% endautoescape %}{% endblock content %}

@@ -169,6 +169,9 @@ def test_connected_logins_is_hyphenated_and_connecting_names_the_service():
     page = browser.get(response["Location"], follow=True).content.decode()
     assert "Dummy is connected. You can now use it to sign in." in page
     assert "The third-party account has been connected." not in page
+    [notice] = [m for m in mail.outbox if "Connected" in m.subject]
+    assert notice.subject == "[PC Account] Dummy Login Connected"
+    assert "    Dummy was connected to it, and can now be used to sign in." in notice.body
 
 
 # --- U-38: a broken sign-in link from an app --------------------------------------------------
@@ -267,3 +270,86 @@ def test_someone_who_never_asked_sees_only_the_form():
     browser, _ = signed_in()
     page = browser.get("/username/").content.decode()
     assert "last request" not in page
+
+
+# --- U-27, U-41: the emails --------------------------------------------------------------------
+
+FIREFOX = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0"
+
+
+def add_address(browser, email):
+    response = browser.post("/accounts/email/", {"action_add": "", "email": email})
+    if "/accounts/reauthenticate/" in response.get("Location", ""):
+        browser.post(response["Location"], {"password": PASSWORD})
+        response = browser.post("/accounts/email/", {"action_add": "", "email": email})
+    return response
+
+
+def test_an_added_address_is_told_someone_asked_to_add_it_and_that_ignoring_is_safe():
+    browser, _ = signed_in()
+    mail.outbox.clear()
+    add_address(browser, "sam@example.com")
+    [sent] = mail.outbox
+    assert sent.to == ["sam@example.com"] and sent.subject == "[PC Account] Confirm Your Email Address"
+    assert "Someone asked to add this email address (sam@example.com) to their PC account, frodo." in sent.body
+    assert "If it wasn't you, ignore this email. Nothing changes, and any PC account of your own is not affected." in sent.body
+    assert "register an account" not in sent.body and "/accounts/confirm-email/" in sent.body
+
+
+def test_a_new_account_is_asked_to_finish_setting_up():
+    from .helpers import sign_up, verification_link
+
+    sign_up(Browser())
+    [sent] = mail.outbox
+    assert "To finish setting up your PC account (Frodo), confirm your email address by opening this link:" in sent.body
+    assert "Someone asked to add" not in sent.body
+    assert verification_link()
+
+
+def test_a_security_notice_says_what_to_do_names_the_browser_and_gives_the_time_zone():
+    browser, _ = signed_in()
+    mail.outbox.clear()
+    new = "another long passphrase"
+    browser.post(
+        "/accounts/password/change/", {"oldpassword": PASSWORD, "password1": new, "password2": new}, HTTP_USER_AGENT=FIREFOX
+    )
+    [sent] = mail.outbox
+    assert sent.subject == "[PC Account] Password Changed"
+    assert sent.body.startswith("A change was made to your PC account (frodo):\n\n    Its password was changed.")
+    assert "If this wasn't you, reset your password straight away, and write to accounts@lotrtcgpc.net to tell us:" in sent.body
+    assert "/accounts/password/reset/\n" in sent.body
+    assert "- Browser: Firefox on Windows\n" in sent.body
+    assert " UTC\n" in sent.body
+    assert "proper security precautions" not in sent.body and "Gecko" not in sent.body
+
+
+def test_the_reset_and_already_registered_emails_are_in_plain_words():
+    from .helpers import sign_up
+
+    make_user()
+    Browser().post("/accounts/password/reset/", {"email": "frodo@example.com"})
+    sign_up(Browser(), username="Frodo2", email="frodo@example.com")
+    reset, exists = mail.outbox
+    assert reset.subject == "[PC Account] Reset Your Password"
+    assert "To choose a new password, open this link:" in reset.body
+    assert exists.subject == "[PC Account] You Already Have a PC Account"
+    assert "signup" not in exists.body and "password forgotten procedure" not in exists.body
+    assert "There is already an account with this address, so no new one was made." in exists.body
+
+
+@pytest.mark.parametrize(
+    "claimed, words",
+    [
+        (FIREFOX, "Firefox on Windows"),
+        ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", "Safari on iPhone"),
+        ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0", "Edge on Windows"),
+        ("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", "Chrome on Android"),
+        ("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15", "Safari on Mac"),
+        ("curl/8.5.0", "an unknown browser"),
+        ("", "an unknown browser"),
+    ],
+)
+def test_browsers_are_named_as_people_know_them(claimed, words):
+    from accounts.useragent import describe
+
+    assert describe(claimed) == words
