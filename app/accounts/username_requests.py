@@ -43,16 +43,32 @@ def request_change(user, requested, reason):
     )
 
 
+def last_decision(user):
+    """The most recent request an admin approved or declined, for the person's own page
+    (audit U-25): {"action", "at", "previous", "requested", "note"}, or None."""
+    decided = ("approved", "declined")
+    for item in Item.objects.filter(kind=KIND, subject=user, status=Item.ADDRESSED).order_by("-updated_at", "-pk")[:5]:
+        event = item.events.filter(action__in=decided).order_by("-at", "-pk").first()
+        if event is not None:
+            return {
+                "action": event.action, "at": event.at, "note": event.note,
+                "previous": item.data.get("current", ""), "requested": item.data.get("requested", ""),
+            }
+    return None
+
+
 def withdraw(item, user):
     queue.address(item, user, action=queue.WITHDRAWN)
 
 
-def _tell(user, template, context):
+def _tell(user, subject, template, context):
+    """`subject` is called in the person's language. Each decision has its own, so that the
+    inbox shows which way it went (audit U-25)."""
     if not user.email:
         return
     with translation.override(user.language):
         send_mail(
-            settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _("Your username request"),
+            settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + subject(),
             render_to_string(template, {**context, "user": user, "site_url": settings.SITE_URL}),
             None,
             [user.email],
@@ -71,7 +87,12 @@ def _approve(item, by, note):
     user.username_changed_at = timezone.now()
     user.save()
     hold_previous_username(user, previous)
-    _tell(user, "account/email/username_request_approved.txt", {"previous": previous, "note": note})
+    _tell(
+        user,
+        lambda: _("Your new username is %(name)s") % {"name": requested},
+        "account/email/username_request_approved.txt",
+        {"previous": previous, "note": note},
+    )
     return _("%(previous)s is now %(requested)s, and has been emailed.") % {"previous": previous, "requested": requested}
 
 
@@ -79,6 +100,7 @@ def _decline(item, by, note):
     if item.subject is not None and not item.subject.erased_at:
         _tell(
             item.subject,
+            lambda: _("Your username request was declined"),
             "account/email/username_request_declined.txt",
             {"requested": item.data["requested"], "note": note},
         )

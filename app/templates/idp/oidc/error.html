@@ -1,0 +1,28 @@
+{% extends "idp/oidc/base.html" %}
+{% load i18n %}
+{% comment %}
+    An app sent someone here with a sign-in or sign-out link that is wrong: a stale bookmark,
+    an app set up badly. The person is told in plain words; the reason, in English, is for
+    whoever runs that app, under Details (audit U-38). Also allauth's own errors from the
+    same endpoints (oidc/views.py, _refuse; allauth's respond_html_error).
+{% endcomment %}
+{% block head_title %}{% url 'idp:oidc:logout' as logout_url %}{% if request.path == logout_url %}{% trans "This Sign-Out Link Doesn't Work" %}{% else %}{% trans "This Sign-In Link Doesn't Work" %}{% endif %}{% endblock head_title %}
+{% block content %}
+    {% url 'idp:oidc:logout' as logout_url %}
+    {% if request.path == logout_url %}
+        <h1>{% trans "This Sign-Out Link Doesn't Work" %}</h1>
+        <p>{% trans "This sign-out link is broken or out of date, so nothing was changed. Go back to the site you came from and try again." %}</p>
+    {% else %}
+        <h1>{% trans "This Sign-In Link Doesn't Work" %}</h1>
+        <p>{% trans "This sign-in link is broken or out of date. Go back to the site you came from and try again." %}</p>
+    {% endif %}
+    <details>
+        <summary>{% trans "Details, for the people who run that site" %}</summary>
+        {% if error_form %}
+            <div translate="no">{{ error_form.errors }}</div>
+        {% else %}
+            <p translate="no">{{ error.description }}</p>
+        {% endif %}
+    </details>
+    {% include "accounts/_way_on.html" %}
+{% endblock content %}

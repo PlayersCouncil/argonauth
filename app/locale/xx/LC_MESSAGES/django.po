@@ -30,6 +30,38 @@ msgstr ""
 "##Too many wrong passwords. Wait %(time)s and try again, or use \"Forgot "
 "your password?\".##"
 
+msgid ""
+"You can't sign in until your email address is confirmed, so we've sent you "
+"the link again."
+msgstr ""
+"##You can't sign in until your email address is confirmed, so we've sent you "
+"the link again.##"
+
+msgid ""
+"You can't sign in until your email address is confirmed. Follow the link in "
+"the email we sent you."
+msgstr ""
+"##You can't sign in until your email address is confirmed. Follow the link "
+"in the email we sent you.##"
+
+msgid "Email addresses"
+msgstr "##Email addresses##"
+
+msgid "Connected logins"
+msgstr "##Connected logins##"
+
+msgid "Access"
+msgstr "##Access##"
+
+msgid "Password"
+msgstr "##Password##"
+
+msgid "Groups and permissions"
+msgstr "##Groups and permissions##"
+
+msgid "Dates"
+msgstr "##Dates##"
+
 msgid "Username or email"
 msgstr "##Username or email##"
 
@@ -53,15 +85,26 @@ msgstr ""
 msgid "That username was taken a moment ago. Choose another."
 msgstr "##That username was taken a moment ago. Choose another.##"
 
+msgid ""
+"You can't remove your only way to sign in. Set a password first, then remove "
+"this login."
+msgstr ""
+"##You can't remove your only way to sign in. Set a password first, then "
+"remove this login.##"
+
+msgid ""
+"You can't remove this login until your account has a confirmed email "
+"address. Add one under Email Addresses first."
+msgstr ""
+"##You can't remove this login until your account has a confirmed email "
+"address. Add one under Email Addresses first.##"
+
 #, python-format
 msgid "%(provider)s is now connected to your account."
 msgstr "##%(provider)s is now connected to your account.##"
 
 msgid "Username"
 msgstr "##Username##"
-
-msgid "Password"
-msgstr "##Password##"
 
 msgid "Display name"
 msgstr "##Display name##"
@@ -106,6 +149,13 @@ msgstr "##That is your username already.##"
 msgid "Code from the email"
 msgstr "##Code from the email##"
 
+msgid ""
+"You were signed out, because your password was changed or this browser was "
+"signed out from another one. Sign in again to carry on."
+msgstr ""
+"##You were signed out, because your password was changed or this browser was "
+"signed out from another one. Sign in again to carry on.##"
+
 msgid "username"
 msgstr "##username##"
 
@@ -128,15 +178,26 @@ msgstr "##That username was in use recently and isn't available yet.##"
 msgid "%(browser)s on %(system)s"
 msgstr "##%(browser)s on %(system)s##"
 
-msgid "Your username request"
-msgstr "##Your username request##"
+#, python-format
+msgid "a browser on %(system)s"
+msgstr "##a browser on %(system)s##"
+
+msgid "an unknown browser"
+msgstr "##an unknown browser##"
 
 msgid "That account no longer exists. Mark the item addressed instead."
 msgstr "##That account no longer exists. Mark the item addressed instead.##"
 
 #, python-format
+msgid "Your new username is %(name)s"
+msgstr "##Your new username is %(name)s##"
+
+#, python-format
 msgid "%(previous)s is now %(requested)s, and has been emailed."
 msgstr "##%(previous)s is now %(requested)s, and has been emailed.##"
+
+msgid "Your username request was declined"
+msgstr "##Your username request was declined##"
 
 #, python-format
 msgid "Declined. %(name)s has been emailed, with your note if you wrote one."
@@ -307,8 +368,8 @@ msgstr "##Write the note first.##"
 msgid "That can't be done to this item any more."
 msgstr "##That can't be done to this item any more.##"
 
-msgid "That request didn't make sense"
-msgstr "##That request didn't make sense##"
+msgid "That Request Didn't Make Sense"
+msgstr "##That Request Didn't Make Sense##"
 
 msgid ""
 "Something about the request was malformed. Going back and trying again "
@@ -317,18 +378,15 @@ msgstr ""
 "##Something about the request was malformed. Going back and trying again "
 "usually fixes it.##"
 
-msgid "Go to your account"
-msgstr "##Go to your account##"
-
-msgid "Not allowed"
-msgstr "##Not allowed##"
+msgid "Not Allowed"
+msgstr "##Not Allowed##"
 
 msgid ""
-"You don't have access to this page, or the form you sent had expired. Go "
-"back, reload, and try again."
+"Your account doesn't have access to this page. Some pages are for Council "
+"admins only."
 msgstr ""
-"##You don't have access to this page, or the form you sent had expired. Go "
-"back, reload, and try again.##"
+"##Your account doesn't have access to this page. Some pages are for Council "
+"admins only.##"
 
 msgid "That page was out of date"
 msgstr "##That page was out of date##"
@@ -344,21 +402,25 @@ msgstr ""
 msgid "Open The Page Again"
 msgstr "##Open The Page Again##"
 
-msgid "Nothing here"
-msgstr "##Nothing here##"
-
-msgid "There's no page at this address."
-msgstr "##There's no page at this address.##"
-
-msgid "Too many tries"
-msgstr "##Too many tries##"
+msgid "Nothing Here"
+msgstr "##Nothing Here##"
 
 msgid ""
-"That's more attempts than we allow in a short time. Wait a few minutes, then "
-"try again."
+"There's no page at this address. If you followed a link, it may be old or "
+"mistyped."
 msgstr ""
-"##That's more attempts than we allow in a short time. Wait a few minutes, "
-"then try again.##"
+"##There's no page at this address. If you followed a link, it may be old or "
+"mistyped.##"
+
+msgid "Too Many Tries"
+msgstr "##Too Many Tries##"
+
+msgid ""
+"That's more attempts than we allow in a short time. Wait a minute, then try "
+"again."
+msgstr ""
+"##That's more attempts than we allow in a short time. Wait a minute, then "
+"try again.##"
 
 msgid "Your Player's Council account"
 msgstr "##Your Player's Council account##"
@@ -383,6 +445,30 @@ msgstr "##Sign Out##"
 
 msgid "Language"
 msgstr "##Language##"
+
+msgid "Account Switched Off"
+msgstr "##Account Switched Off##"
+
+msgid ""
+"This account has been switched off by a Council admin, so you can't sign in "
+"with it."
+msgstr ""
+"##This account has been switched off by a Council admin, so you can't sign "
+"in with it.##"
+
+#, python-format
+msgid ""
+"If you think this is a mistake, write to <a href=\"mailto:%(address)s\" "
+"translate=\"no\">%(address)s</a> from the account's email address."
+msgstr ""
+"##If you think this is a mistake, write to <a href=\"mailto:%(address)s\" "
+"translate=\"no\">%(address)s</a> from the account's email address.##"
+
+msgid "Confirm It's You"
+msgstr "##Confirm It's You##"
+
+msgid "Other Ways to Confirm"
+msgstr "##Other Ways to Confirm##"
 
 #, python-format
 msgid "Connect %(provider)s"
@@ -501,6 +587,49 @@ msgstr ""
 
 #, python-format
 msgid ""
+"Someone, maybe you, tried to register a new PC account with this email "
+"address (%(email)s). There is already an account with this address, so no "
+"new one was made."
+msgstr ""
+"##Someone, maybe you, tried to register a new PC account with this email "
+"address (%(email)s). There is already an account with this address, so no "
+"new one was made.##"
+
+msgid "If you've forgotten your password, choose a new one here:"
+msgstr "##If you've forgotten your password, choose a new one here:##"
+
+msgid "If it wasn't you, ignore this email. Nothing has changed."
+msgstr "##If it wasn't you, ignore this email. Nothing has changed.##"
+
+#, python-format
+msgid "A change was made to your PC account (%(name)s):"
+msgstr "##A change was made to your PC account (%(name)s):##"
+
+msgid "If this was you, there is nothing more to do."
+msgstr "##If this was you, there is nothing more to do.##"
+
+#, python-format
+msgid ""
+"If this wasn't you, reset your password straight away, and write to "
+"%(address)s to tell us:"
+msgstr ""
+"##If this wasn't you, reset your password straight away, and write to "
+"%(address)s to tell us:##"
+
+msgid "Where the change was made from:"
+msgstr "##Where the change was made from:##"
+
+msgid "Browser:"
+msgstr "##Browser:##"
+
+msgid "IP address:"
+msgstr "##IP address:##"
+
+msgid "Time:"
+msgstr "##Time:##"
+
+#, python-format
+msgid ""
 "Someone signed in with %(provider)s using this email address and asked to "
 "connect it to your PC account.\n"
 "\n"
@@ -526,16 +655,76 @@ msgstr ""
 "will be without the code.##"
 
 #, python-format
-msgid ""
-"You're receiving this email because user %(user_display)s has given your "
-"email address to register an account on %(site_domain)s."
+msgid "Its main email address was changed from %(from_email)s to %(to_email)s."
 msgstr ""
-"##You're receiving this email because user %(user_display)s has given your "
-"email address to register an account on %(site_domain)s.##"
+"##Its main email address was changed from %(from_email)s to %(to_email)s.##"
 
 #, python-format
-msgid "To confirm this is correct, go to %(activate_url)s"
-msgstr "##To confirm this is correct, go to %(activate_url)s##"
+msgid ""
+"Someone asked to add this email address (%(email)s) to their PC account, "
+"%(name)s."
+msgstr ""
+"##Someone asked to add this email address (%(email)s) to their PC account, "
+"%(name)s.##"
+
+msgid "If that was you, confirm the address by opening this link:"
+msgstr "##If that was you, confirm the address by opening this link:##"
+
+msgid ""
+"If it wasn't you, ignore this email. Nothing changes, and any PC account of "
+"your own is not affected."
+msgstr ""
+"##If it wasn't you, ignore this email. Nothing changes, and any PC account "
+"of your own is not affected.##"
+
+#, python-format
+msgid ""
+"To finish setting up your PC account (%(name)s), confirm your email address."
+msgstr ""
+"##To finish setting up your PC account (%(name)s), confirm your email "
+"address.##"
+
+msgid "If you didn't register, ignore this email. Nothing more will happen."
+msgstr ""
+"##If you didn't register, ignore this email. Nothing more will happen.##"
+
+#, python-format
+msgid ""
+"To finish setting up your PC account (%(name)s), confirm your email address "
+"by opening this link:"
+msgstr ""
+"##To finish setting up your PC account (%(name)s), confirm your email "
+"address by opening this link:##"
+
+#, python-format
+msgid "The email address %(deleted_email)s was removed from it."
+msgstr "##The email address %(deleted_email)s was removed from it.##"
+
+msgid "Its password was changed."
+msgstr "##Its password was changed.##"
+
+msgid ""
+"Someone, maybe you, asked to reset the password of your PC account. To "
+"choose a new password, open this link:"
+msgstr ""
+"##Someone, maybe you, asked to reset the password of your PC account. To "
+"choose a new password, open this link:##"
+
+#, python-format
+msgid "Your username is %(username)s."
+msgstr "##Your username is %(username)s.##"
+
+msgid ""
+"If you didn't ask for this, ignore this email. Your password stays as it is."
+msgstr ""
+"##If you didn't ask for this, ignore this email. Your password stays as it "
+"is.##"
+
+msgid "Reset Your Password"
+msgstr "##Reset Your Password##"
+
+msgid "Its password was reset, with a link sent by email."
+msgstr "##Its password was reset, with a link sent by email.##"
 
 #, python-format
 msgid ""
@@ -552,6 +741,9 @@ msgstr ""
 "choose one only you know.\n"
 "\n"
 "If you did not ask for this, tell a Council admin straight away.##"
+
+msgid "A password was set on it."
+msgstr "##A password was set on it.##"
 
 #, python-format
 msgid ""
@@ -572,6 +764,19 @@ msgstr ""
 "\n"
 "If you did not ask for this, change your password and tell a Council admin "
 "straight away.##"
+
+#, python-format
+msgid ""
+"Someone, maybe you, asked to reset the password of a PC account with this "
+"email address (%(email)s). No PC account uses this address, so there is no "
+"password to reset."
+msgstr ""
+"##Someone, maybe you, asked to reset the password of a PC account with this "
+"email address (%(email)s). No PC account uses this address, so there is no "
+"password to reset.##"
+
+msgid "If you'd like an account, you can register here:"
+msgstr "##If you'd like an account, you can register here:##"
 
 #, python-format
 msgid ""
@@ -670,6 +875,61 @@ msgstr ""
 msgid "Stay Signed In"
 msgstr "##Stay Signed In##"
 
+msgid "Password Reset"
+msgstr "##Password Reset##"
+
+msgid ""
+"Enter the email address on your account, and we'll email you a link to "
+"choose a new password."
+msgstr ""
+"##Enter the email address on your account, and we'll email you a link to "
+"choose a new password.##"
+
+msgid "Reset My Password"
+msgstr "##Reset My Password##"
+
+#, python-format
+msgid ""
+"Trouble resetting your password? Write to <a href=\"mailto:%(address)s\" "
+"translate=\"no\">%(address)s</a> from the email address on your account."
+msgstr ""
+"##Trouble resetting your password? Write to <a href=\"mailto:%(address)s\" "
+"translate=\"no\">%(address)s</a> from the email address on your account.##"
+
+msgid ""
+"We've sent you an email with a link to choose a new password. If it isn't in "
+"your inbox, look in your spam folder."
+msgstr ""
+"##We've sent you an email with a link to choose a new password. If it isn't "
+"in your inbox, look in your spam folder.##"
+
+#, python-format
+msgid ""
+"Nothing after a few minutes? Write to <a href=\"mailto:%(address)s\" "
+"translate=\"no\">%(address)s</a> from the email address on your account."
+msgstr ""
+"##Nothing after a few minutes? Write to <a href=\"mailto:%(address)s\" "
+"translate=\"no\">%(address)s</a> from the email address on your account.##"
+
+msgid "This Link Has Already Been Used or Has Expired"
+msgstr "##This Link Has Already Been Used or Has Expired##"
+
+msgid "Change Password"
+msgstr "##Change Password##"
+
+msgid ""
+"Each password reset link works only once, and only for a limited time. Ask "
+"for a new one."
+msgstr ""
+"##Each password reset link works only once, and only for a limited time. Ask "
+"for a new one.##"
+
+msgid "Send a New Link"
+msgstr "##Send a New Link##"
+
+msgid "Cancel"
+msgstr "##Cancel##"
+
 msgid "Password Changed"
 msgstr "##Password Changed##"
 
@@ -679,6 +939,32 @@ msgid ""
 msgstr ""
 "##Your new password is set. Anywhere else you were signed in has been signed "
 "out.##"
+
+msgid ""
+"Enter your password again to continue. We ask for it before any change to "
+"how you sign in."
+msgstr ""
+"##Enter your password again to continue. We ask for it before any change to "
+"how you sign in.##"
+
+msgid "Continue"
+msgstr "##Continue##"
+
+msgid ""
+"Your account has no password yet. To set one, we first email you a code, to "
+"check it's you."
+msgstr ""
+"##Your account has no password yet. To set one, we first email you a code, "
+"to check it's you.##"
+
+msgid "To continue, we'll email you a code, to check it's you."
+msgstr "##To continue, we'll email you a code, to check it's you.##"
+
+msgid "Send the code to"
+msgstr "##Send the code to##"
+
+msgid "Email Me a Code"
+msgstr "##Email Me a Code##"
 
 msgid "Register"
 msgstr "##Register##"
@@ -730,6 +1016,12 @@ msgstr "##Opened the link on another device?##"
 msgid "Sign in here"
 msgstr "##Sign in here##"
 
+msgid "Back to Sign In"
+msgstr "##Back to Sign In##"
+
+msgid "Your Account"
+msgstr "##Your Account##"
+
 msgid "You're signed in. Where to?"
 msgstr "##You're signed in. Where to?##"
 
@@ -772,6 +1064,24 @@ msgstr "##Back to Profile##"
 
 #, python-format
 msgid ""
+"On %(date)s an admin approved your last request: your username changed from "
+"<strong translate=\"no\">%(old)s</strong> to <strong "
+"translate=\"no\">%(new)s</strong>. The old name no longer signs in."
+msgstr ""
+"##On %(date)s an admin approved your last request: your username changed "
+"from <strong translate=\"no\">%(old)s</strong> to <strong "
+"translate=\"no\">%(new)s</strong>. The old name no longer signs in.##"
+
+#, python-format
+msgid ""
+"On %(date)s an admin declined your last request, to change your username to "
+"<strong translate=\"no\">%(new)s</strong>."
+msgstr ""
+"##On %(date)s an admin declined your last request, to change your username "
+"to <strong translate=\"no\">%(new)s</strong>.##"
+
+#, python-format
+msgid ""
 "Your username is <strong>%(name)s</strong>. Usernames are changed by an "
 "admin: say which name you'd like and why, and you'll get an email with the "
 "decision."
@@ -782,9 +1092,6 @@ msgstr ""
 
 msgid "Send Request"
 msgstr "##Send Request##"
-
-msgid "Cancel"
-msgstr "##Cancel##"
 
 msgid "No, take me back"
 msgstr "##No, take me back##"
@@ -832,6 +1139,29 @@ msgstr "##Sessions##"
 
 msgid "Sign in or register"
 msgstr "##Sign in or register##"
+
+msgid "This Sign-Out Link Doesn't Work"
+msgstr "##This Sign-Out Link Doesn't Work##"
+
+msgid "This Sign-In Link Doesn't Work"
+msgstr "##This Sign-In Link Doesn't Work##"
+
+msgid ""
+"This sign-out link is broken or out of date, so nothing was changed. Go back "
+"to the site you came from and try again."
+msgstr ""
+"##This sign-out link is broken or out of date, so nothing was changed. Go "
+"back to the site you came from and try again.##"
+
+msgid ""
+"This sign-in link is broken or out of date. Go back to the site you came "
+"from and try again."
+msgstr ""
+"##This sign-in link is broken or out of date. Go back to the site you came "
+"from and try again.##"
+
+msgid "Details, for the people who run that site"
+msgstr "##Details, for the people who run that site##"
 
 #, python-format
 msgid ""
@@ -1174,6 +1504,9 @@ msgstr ""
 "##You can use the below accounts to sign in to this PC account.  They are "
 "used for signing in only; we do not access information on these accounts.##"
 
+msgid "Set a Password"
+msgstr "##Set a Password##"
+
 msgid "Service"
 msgstr "##Service##"
 
@@ -1184,12 +1517,44 @@ msgstr "##Connected##"
 msgid "Remove %(name)s? You will no longer be able to sign in with it."
 msgstr "##Remove %(name)s? You will no longer be able to sign in with it.##"
 
-msgid "No third party logins are connected. You sign in with your password."
+msgid "No third-party logins are connected. You sign in with your password."
 msgstr ""
-"##No third party logins are connected. You sign in with your password.##"
+"##No third-party logins are connected. You sign in with your password.##"
 
-msgid "Add Third Party Login"
-msgstr "##Add Third Party Login##"
+msgid "Add Third-Party Login"
+msgstr "##Add Third-Party Login##"
+
+#, python-format
+msgid "%(provider)s was connected to it, and can now be used to sign in."
+msgstr "##%(provider)s was connected to it, and can now be used to sign in.##"
+
+#, python-format
+msgid "%(provider)s Login Connected"
+msgstr "##%(provider)s Login Connected##"
+
+#, python-format
+msgid "%(provider)s was removed from it, and can no longer be used to sign in."
+msgstr ""
+"##%(provider)s was removed from it, and can no longer be used to sign in.##"
+
+#, python-format
+msgid "%(provider)s Login Removed"
+msgstr "##%(provider)s Login Removed##"
+
+#, python-format
+msgid "%(provider)s is connected. You can now use it to sign in."
+msgstr "##%(provider)s is connected. You can now use it to sign in.##"
+
+#, python-format
+msgid ""
+"That %(provider)s login is already connected to a different PC account, so "
+"it wasn't connected to this one."
+msgstr ""
+"##That %(provider)s login is already connected to a different PC account, so "
+"it wasn't connected to this one.##"
+
+msgid "Login removed. You can no longer sign in with it."
+msgstr "##Login removed. You can no longer sign in with it.##"
 
 #, python-format
 msgid ""
@@ -3268,9 +3633,6 @@ msgstr "##Select %s to view##"
 msgid "Date:"
 msgstr "##Date:##"
 
-msgid "Time:"
-msgstr "##Time:##"
-
 msgid "Lookup"
 msgstr "##Lookup##"
 
@@ -4951,9 +5313,6 @@ msgstr "##Use a different email address##"
 msgid "Enter Sign-In Code"
 msgstr "##Enter Sign-In Code##"
 
-msgid "Password Reset"
-msgstr "##Password Reset##"
-
 msgid "Enter Password Reset Code"
 msgstr "##Enter Password Reset Code##"
 
@@ -5053,12 +5412,24 @@ msgstr "##Your email has been confirmed.##"
 msgid "Email Confirmation"
 msgstr "##Email Confirmation##"
 
+#, python-format
+msgid ""
+"You're receiving this email because user %(user_display)s has given your "
+"email address to register an account on %(site_domain)s."
+msgstr ""
+"##You're receiving this email because user %(user_display)s has given your "
+"email address to register an account on %(site_domain)s.##"
+
 msgid ""
 "Your email verification code is listed below. Please enter it in your open "
 "browser window."
 msgstr ""
 "##Your email verification code is listed below. Please enter it in your open "
 "browser window.##"
+
+#, python-format
+msgid "To confirm this is correct, go to %(activate_url)s"
+msgstr "##To confirm this is correct, go to %(activate_url)s##"
 
 msgid "Please Confirm Your Email Address"
 msgstr "##Please Confirm Your Email Address##"
@@ -5245,18 +5616,12 @@ msgstr "##You have verified phone number %(phone)s.##"
 msgid "Primary email address set."
 msgstr "##Primary email address set.##"
 
-msgid "Change Password"
-msgstr "##Change Password##"
-
 msgid ""
 "Forgotten your password? Enter your email address below, and we'll send you "
 "an email allowing you to reset it."
 msgstr ""
 "##Forgotten your password? Enter your email address below, and we'll send "
 "you an email allowing you to reset it.##"
-
-msgid "Reset My Password"
-msgstr "##Reset My Password##"
 
 msgid "Please contact us if you have any trouble resetting your password."
 msgstr "##Please contact us if you have any trouble resetting your password.##"
@@ -5415,9 +5780,6 @@ msgstr "##Enter Device Code##"
 
 msgid "Enter the code displayed on your device."
 msgstr "##Enter the code displayed on your device.##"
-
-msgid "Continue"
-msgstr "##Continue##"
 
 msgid "Confirm Device"
 msgstr "##Confirm Device##"

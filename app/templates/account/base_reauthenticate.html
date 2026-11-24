@@ -1,0 +1,22 @@
+{% extends asking_app|yesno:"allauth/layouts/entrance.html,allauth/layouts/manage.html" %}
+{% load allauth i18n %}
+{% comment %}
+    "Prove it's still you" before a change to how the account signs in. Asked mid-task on
+    the account's own pages, so it keeps their side list (audit U-28). On the way to an
+    app that asked for a fresh sign-in (oidc/views.py, _freshness) it stays in the
+    entrance layout, like the rest of that journey.
+    The password, emailed-code and authenticator-code variants all extend this.
+{% endcomment %}
+{% block head_title %}{% trans "Confirm It's You" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Confirm It's You" %}</h1>
+    {% block reauthenticate_content %}{% endblock %}
+    {% if reauthentication_alternatives %}
+        <h2>{% trans "Other Ways to Confirm" %}</h2>
+        <div class="actions">
+            {% for alt in reauthentication_alternatives %}
+                <a class="button secondary" href="{{ alt.url }}">{{ alt.description }}</a>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock content %}

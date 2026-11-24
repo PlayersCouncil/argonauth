@@ -13,6 +13,19 @@
             </div>
         </form>
     {% else %}
+        {% if last_decision %}
+            {# What became of the last request: the person otherwise sees only a blank form again (audit U-25) #}
+            <div class="notice">
+                {% if last_decision.action == "approved" %}
+                    <p>{% blocktranslate with date=last_decision.at|date:"j F Y" old=last_decision.previous new=last_decision.requested %}On {{ date }} an admin approved your last request: your username changed from <strong translate="no">{{ old }}</strong> to <strong translate="no">{{ new }}</strong>. The old name no longer signs in.{% endblocktranslate %}</p>
+                {% else %}
+                    <p>{% blocktranslate with date=last_decision.at|date:"j F Y" new=last_decision.requested %}On {{ date }} an admin declined your last request, to change your username to <strong translate="no">{{ new }}</strong>.{% endblocktranslate %}</p>
+                {% endif %}
+                {% if last_decision.note %}
+                    <p>{% trans "The admin's note:" %} {{ last_decision.note }}</p>
+                {% endif %}
+            </div>
+        {% endif %}
         <p>{% blocktranslate with name=user.username %}Your username is <strong>{{ name }}</strong>. Usernames are changed by an admin: say which name you'd like and why, and you'll get an email with the decision.{% endblocktranslate %}</p>
         <form method="post" novalidate>
             {% csrf_token %}

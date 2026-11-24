@@ -1,0 +1,1 @@
+{% load i18n %}{% trans "Login removed. You can no longer sign in with it." %}

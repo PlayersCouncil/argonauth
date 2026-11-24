@@ -127,7 +127,7 @@ def test_disabling_an_account_ends_its_sessions_and_enabling_restores_it(page: P
     sign_in(page, base_url, member.username, "not the password")
     expect(page.locator(".field.has-error, .errorlist").first).to_contain_text("not correct")
     sign_in(page, base_url, member.username, member.password)
-    expect(page.locator("h1")).to_have_text("Account Inactive")
+    expect(page.locator("h1")).to_have_text("Account Switched Off")
     page.goto(base_url + "/")
     expect(page).to_have_url(re.compile(r"/accounts/login/"))
 

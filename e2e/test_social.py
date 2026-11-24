@@ -55,7 +55,7 @@ def test_connect_then_sign_in_with_it_then_disconnect(page: Page, base_url, memb
     uid = new_uid()
     page.get_by_role("link", name="Connected Logins").click()
     expect(page.locator("h1")).to_have_text("Connected Logins")
-    expect(page.locator("main h2")).to_have_text("Add Third Party Login")
+    expect(page.locator("main h2")).to_have_text("Add Third-Party Login")
     expect(page.locator("main")).to_contain_text("we do not access information on these accounts")
     provider_button(page).click()
     dummy_sign_in(page, uid, "whatever_" + member.email)
@@ -63,7 +63,7 @@ def test_connect_then_sign_in_with_it_then_disconnect(page: Page, base_url, memb
     rows = page.locator("table.rows tbody tr")
     expect(rows).to_have_count(1)
     expect(rows.first).to_contain_text("Dummy")
-    mail.latest(member.email, "Third-Party Account Connected")
+    mail.latest(member.email, "Dummy Login Connected")
 
     # It now signs in to the same account
     sign_out(page, base_url)
@@ -82,7 +82,7 @@ def test_connect_then_sign_in_with_it_then_disconnect(page: Page, base_url, memb
     confirm_dialog(page)
     reenter_password(page)
     expect(rows).to_have_count(0)
-    mail.latest(member.email, "Third-Party Account Disconnected")
+    mail.latest(member.email, "Dummy Login Removed")
 
 
 def test_the_only_way_in_cannot_be_removed(page: Page, base_url, person):
@@ -127,7 +127,7 @@ def test_matching_email_and_the_right_password_connects(page: Page, base_url, me
     page.locator("#connect-password-form button[type=submit]").click()
     expect(page.locator(".messages")).to_contain_text("Dummy is now connected to your account.")
     expect(page.locator(".top-user")).to_have_text(member.display_name)
-    mail.latest(member.email, "Third-Party Account Connected")
+    mail.latest(member.email, "Dummy Login Connected")
 
     # Next time the provider goes straight in
     sign_out(page, base_url)

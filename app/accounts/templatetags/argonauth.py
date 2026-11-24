@@ -46,14 +46,8 @@ def verification_wait(email):
 
 
 @register.filter
-def browser_name(user_agent):
-    """"Firefox on Windows" from what a browser calls itself, for the Sessions page. A
-    best guess from the usual marks; anything unrecognised is shown as it came, shortened."""
-    agent = user_agent or ""
-    browsers = (("Edg", "Edge"), ("OPR", "Opera"), ("Firefox", "Firefox"), ("FxiOS", "Firefox"), ("CriOS", "Chrome"), ("Chrome", "Chrome"), ("Safari", "Safari"))
-    systems = (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"), ("Windows", "Windows"), ("Mac OS X", "Mac"), ("CrOS", "Chromebook"), ("Linux", "Linux"))
-    browser = next((name for mark, name in browsers if mark in agent), "")
-    system = next((name for mark, name in systems if mark in agent), "")
-    if browser and system:
-        return _("%(browser)s on %(system)s") % {"browser": browser, "system": system}
-    return browser or system or agent[:60]
+def browser(user_agent):
+    """A User-Agent header as "Firefox on Windows" (accounts/useragent.py)."""
+    from accounts.useragent import describe
+
+    return describe(user_agent)

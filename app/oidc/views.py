@@ -185,13 +185,18 @@ def authorization(request):
     is_signed_consent_post = request.method == "POST" and "request" in request.POST
     if not is_signed_consent_post:
         params = request.GET if request.method == "GET" else request.POST
+        # Which app, and whether the address is its own, before PKCE: a stale link from an
+        # app is told what is actually wrong with it (audit U-38). The person sees plain
+        # words; this reason is under "Details" on the page (templates/idp/oidc/error.html).
+        client = Client.objects.filter(pk=params.get("client_id", "")).first()
+        if client is None:
+            return _refuse(request, "No app is registered with this client_id.")
+        if params.get("redirect_uri") not in client.get_redirect_uris():
+            return _refuse(request, "The redirect address is not one registered for this app.")
         if not params.get("code_challenge") or params.get("code_challenge_method") != "S256":
             return _refuse(
                 request, "This server requires PKCE: send code_challenge with code_challenge_method=S256."
             )
-        client = Client.objects.filter(pk=params.get("client_id", "")).first()
-        if client and params.get("redirect_uri") not in client.get_redirect_uris():
-            return _refuse(request, "The redirect address is not one registered for this app.")
         if request.method == "GET":
             instead = _freshness(request)
             if instead is not None:

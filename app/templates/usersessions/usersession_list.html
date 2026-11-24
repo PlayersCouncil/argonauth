@@ -22,7 +22,7 @@ what the browser calls itself, and a button that says what it will do.
             <tbody>
                 {% for session in sessions %}
                     <tr>
-                        <td><span title="{{ session.user_agent }}">{{ session.user_agent|browser_name }}</span></td>
+                        <td><span title="{{ session.user_agent }}">{{ session.user_agent|browser }}</span></td>
                         <td><span title="{{ session.created_at }}">{{ session.created_at|naturaltime }}</span></td>
                         {% if show_last_seen_at %}<td><span title="{{ session.last_seen_at }}">{{ session.last_seen_at|naturaltime }}</span></td>{% endif %}
                         <td translate="no">{{ session.ip }}</td>

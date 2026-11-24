@@ -121,6 +121,7 @@ MIDDLEWARE = [
     "accounts.middleware.StalePendingSignInMiddleware",
     "accounts.middleware.AnonymousSessionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.middleware.SignedOutElsewhereMiddleware",
     "argonauth.middleware.StaffTwoFactorMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
@@ -417,6 +418,9 @@ SESSION_COOKIE_NAME = f"{_host_only}{_cookie}sessionid"
 CSRF_FAILURE_VIEW = "accounts.views.csrf_failure"
 CSRF_COOKIE_NAME = f"{_host_only}{_cookie}csrftoken"
 LANGUAGE_COOKIE_NAME = f"{_cookie}language" if _cookie else "django_language"
+# Says only "someone is signed in in this browser", so that a browser signed out from
+# elsewhere can be told why (accounts/middleware.py, SignedOutElsewhereMiddleware)
+SIGNED_IN_COOKIE_NAME = f"{_host_only}{_cookie}signed_in"
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
 # A session nobody has signed in to (someone part-way through signing in or up, or a
 # stranger who pressed a "Log in with" button) is kept only this long (audit R-09)
@@ -445,6 +449,9 @@ EMAIL_HOST_PASSWORD = env("ARGONAUTH_EMAIL_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("ARGONAUTH_EMAIL_TLS", default=not LOCAL)
 EMAIL_TIMEOUT = 15
 DEFAULT_FROM_EMAIL = env("ARGONAUTH_EMAIL_FROM", "Player's Council Accounts <accounts@lotrtcgpc.net>")
+# Where a person is told to write when something is wrong with their account: pages and
+# emails name it (audit U-19, U-21, U-41). The privacy page gives the same address.
+CONTACT_EMAIL = "accounts@lotrtcgpc.net"
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Who is emailed when a page fails with a server error (Django's own report: the
 # traceback, with passwords and keys blanked). Comma-separated; nobody if empty.

@@ -321,7 +321,7 @@ def test_a_reset_goes_to_the_new_primary_address(page: Page, base_url, member, m
     page.goto(base_url + "/accounts/password/reset/")
     page.fill("#id_email", second)
     submit(page)
-    link = mail.link(second, r"http://\S+/accounts/password/reset/key/\S+", subject="Password Reset Email")
+    link = mail.link(second, r"http://\S+/accounts/password/reset/key/\S+", subject="Reset Your Password")
     assert mail.count(member.email) == old_count  # nothing to the old address
     new_password = "a reset passphrase of length 7"
     page.goto(link)

@@ -2,8 +2,10 @@ import logging
 import unicodedata
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
@@ -133,6 +135,20 @@ class AccountAdapter(DefaultAccountAdapter):
     NEVER_WANTED_TWICE = ("account/email/unknown_account", "account/email/account_already_exists")
 
     def send_mail(self, template_prefix, email, context):
+        # What the emails' own words need (templates/account/email/): where to write, and
+        # the reset link the security notices point to (audit U-41)
+        context = {
+            "site_url": settings.SITE_URL,
+            "contact_email": settings.CONTACT_EMAIL,
+            "reset_url": settings.SITE_URL + reverse("account_reset_password"),
+            **context,
+        }
+        if template_prefix == "account/email/email_confirmation" and context.get("user") is not None:
+            # Also sent for the person's own sign-up (sent again, or at sign-in): that account
+            # has no verified address yet. One that has is adding this address (audit U-27).
+            from allauth.account.models import EmailAddress
+
+            context["adding"] = EmailAddress.objects.filter(user=context["user"], verified=True).exists()
         if template_prefix in self.CAUSED_BY_STRANGERS:
             from allauth.core import context as allauth_context
 
@@ -151,6 +167,10 @@ class AccountAdapter(DefaultAccountAdapter):
             }
         super().send_mail(template_prefix, email, context)
 
+    def send_notification_mail(self, template_prefix, user, context=None, email=None):
+        # The security notices name the account they are about (templates/account/email/base_notification.txt)
+        super().send_notification_mail(template_prefix, user, {**(context or {}), "pc_account": user}, email)
+
     def get_http_user_agent(self, request):
         # Printed in security emails ("a new sign-in from ..."): what a browser claims to
         # be, cut to a line of ordinary characters
@@ -163,6 +183,8 @@ class AccountAdapter(DefaultAccountAdapter):
         self._code_for_this_mail = verification.code_for_email(request, emailconfirmation.email_address)
         try:
             super().send_confirmation_mail(request, emailconfirmation, signup)
+            if request is not None:
+                request.argonauth_verification_mail_sent = True
         finally:
             self._code_for_this_mail = ""
 
@@ -170,4 +192,12 @@ class AccountAdapter(DefaultAccountAdapter):
         # Remember whose email this browser is waiting on, for the "Send Again" button
         # on the page it is about to see (accounts/verification.py)
         verification.waiting_on(request, user)
+        if user is not None and request.path == reverse("account_login"):
+            # The right password, but the address is not verified yet: the page that follows
+            # says "we have sent you an email" and nothing about why they are not signed in
+            # (audit U-16). Whether a fresh link went out depends on the one-a-minute limit.
+            if getattr(request, "argonauth_verification_mail_sent", False):
+                messages.info(request, _("You can't sign in until your email address is confirmed, so we've sent you the link again."))
+            else:
+                messages.info(request, _("You can't sign in until your email address is confirmed. Follow the link in the email we sent you."))
         return super().respond_email_verification_sent(request, user)

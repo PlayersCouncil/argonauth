@@ -333,11 +333,11 @@ def test_resend_verification_waits_out_its_minute_on_the_button(settings):
     ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", "Safari on iPhone"),
     ("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", "Chrome on Android"),
     ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0", "Edge on Windows"),
-    ("curl/8.5.0", "curl/8.5.0"),
-    ("", ""),
+    ("curl/8.5.0", "an unknown browser"),
+    ("", "an unknown browser"),
 ])
 def test_the_sessions_page_names_browsers_as_people_do(agent, shown):
-    from accounts.templatetags.argonauth import browser_name
+    from accounts.templatetags.argonauth import browser as browser_name  # the one reading of it: accounts/useragent.py
 
     assert browser_name(agent) == shown
 

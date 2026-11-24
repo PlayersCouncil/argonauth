@@ -6,6 +6,10 @@
     <p>{% trans "You can use the below accounts to sign in to this PC account.  They are used for signing in only; we do not access information on these accounts." %}</p>
     {% if form.non_field_errors %}
         <ul class="errorlist nonfield" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% if not user.has_usable_password %}
+            {# The refusal above is "your only way to sign in" (accounts/connect_existing.py) #}
+            <p><a class="button" href="{% url 'account_set_password' %}">{% trans "Set a Password" %}</a></p>
+        {% endif %}
     {% endif %}
     {% if form.accounts %}
         <div class="table-wrap">
@@ -41,8 +45,9 @@
             </table>
         </div>
     {% else %}
-        <p class="empty">{% trans "No third party logins are connected. You sign in with your password." %}</p>
+        <p class="empty">{% trans "No third-party logins are connected. You sign in with your password." %}</p>
     {% endif %}
-    <h2>{% trans "Add Third Party Login" %}</h2>
+    {# Ketura's wording (review of 2026-11-22), hyphenated (audit U-32) #}
+    <h2>{% trans "Add Third-Party Login" %}</h2>
     {% include "socialaccount/snippets/provider_list.html" with process="connect" %}
 {% endblock content %}

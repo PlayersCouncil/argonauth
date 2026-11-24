@@ -125,7 +125,7 @@ def test_reset_password(page: Page, base_url, member, mail):
     page.get_by_role("link", name="Forgot your password?").click()
     page.fill("#id_email", member.email)
     submit(page)
-    page.goto(mail.link(member.email, r"http://\S+/accounts/password/reset/key/\S+", subject="Password Reset Email"))
+    page.goto(mail.link(member.email, r"http://\S+/accounts/password/reset/key/\S+", subject="Reset Your Password"))
     new_password = "an entirely different passphrase 7"
     page.fill("#id_password1", new_password)
     page.fill("#id_password2", new_password)
@@ -366,7 +366,7 @@ def test_a_reset_link_works_once_and_not_when_altered(page: Page, base_url, memb
     link = mail.link(member.email, r"http://\S+/accounts/password/reset/key/\S+")
 
     page.goto(link.rstrip("/")[:-1] + ("a" if link.rstrip("/")[-1] != "a" else "b") + "/")
-    expect(page.locator("h1")).to_have_text("Bad Token")
+    expect(page.locator("h1")).to_have_text("This Link Has Already Been Used or Has Expired")
     expect(page.locator("#id_password1")).to_have_count(0)
 
     new_password = "a reset passphrase of length 7"
@@ -375,7 +375,7 @@ def test_a_reset_link_works_once_and_not_when_altered(page: Page, base_url, memb
     page.fill("#id_password2", new_password)
     submit(page)
     page.goto(link)
-    expect(page.locator("h1")).to_have_text("Bad Token")
+    expect(page.locator("h1")).to_have_text("This Link Has Already Been Used or Has Expired")
     sign_in(page, base_url, member.username, new_password)
     expect(page.locator("h1")).to_have_text("Profile")
 

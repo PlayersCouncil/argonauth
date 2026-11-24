@@ -94,7 +94,7 @@ def test_an_admin_is_emailed_approves_and_the_username_changes(page: Page, base_
     sign_out(page, base_url)
 
     # The person is told, and signs in under the new name
-    _, text = mail.latest(member.email, subject="Your username request")
+    _, text = mail.latest(member.email, subject=f"Your new username is {wanted}")
     assert f"now {wanted}" in text and "Browser test: fine by me." in text
     sign_in(page, base_url, wanted, PASSWORD)
     expect(page.locator("#id_username")).to_have_value(wanted)
@@ -130,7 +130,7 @@ def test_an_admin_declines_with_a_note_and_can_reopen(page: Page, base_url, memb
     expect(page.locator(".messages")).to_contain_text("Declined.")
     sign_out(page, base_url)
 
-    _, text = mail.latest(member.email, subject="Your username request")
+    _, text = mail.latest(member.email, subject="Your username request was declined")
     assert "declined" in text and "too close to another player's name" in text
     sign_in(page, base_url, member.username, PASSWORD)
     expect(page.locator("#id_username")).to_have_value(member.username)

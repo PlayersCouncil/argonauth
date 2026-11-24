@@ -172,7 +172,7 @@ def test_connected_logins_wording_and_table():
         "You can use the below accounts to sign in to this PC account.  They are used for "
         "signing in only; we do not access information on these accounts." in body
     )
-    assert "<h2>Add Third Party Login</h2>" in body and "Connect Another Login" not in body
+    assert "<h2>Add Third-Party Login</h2>" in body and "Connect Another Login" not in body
     assert 'type="radio"' not in body
     entry = row(body, "frodo@elsewhere.example")
     assert buttons(entry) == ["Remove"]

@@ -1,6 +1,8 @@
 from django.conf import settings
+from django.contrib import messages
 from django.shortcuts import redirect
 from django.utils import translation
+from django.utils.translation import gettext as _
 
 
 class AccountLanguageMiddleware:
@@ -73,4 +75,45 @@ class AnonymousSessionMiddleware:
                 session.set_expiry(short)
         elif marked:
             session.set_expiry(settings.SESSION_COOKIE_AGE)
+        return response
+
+
+class SignedOutElsewhereMiddleware:
+    """A browser signed out from somewhere else is told why (audit U-23).
+
+    A password change signs out every other browser, as do Sessions → Sign Out Other
+    Sessions and an admin switching the account off. Such a browser's next click used to
+    land on the sign-in page with no word of explanation.
+
+    While someone is signed in, their browser carries a cookie that says only "signed in
+    here", renewed with the session (settings.SIGNED_IN_COOKIE_NAME). Signing out in this
+    browser removes it. A page asked for without anyone signed in but with the cookie
+    still there was therefore signed out from elsewhere: it gets a message, and the
+    cookie goes. The cookie decides nothing else.
+    """
+
+    SKIP = ("/identity/o/api/", "/api/", "/static/", "/.well-known/")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        name = settings.SIGNED_IN_COOKIE_NAME
+        marked = request.COOKIES.get(name) == "1"
+        was_in = request.user.is_authenticated
+        told = marked and not was_in and request.method == "GET" and not request.path.startswith(self.SKIP)
+        if told:
+            # A form sent from such a browser (a GET is what follows it) waits until then
+            messages.info(
+                request,
+                _("You were signed out, because your password was changed or this browser was signed out from another one. Sign in again to carry on."),
+            )
+        response = self.get_response(request)
+        if request.user.is_authenticated:
+            response.set_cookie(
+                name, "1", max_age=settings.SESSION_COOKIE_AGE, secure=settings.SESSION_COOKIE_SECURE,
+                httponly=True, samesite="Lax",
+            )
+        elif told or (marked and was_in):  # told, or signed out here and now
+            response.delete_cookie(name, samesite="Lax")
         return response

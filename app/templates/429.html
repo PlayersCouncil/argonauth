@@ -1,7 +1,9 @@
 {% extends "allauth/layouts/base.html" %}
 {% load i18n %}
-{% block head_title %}{% trans "Too many tries" %}{% endblock head_title %}
+{% comment %} allauth's limits (settings.ACCOUNT_RATE_LIMITS) are counted per minute; too many wrong passwords is said on the sign-in form instead. {% endcomment %}
+{% block head_title %}{% trans "Too Many Tries" %}{% endblock head_title %}
 {% block content %}
-    <h1>{% trans "Too many tries" %}</h1>
-    <p>{% trans "That's more attempts than we allow in a short time. Wait a few minutes, then try again." %}</p>
+    <h1>{% trans "Too Many Tries" %}</h1>
+    <p>{% trans "That's more attempts than we allow in a short time. Wait a minute, then try again." %}</p>
+    {% include "accounts/_way_on.html" %}
 {% endblock content %}

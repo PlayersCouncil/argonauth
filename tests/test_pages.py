@@ -111,7 +111,7 @@ def test_form_error_pages_are_clean(client):
 def test_not_found_page(client):
     response = client.get("/no/such/page")
     assert response.status_code == 404
-    assert b'class="brand"' in response.content and b"Nothing here" in response.content
+    assert b'class="brand"' in response.content and b"Nothing Here" in response.content
 
 
 def test_rate_limited_page_is_ours(client, settings):
@@ -124,7 +124,7 @@ def test_rate_limited_page_is_ours(client, settings):
     from django.test import RequestFactory
 
     response = respond_429(RequestFactory().get("/"))
-    assert response.status_code == 429 and b"Too many tries" in response.content
+    assert response.status_code == 429 and b"Too Many Tries" in response.content
 
 
 def test_sign_up_honeypot_is_hidden_without_inline_style(client):
