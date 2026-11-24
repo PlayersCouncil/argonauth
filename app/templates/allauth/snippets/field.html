@@ -1,4 +1,8 @@
-{% load argonauth %}{% if field.name == honeypot_field_name %}
+{% load argonauth %}{% comment %}
+The ids of the error list and the help text are the ones Django writes into the input's
+aria-describedby (<input id>_error, <input id>_helptext), so that a screen reader on the
+field hears them. tests/test_audit_ux.py checks that every such reference lands.
+{% endcomment %}{% if field.name == honeypot_field_name %}
     {# The sign-up honeypot: people never see it; a filled one marks a bot #}
     <div class="hp" aria-hidden="true">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -8,12 +12,12 @@
     <div class="field choice{% if field.errors %} has-error{% endif %}">
         {{ field }}
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {% if field.errors %}<ul class="errorlist" id="{{ field.id_for_label }}-error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        {% if field.errors %}<ul class="errorlist" id="{{ field.auto_id }}_error">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
     </div>
 {% else %}
     <div class="field{% if field.errors %} has-error{% endif %}">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-        {% if field.errors %}<ul class="errorlist" id="{{ field.id_for_label }}-error" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+        {% if field.errors %}<ul class="errorlist" id="{{ field.auto_id }}_error" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
         {% if field.field.aside %}
             {# A button beside the input: the profile's "Request Username Change" #}
             <div class="with-aside">
@@ -23,6 +27,6 @@
         {% else %}
             {{ field|without_placeholder }}
         {% endif %}
-        {% if field.help_text %}<span class="help">{{ field.help_text|safe }}</span>{% endif %}
+        {% if field.help_text %}<span class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</span>{% endif %}
     </div>
 {% endif %}

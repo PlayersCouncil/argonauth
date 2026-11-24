@@ -251,6 +251,9 @@ details { margin: 0 0 1rem; max-width: var(--measure); }
 summary { cursor: pointer; color: var(--gold); }
 img { max-width: 100%; }
 img.qr { background: #fff; padding: .5rem; border-radius: var(--radius); width: 12rem; height: 12rem; }
+/* The authenticator key: all of it visible at any width, and selectable */
+#authenticator_secret { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .08em; word-break: break-all; resize: none; }
+.totp-on-this-device { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 
 /* ---------- PC accounts ---------- */
 .system { max-width: 44rem; margin: 0 0 2.25rem; }

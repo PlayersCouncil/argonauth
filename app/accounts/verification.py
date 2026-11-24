@@ -15,11 +15,14 @@ import time
 from django.conf import settings
 from django.core.cache import cache
 from django.dispatch import receiver
+from django.urls import reverse
+from django.utils.http import urlencode
 
 from allauth.account import signals
 from allauth.account.adapter import get_adapter
 from allauth.account.internal.flows import email_verification
 from allauth.account.models import EmailAddress
+from allauth.account.utils import get_next_redirect_url
 
 from . import emails
 
@@ -53,7 +56,12 @@ def waiting_on(request, user):
     if not email:
         request.session.pop(SESSION_KEY, None)
         return
-    request.session[SESSION_KEY] = {"user": str(user.pk) if user is not None else None, "email": email}
+    request.session[SESSION_KEY] = {
+        "user": str(user.pk) if user is not None else None,
+        "email": email,
+        # Where they were heading (an app's sign-in request, say), for sign_in_url below
+        "next": get_next_redirect_url(request) or "",
+    }
     # No record of a send means one has just gone (or is treated as if it had)
     _stamp(email, only_if_missing=True)
 
@@ -66,6 +74,26 @@ def waiting(request):
     sent_at = cache.get(_stamp_key(state["email"]))
     left = 0 if sent_at is None else max(0, int(settings.RESEND_SECONDS - (time.time() - sent_at) + 0.999))
     return {**state, "seconds_left": left}
+
+
+def verified_elsewhere(request):
+    """True if the address this browser is waiting on has since been verified, which then
+    happened somewhere else (the link opened on a phone, say): in this browser, pressing
+    Confirm signs the person in and they never see the waiting page again. The waiting
+    is over either way, so it is forgotten; `sign_in_url` says where to send them."""
+    state = request.session.get(SESSION_KEY)
+    if not state or not state["user"]:
+        return False
+    if not EmailAddress.objects.filter(user_id=state["user"], email=state["email"].lower(), verified=True).exists():
+        return False
+    return True
+
+
+def sign_in_url(request):
+    """The sign-in page, carrying on afterwards to wherever this browser was heading."""
+    state = request.session.get(SESSION_KEY) or {}
+    url = reverse("account_login")
+    return f"{url}?{urlencode({'next': state['next']})}" if state.get("next") else url
 
 
 def send_again(request):

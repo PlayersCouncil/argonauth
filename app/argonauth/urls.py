@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 
 from allauth.account import views as allauth_account
 from allauth.account.decorators import secure_admin_login
@@ -26,6 +26,7 @@ urlpatterns = [
     # Ahead of allauth's page at the same address: ours has the Send Again button
     path("accounts/confirm-email/", views.verification_sent, name="account_email_verification_sent"),
     path("accounts/confirm-email/send-again/", views.verification_send_again, name="verification_send_again"),
+    re_path(r"^accounts/confirm-email/(?P<key>[-:\w]+)/$", views.ConfirmEmail.as_view(), name="account_confirm_email"),
     # Ahead of allauth's: an emailed code instead of the password, for accounts without one only
     path(
         "accounts/reauthenticate/code/",

@@ -119,3 +119,33 @@ def test_send_again_for_an_address_that_does_have_an_account_still_tells_its_own
     with later(settings.RESEND_SECONDS + 5):
         client.post("/accounts/confirm-email/send-again/")
     assert len(mail.outbox) == 2 and "already" in mail.outbox[1].subject.lower()
+
+
+def test_losing_a_race_for_a_username_is_an_ordinary_message_not_a_server_error(client):
+    """R-23: two forms for one name in the same instant both pass the "is it free?" check."""
+    from allauth.account.adapter import DefaultAccountAdapter
+    from django.db import IntegrityError
+
+    stamp = stamp_from(client)
+    with later(3), mock.patch.object(DefaultAccountAdapter, "save_user", side_effect=IntegrityError("Duplicate entry 'frodo'")):
+        lost = client.post("/accounts/signup/", {**DATA, "rendered": stamp})
+    assert lost.status_code == 302 and lost["Location"] == "/accounts/signup/"
+    page = client.get("/accounts/signup/").content.decode()
+    assert "taken a moment ago" in page and not User.objects.exists() and not mail.outbox
+    with later(3):  # and the same note still works for the next try
+        assert client.post("/accounts/signup/", {**DATA, "username": "Frodo2", "rendered": stamp})["Location"] == "/accounts/confirm-email/"
+
+
+@pytest.mark.parametrize("registered", [True, False])
+def test_a_sign_up_hashes_one_password_whether_or_not_the_address_has_an_account(client, registered):
+    """R-24: otherwise the time the answer takes says which it was."""
+    from accounts import allauth_forms
+    from django.contrib.auth import base_user
+
+    if registered:
+        make_user()
+    stamp = stamp_from(client)
+    with later(3), mock.patch.object(allauth_forms, "make_password", wraps=allauth_forms.make_password) as extra, \
+         mock.patch.object(base_user, "make_password", wraps=base_user.make_password) as real:
+        client.post("/accounts/signup/", {**DATA, "username": "Sam", "rendered": stamp})
+    assert extra.call_count + real.call_count == 1

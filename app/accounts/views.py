@@ -9,12 +9,14 @@ from django.core.mail import send_mail
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
+from allauth.account import views as allauth_account
 from allauth.account.adapter import get_adapter
 from allauth.account.internal.flows import login as login_flow
 from allauth.account.models import Login
@@ -169,13 +171,30 @@ def connect_existing_view(request):
     )
 
 
+def _verified_on_another_device(request):
+    """The link was opened somewhere else while this tab sat waiting: nothing is left to
+    wait for here, so on to the sign-in page (and from there to wherever they were going)."""
+    url = verification.sign_in_url(request)
+    request.session.pop(verification.SESSION_KEY, None)
+    messages.success(request, _("Your email address is verified. Sign in to carry on."))
+    return redirect(url)
+
+
 def verification_sent(request):
     """allauth's "we have sent you an email" page, with a Send Again button on it."""
-    return render(request, "account/verification_sent.html", {"waiting": verification.waiting(request)})
+    if verification.verified_elsewhere(request):
+        return _verified_on_another_device(request)
+    return render(
+        request,
+        "account/verification_sent.html",
+        {"waiting": verification.waiting(request), "sign_in_url": verification.sign_in_url(request)},
+    )
 
 
 @require_POST
 def verification_send_again(request):
+    if verification.verified_elsewhere(request):
+        return _verified_on_another_device(request)
     email = verification.send_again(request)
     if email:
         # The same words whether or not anything went out (see accounts/verification.py)
@@ -200,3 +219,45 @@ def reauthentication_code(view):
 def not_offered(request, *args, **kwargs):
     """For an address allauth routes that Argonauth does not use (argonauth/urls.py)."""
     raise Http404
+
+
+def csrf_failure(request, reason=""):
+    """settings.CSRF_FAILURE_VIEW: a form sent from a page that had gone out of date.
+
+    Django's own answer is a bare English page. The usual cause here is two tabs: each
+    app sends its own tab to the sign-in page, the person signs in in one, and the
+    other's form is then stale. So: someone who sent a sign-in form and IS signed in
+    simply carries on to where that form was going. Anyone else gets a page in the
+    site's own clothes with a link that opens the same page afresh.
+    """
+    from allauth.account.utils import get_next_redirect_url
+
+    if request.user.is_authenticated and request.path == reverse("account_login"):
+        return redirect(get_next_redirect_url(request) or "profile")
+    return render(request, "403_csrf.html", {"again": request.get_full_path()}, status=403)
+
+
+class ConfirmEmail(allauth_account.ConfirmEmailView):
+    """allauth's page for a verification link, which signed out whoever was signed in as
+    soon as the link was opened, before anything was confirmed (audit R-22). Opening the
+    link now changes nothing. The page says who is signed in and that confirming will
+    sign them out; that happens only when the button is pressed."""
+
+    def get(self, *args, **kwargs):
+        self.pressed = False
+        return super().get(*args, **kwargs)
+
+    def post(self, *args, **kwargs):
+        self.pressed = True
+        return super().post(*args, **kwargs)
+
+    def logout_other_user(self, confirmation):
+        if self.pressed:
+            super().logout_other_user(confirmation)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        if self.object and user.is_authenticated and user.pk != self.object.email_address.user_id:
+            context["signed_in_as_another"] = user.username
+        return context

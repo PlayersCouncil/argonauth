@@ -88,7 +88,7 @@ def test_another_accounts_password_connects_nothing(held, frodo):
 def test_password_tries_count_against_the_sign_in_limit(held, frodo, settings):
     for _ in range(12):
         response = held.post(PAGE, {"action": "password", "pw-password": "guess"})
-    assert b"Too many failed" in response.content
+    assert b"Too many wrong passwords" in response.content
     # ...and the right password is now refused too, here and on the sign-in page
     held.post(PAGE, {"action": "password", "pw-password": PASSWORD})
     assert not signed_in(held) and not SocialAccount.objects.exists()

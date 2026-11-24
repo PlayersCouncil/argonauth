@@ -3,7 +3,10 @@ import unicodedata
 
 from django.conf import settings
 from django.contrib.sites.shortcuts import get_current_site
+from django.core.exceptions import ValidationError
 from django.utils import translation
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 
 from allauth.account.internal.userkit import get_user_by_username
 
@@ -31,6 +34,23 @@ def accounts_signing_in(credentials):
 
 
 class AccountAdapter(DefaultAccountAdapter):
+    def validation_error(self, code, *args):
+        if code == "too_many_login_attempts":
+            # allauth's sentence ("Too many failed login attempts. Try again later.") gave
+            # no time and no way forward, and people kept trying
+            wait = settings.LOCKOUT_SECONDS
+            how_long = (
+                ngettext("%(n)d minute", "%(n)d minutes", wait // 60) % {"n": wait // 60}
+                if wait >= 60
+                else ngettext("%(n)d second", "%(n)d seconds", wait) % {"n": wait}
+            )
+            return ValidationError(
+                _("Too many wrong passwords. Wait %(time)s and try again, or use \"Forgot your password?\".")
+                % {"time": how_long},
+                code=code,
+            )
+        return super().validation_error(code, *args)
+
     # --- Wrong passwords ---------------------------------------------------------
     # Five wrong passwords lock an ACCOUNT for five minutes, however it was named. allauth
     # counts by the text typed, so the username, each email address, and every spelling the

@@ -1,0 +1,9 @@
+{% extends "allauth/layouts/base.html" %}
+{% load i18n %}
+{% comment %} A form sent from a page that had gone out of date: signed in or out in another tab since, or cookies cleared. {% endcomment %}
+{% block head_title %}{% trans "That page was out of date" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "That page was out of date" %}</h1>
+    <p>{% trans "Nothing was changed. This happens when you have signed in or out in another tab since the page was opened, or when it has been open for a very long time." %}</p>
+    <p><a class="button prominent" href="{{ again }}">{% trans "Open The Page Again" %}</a></p>
+{% endblock content %}

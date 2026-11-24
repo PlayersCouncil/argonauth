@@ -294,6 +294,10 @@ ACCOUNT_PRESERVE_USERNAME_CASING = True
 # The salt ties them to this site, so that another instance which was (wrongly) given the
 # same secret key cannot mint links that verify addresses here (audit R-35).
 ACCOUNT_SALT = f"account:{SITE_URL}"
+# Pressing Confirm in the browser that just registered signs that person in (and carries
+# on to the app that sent them, if one did). In any other browser it only verifies: the
+# link alone never signs anybody in.
+ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = True
 ACCOUNT_EMAIL_NOTIFICATIONS = True
 ACCOUNT_REAUTHENTICATION_REQUIRED = True
 # People never see the word "Argonauth": it is the repository's name. To them this is
@@ -410,6 +414,7 @@ _cookie = "" if INSTANCE == "argonauth" else f"{INSTANCE}_"
 # session cookie here and leave a visitor signed in to somebody else's account (audit R-14).
 _host_only = "__Host-" if HTTPS else ""
 SESSION_COOKIE_NAME = f"{_host_only}{_cookie}sessionid"
+CSRF_FAILURE_VIEW = "accounts.views.csrf_failure"
 CSRF_COOKIE_NAME = f"{_host_only}{_cookie}csrftoken"
 LANGUAGE_COOKIE_NAME = f"{_cookie}language" if _cookie else "django_language"
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60

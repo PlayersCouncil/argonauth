@@ -10,8 +10,42 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#, python-format
+msgid "%(n)d minute"
+msgid_plural "%(n)d minutes"
+msgstr[0] "##%(n)d minute##"
+msgstr[1] "##%(n)d minutes##"
+
+#, python-format
+msgid "%(n)d second"
+msgid_plural "%(n)d seconds"
+msgstr[0] "##%(n)d second##"
+msgstr[1] "##%(n)d seconds##"
+
+#, python-format
+msgid ""
+"Too many wrong passwords. Wait %(time)s and try again, or use \"Forgot your "
+"password?\"."
+msgstr ""
+"##Too many wrong passwords. Wait %(time)s and try again, or use \"Forgot "
+"your password?\".##"
+
 msgid "Username or email"
 msgstr "##Username or email##"
+
+msgid "That was quick! Please check your details and press Register again."
+msgstr ""
+"##That was quick! Please check your details and press Register again.##"
+
+msgid ""
+"This page had been open for a while. Please check your details and press "
+"Register again."
+msgstr ""
+"##This page had been open for a while. Please check your details and press "
+"Register again.##"
+
+msgid "That username was taken a moment ago. Choose another."
+msgstr "##That username was taken a moment ago. Choose another.##"
 
 #, python-format
 msgid "%(provider)s is now connected to your account."
@@ -175,6 +209,9 @@ msgstr "##That isn't the code we sent. Check the email and try again.##"
 msgid "That code has expired or been tried too often. Send a new one."
 msgstr "##That code has expired or been tried too often. Send a new one.##"
 
+msgid "Your email address is verified. Sign in to carry on."
+msgstr "##Your email address is verified. Sign in to carry on.##"
+
 #, python-format
 msgid "Verification email sent again to %(email)s."
 msgstr "##Verification email sent again to %(email)s.##"
@@ -263,6 +300,20 @@ msgid ""
 msgstr ""
 "##You don't have access to this page, or the form you sent had expired. Go "
 "back, reload, and try again.##"
+
+msgid "That page was out of date"
+msgstr "##That page was out of date##"
+
+msgid ""
+"Nothing was changed. This happens when you have signed in or out in another "
+"tab since the page was opened, or when it has been open for a very long time."
+msgstr ""
+"##Nothing was changed. This happens when you have signed in or out in "
+"another tab since the page was opened, or when it has been open for a very "
+"long time.##"
+
+msgid "Open The Page Again"
+msgstr "##Open The Page Again##"
 
 msgid "Nothing here"
 msgstr "##Nothing here##"
@@ -477,6 +528,45 @@ msgstr ""
 msgid "You're welcome to ask again for a different name."
 msgstr "##You're welcome to ask again for a different name.##"
 
+msgid "Confirm Email Address"
+msgstr "##Confirm Email Address##"
+
+#, python-format
+msgid ""
+"Is <strong>%(email)s</strong> an email address of the PC account "
+"<strong>%(user_display)s</strong>?"
+msgstr ""
+"##Is <strong>%(email)s</strong> an email address of the PC account "
+"<strong>%(user_display)s</strong>?##"
+
+#, python-format
+msgid ""
+"This browser is signed in as <strong>%(other)s</strong>, a different "
+"account. Confirming will sign %(other)s out here."
+msgstr ""
+"##This browser is signed in as <strong>%(other)s</strong>, a different "
+"account. Confirming will sign %(other)s out here.##"
+
+msgid "Confirm"
+msgstr "##Confirm##"
+
+#, python-format
+msgid ""
+"%(email)s cannot be confirmed here: another account has already confirmed it."
+msgstr ""
+"##%(email)s cannot be confirmed here: another account has already confirmed "
+"it.##"
+
+msgid "This link has already been used, or has expired."
+msgstr "##This link has already been used, or has expired.##"
+
+msgid ""
+"If you have confirmed this address, there is nothing more to do: sign in. If "
+"not, sign in and you will be sent a new link."
+msgstr ""
+"##If you have confirmed this address, there is nothing more to do: sign in. "
+"If not, sign in and you will be sent a new link.##"
+
 msgid "Sign In"
 msgstr "##Sign In##"
 
@@ -502,6 +592,12 @@ msgstr "##Nothing after a minute or so?##"
 
 msgid "Send Again"
 msgstr "##Send Again##"
+
+msgid "Opened the link on another device?"
+msgstr "##Opened the link on another device?##"
+
+msgid "Sign in here"
+msgstr "##Sign in here##"
 
 msgid "You're signed in. Where to?"
 msgstr "##You're signed in. Where to?##"
@@ -578,9 +674,6 @@ msgid ""
 msgstr ""
 "##This site needs JavaScript. Allow it for this site in your browser or "
 "script blocker, then reload the page.##"
-
-msgid "Confirm"
-msgstr "##Confirm##"
 
 msgid "Your account"
 msgstr "##Your account##"
@@ -698,6 +791,32 @@ msgstr "##Download##"
 
 msgid "Generate"
 msgstr "##Generate##"
+
+msgid "Activate Authenticator App"
+msgstr "##Activate Authenticator App##"
+
+msgid ""
+"Scan this code with your authenticator app, then enter the six-digit code "
+"the app shows."
+msgstr ""
+"##Scan this code with your authenticator app, then enter the six-digit code "
+"the app shows.##"
+
+msgid "Is the app on this device?"
+msgstr "##Is the app on this device?##"
+
+msgid "Open It In The App"
+msgstr "##Open It In The App##"
+
+msgid "Or type this key into the app"
+msgstr "##Or type this key into the app##"
+
+msgid ""
+"Anyone with this key can make your codes. There is no need to keep it once "
+"the app is set up."
+msgstr ""
+"##Anyone with this key can make your codes. There is no need to keep it once "
+"the app is set up.##"
 
 msgid "A new item is waiting in the PC Account mod queue:"
 msgstr "##A new item is waiting in the PC Account mod queue:##"
@@ -4824,9 +4943,6 @@ msgstr "##Change to##"
 msgid "Change Email"
 msgstr "##Change Email##"
 
-msgid "Confirm Email Address"
-msgstr "##Confirm Email Address##"
-
 #, python-format
 msgid ""
 "Please confirm that <a href=\"mailto:%(email)s\">%(email)s</a> is an email "
@@ -5192,9 +5308,6 @@ msgstr "##Generate new codes##"
 
 msgid "I have saved my recovery codes"
 msgstr "##I have saved my recovery codes##"
-
-msgid "Activate Authenticator App"
-msgstr "##Activate Authenticator App##"
 
 msgid ""
 "To protect your account with two-factor authentication, scan the QR code "

@@ -13,5 +13,6 @@
                 <button type="submit" class="secondary" data-countdown="{{ waiting.seconds_left }}">{% trans "Send Again" %}</button>
             </div>
         </form>
+        <p class="aside">{% trans "Opened the link on another device?" %} <a href="{{ sign_in_url }}">{% trans "Sign in here" %}</a></p>
     {% endif %}
 {% endblock content %}

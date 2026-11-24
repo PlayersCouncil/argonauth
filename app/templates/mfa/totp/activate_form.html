@@ -1,0 +1,47 @@
+{% extends "mfa/totp/base.html" %}
+{% load allauth i18n %}
+{% comment %}
+allauth's page, redone so that it can be completed on the phone that holds the authenticator
+app (audit X-02): a link the phone opens in that app, and the key in a box that shows all
+of it and can be selected. (It was a disabled one-line box, cut off on a phone, which iOS
+will not let anyone copy from.)
+{% endcomment %}
+{% block head_title %}
+    {% translate "Activate Authenticator App" %}
+{% endblock head_title %}
+{% block content %}
+    {% element h1 %}
+        {% translate "Activate Authenticator App" %}
+    {% endelement %}
+    {% element p %}
+        {% blocktranslate %}Scan this code with your authenticator app, then enter the six-digit code the app shows.{% endblocktranslate %}
+    {% endelement %}
+    {% url 'mfa_activate_totp' as action_url %}
+    {% element form form=form method="post" action=action_url %}
+        {% slot body %}
+            {% element img src=totp_svg_data_uri alt=form.secret tags="mfa,totp,qr" %}
+            {% endelement %}
+            <p class="totp-on-this-device">
+                {% translate "Is the app on this device?" %}
+                <a class="button secondary" id="authenticator_link" href="{{ totp_url }}">{% translate "Open It In The App" %}</a>
+            </p>
+            {% csrf_token %}
+            {% element field id="authenticator_secret" type="textarea" rows="2" readonly=True %}
+                {% slot label %}
+                    {% translate "Or type this key into the app" %}
+                {% endslot %}
+                {% slot value %}{{ form.secret }}{% endslot %}
+                {% slot help_text %}
+                    {% translate "Anyone with this key can make your codes. There is no need to keep it once the app is set up." %}
+                {% endslot %}
+            {% endelement %}
+            {% element fields form=form %}
+            {% endelement %}
+        {% endslot %}
+        {% slot actions %}
+            {% element button type="submit" %}
+                {% trans "Activate" %}
+            {% endelement %}
+        {% endslot %}
+    {% endelement %}
+{% endblock content %}

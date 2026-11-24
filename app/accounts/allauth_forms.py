@@ -6,7 +6,11 @@ import time
 from django import forms
 from django.conf import settings
 from django.core import signing
+from django.contrib import messages
+from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
+from django.db import IntegrityError, transaction
+from django.shortcuts import redirect
 from django.utils.translation import gettext_lazy as _
 
 from allauth.account.adapter import get_adapter
@@ -114,7 +118,21 @@ class SignupForm(TakenMeansVerified, AllauthSignupForm):
         value = self.data.get("rendered") or ""
         if settings.SIGNUP_MIN_SECONDS and not cache.add(_used_key(value), 1, settings.SIGNUP_MAX_SECONDS):
             return None, get_adapter().respond_email_verification_sent(request, None)
-        return super().try_save(request)
+        if getattr(self, "account_already_exists", False):
+            # No account is made for an address that has one, so no password is hashed,
+            # and the answer would come back a tenth of a second sooner than for a new
+            # address. Hash it anyway and throw the result away (audit R-24).
+            make_password(self.cleaned_data.get("password1") or "")
+        try:
+            with transaction.atomic():
+                return super().try_save(request)
+        except IntegrityError:
+            # Two forms for the same username arrived in the same instant: both passed the
+            # "is it free?" check and the database let one in. The other is told so (it
+            # used to get a server error), with its note freed for the next try.
+            cache.delete(_used_key(value))
+            messages.error(request, _("That username was taken a moment ago. Choose another."))
+            return None, redirect(request.get_full_path())
 
 
 def _used_key(stamp):

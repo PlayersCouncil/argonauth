@@ -7,8 +7,16 @@ register = template.Library()
 def without_placeholder(field):
     """allauth repeats each label as placeholder text. Every field here has a
     visible label, so the placeholder is noise (and vanishes as you type)."""
-    field.field.widget.attrs.pop("placeholder", None)
+    attrs = field.field.widget.attrs
+    attrs.pop("placeholder", None)
+    if field.name in PLAIN_TYPING:
+        # A phone must not capitalise or "correct" a username: iOS turned frodo into
+        # Frodo, and the capital was then the username for good
+        attrs.update({"autocapitalize": "none", "autocorrect": "off", "spellcheck": "false"})
     return field
+
+
+PLAIN_TYPING = ("username", "login", "requested", "email")
 
 
 @register.simple_tag(takes_context=True)

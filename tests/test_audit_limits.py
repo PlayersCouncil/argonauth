@@ -25,7 +25,7 @@ def guess(login, ip="198.51.100.1", password=WRONG):
     response = Browser(REMOTE_ADDR=ip).post("/accounts/login/", {"login": login, "password": password})
     if response.status_code == 302:
         return "in"
-    return "locked" if "Too many failed" in response.content.decode() else "wrong"
+    return "locked" if "Too many wrong passwords" in response.content.decode() else "wrong"
 
 
 def totp_for(user):
@@ -257,7 +257,7 @@ def test_guesses_in_the_change_password_form_count_toward_the_lockout(client):
         with mock.patch("time.time", return_value=start + 61 * minute):
             for _ in range(5):
                 page = client.post("/accounts/password/change/", {"oldpassword": WRONG, "password1": new, "password2": new})
-                checked += "Too many failed" not in page.content.decode()
+                checked += "Too many wrong passwords" not in page.content.decode()
     assert checked == 5
     # ...and the right one still works once the lockout has run out
     with mock.patch("time.time", return_value=start + settings.LOCKOUT_SECONDS + 250):

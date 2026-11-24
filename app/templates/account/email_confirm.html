@@ -1,0 +1,32 @@
+{% extends "account/base_entrance.html" %}
+{% load i18n account allauth %}
+{% block head_title %}{% trans "Confirm Email Address" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Confirm Email Address" %}</h1>
+    {% if confirmation %}
+        {% user_display confirmation.email_address.user as user_display %}
+        {% if can_confirm %}
+            <p>{% blocktranslate with email=confirmation.email_address.email %}Is <strong>{{ email }}</strong> an email address of the PC account <strong>{{ user_display }}</strong>?{% endblocktranslate %}</p>
+            {% if signed_in_as_another %}
+                {# Opening the link changes nothing. Only pressing the button does, and it says what #}
+                <p class="notice">{% blocktranslate with other=signed_in_as_another %}This browser is signed in as <strong>{{ other }}</strong>, a different account. Confirming will sign {{ other }} out here.{% endblocktranslate %}</p>
+            {% endif %}
+            {% url 'account_confirm_email' confirmation.key as action_url %}
+            {% element form method="post" action=action_url tags="entrance" %}
+                {% slot actions %}
+                    {% csrf_token %}
+                    {{ redirect_field }}
+                    {% element button type="submit" tags="prominent" %}
+                        {% trans 'Confirm' %}
+                    {% endelement %}
+                {% endslot %}
+            {% endelement %}
+        {% else %}
+            <p>{% blocktranslate %}{{ email }} cannot be confirmed here: another account has already confirmed it.{% endblocktranslate %}</p>
+        {% endif %}
+    {% else %}
+        <p>{% trans "This link has already been used, or has expired." %}</p>
+        <p>{% trans "If you have confirmed this address, there is nothing more to do: sign in. If not, sign in and you will be sent a new link." %}</p>
+        <p><a class="button prominent" href="{% url 'account_login' %}">{% trans "Sign In" %}</a></p>
+    {% endif %}
+{% endblock content %}
