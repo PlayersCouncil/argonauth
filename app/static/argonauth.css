@@ -188,6 +188,8 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
   border-radius: var(--radius);
 }
 input::placeholder { color: var(--text-faint); }
+/* A box that cannot be typed in does not look like one that can (the profile's username) */
+input:disabled, select:disabled { color: var(--text-dim); background: transparent; border-style: dashed; cursor: not-allowed; }
 input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 0;
   border-color: var(--gold);

@@ -294,3 +294,67 @@ def test_small_things_about_typing_on_a_phone(client):
     step = browser.post("/accounts/login/", {"login": "sam", "password": PASSWORD})
     code = re.search(r'<input[^>]*name="code"[^>]*>', browser.get(step["Location"]).content.decode()).group(0)
     assert 'inputmode="numeric"' in code and 'autocomplete="one-time-code"' in code
+
+
+# --- Minor items --------------------------------------------------------------------------------------
+
+def test_username_rules_are_under_the_box_before_any_mistake(client):
+    page = client.get("/accounts/signup/").content.decode()
+    hint = "3 to 30 letters, digits, underscores or hyphens. You sign in with this."
+    assert re.search(r'<span class="help" id="id_username_helptext">' + re.escape(hint), page)
+    assert 'aria-describedby="id_username_helptext"' in page
+    short = client.post("/accounts/signup/", {"username": "ab", "email": "a@example.com", "display_name": "A", "password1": PASSWORD, "password2": PASSWORD}).content.decode()
+    assert "Ensure this value" not in short and "3 to 30 letters" in short
+
+
+def test_the_current_password_is_not_a_new_password():
+    browser = signed_in()
+    page = browser.post("/accounts/password/change/", {"oldpassword": PASSWORD, "password1": PASSWORD, "password2": PASSWORD})
+    assert page.status_code == 200 and "your current password" in page.content.decode() and not mail.outbox
+
+
+def test_resend_verification_waits_out_its_minute_on_the_button(settings):
+    from allauth.account.models import EmailAddress
+
+    browser = signed_in()
+    from accounts.models import User
+
+    EmailAddress.objects.create(user=User.objects.get(username="frodo"), email="second@example.com", verified=False, primary=False)
+    button = r'<button type="submit" name="action_send"[^>]*>'
+    assert "data-countdown" not in re.search(button, browser.get("/accounts/email/").content.decode()).group(0)
+    browser.post("/accounts/email/", {"email": "second@example.com", "action_send": ""})
+    assert len(mail.outbox) == 1
+    assert f'data-countdown="{settings.RESEND_SECONDS}"' in re.search(button, browser.get("/accounts/email/").content.decode()).group(0)
+
+
+@pytest.mark.parametrize("agent, shown", [
+    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0", "Firefox on Windows"),
+    ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15", "Safari on Mac"),
+    ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", "Safari on iPhone"),
+    ("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", "Chrome on Android"),
+    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0", "Edge on Windows"),
+    ("curl/8.5.0", "curl/8.5.0"),
+    ("", ""),
+])
+def test_the_sessions_page_names_browsers_as_people_do(agent, shown):
+    from accounts.templatetags.argonauth import browser_name
+
+    assert browser_name(agent) == shown
+
+
+def test_the_sessions_page_with_one_session_offers_nothing_to_press():
+    page = signed_in().get("/accounts/sessions/", HTTP_USER_AGENT="x").content.decode()
+    assert "This Browser" in page and "This is the only one." in page and "Sign Out The Other Browsers" not in page
+
+
+def test_the_connect_page_names_its_two_buttons_and_offers_the_forgotten_password_route():
+    from .helpers import dummy_login
+
+    make_user()
+    browser = Browser()
+    assert dummy_login(browser, 1, "frodo@example.com")["Location"] == "/accounts/connect-existing/"
+    browser.post("/accounts/connect-existing/", {"action": "send_code"})
+    page = browser.get("/accounts/connect-existing/").content.decode()
+    assert "Connect With The Code" in page and "Connect With My Password" in page
+    assert 'href="/accounts/password/reset/"' in page
+    assert "works for 5 minutes" in mail.outbox[-1].body  # as long as the page it is typed into

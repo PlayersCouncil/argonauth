@@ -116,8 +116,7 @@ def waiting(request):
     state = request.session.get(SESSION_KEY)
     if not state:
         return None
-    sent_at = cache.get(_stamp_key(state["email"]))
-    left = 0 if sent_at is None else max(0, int(settings.RESEND_SECONDS - (time.time() - sent_at) + 0.999))
+    left = seconds_before_another(state["email"])
     bound = _bound(state["user"] or "nobody", state["email"])
     return {**state, "seconds_left": left, "code": codes.pending(request, CODE, bound), "app": app_ahead(request)}
 
@@ -172,6 +171,12 @@ def sign_in_url(request):
     state = request.session.get(SESSION_KEY) or {}
     url = reverse("account_login")
     return f"{url}?{urlencode({'next': state['next']})}" if state.get("next") else url
+
+
+def seconds_before_another(email):
+    """How long until another verification email may go to `email`; 0 for now."""
+    sent_at = cache.get(_stamp_key(email))
+    return 0 if sent_at is None else max(0, int(settings.RESEND_SECONDS - (time.time() - sent_at) + 0.999))
 
 
 def send_again(request):

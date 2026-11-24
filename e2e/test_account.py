@@ -156,8 +156,11 @@ def test_sessions_lists_this_browser_and_signs_out_the_others(page: Page, browse
     page.goto(base_url + "/accounts/sessions/")
     expect(page.locator("tbody tr")).to_have_count(2)
     expect(page.locator(".badge.current")).to_have_count(1)
-    page.get_by_role("button", name="Sign Out Other Sessions").click()
+    expect(page.locator("tbody tr").first).to_contain_text(" on ")  # "Chrome on Linux", not what the browser calls itself
+    page.get_by_role("button", name="Sign Out The Other Browsers").click()
+    confirm_dialog(page)
     expect(page.locator("tbody tr")).to_have_count(1)
+    expect(page.get_by_role("button", name="Sign Out The Other Browsers")).to_have_count(0)  # nothing to press with one
 
     other.goto(base_url + "/")
     expect(other).to_have_url(re.compile(r"/accounts/login/"))

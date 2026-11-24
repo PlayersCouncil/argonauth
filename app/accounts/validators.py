@@ -29,3 +29,7 @@ def plain_text(value):
 
 
 display_name_validators = [plain_text]
+
+
+# Said under every box a username is typed into, before a mistake is made, not after
+USERNAME_HINT = _("3 to 30 letters, digits, underscores or hyphens.")

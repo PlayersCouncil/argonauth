@@ -33,6 +33,12 @@ msgstr ""
 msgid "Username or email"
 msgstr "##Username or email##"
 
+msgid "You sign in with this."
+msgstr "##You sign in with this.##"
+
+msgid "That's your current password. Choose a different one."
+msgstr "##That's your current password. Choose a different one.##"
+
 msgid "That was quick! Please check your details and press Register again."
 msgstr ""
 "##That was quick! Please check your details and press Register again.##"
@@ -88,9 +94,6 @@ msgstr "##Request Username Change##"
 msgid "New username"
 msgstr "##New username##"
 
-msgid "3 to 30 letters, digits, underscores or hyphens."
-msgstr "##3 to 30 letters, digits, underscores or hyphens.##"
-
 msgid "Why you'd like to change"
 msgstr "##Why you'd like to change##"
 
@@ -120,6 +123,10 @@ msgstr "##That username is reserved.##"
 
 msgid "That username was in use recently and isn't available yet."
 msgstr "##That username was in use recently and isn't available yet.##"
+
+#, python-format
+msgid "%(browser)s on %(system)s"
+msgstr "##%(browser)s on %(system)s##"
 
 msgid "Your username request"
 msgstr "##Your username request##"
@@ -180,6 +187,9 @@ msgid ""
 msgstr ""
 "##That contains a character that cannot be shown. Type it again without "
 "pasting.##"
+
+msgid "3 to 30 letters, digits, underscores or hyphens."
+msgstr "##3 to 30 letters, digits, underscores or hyphens.##"
 
 msgid "That isn't the code from the email. Check it and try again."
 msgstr "##That isn't the code from the email. Check it and try again.##"
@@ -391,8 +401,20 @@ msgstr ""
 "%(provider)s will be connected to it, so you can sign in either way from now "
 "on.##"
 
+msgid "Connect With The Code"
+msgstr "##Connect With The Code##"
+
 msgid "or"
 msgstr "##or##"
+
+msgid "Connect With My Password"
+msgstr "##Connect With My Password##"
+
+msgid "Forgot your password?"
+msgstr "##Forgot your password?##"
+
+msgid "The code by email, below, needs no password."
+msgstr "##The code by email, below, needs no password.##"
 
 msgid "Email me a new code"
 msgstr "##Email me a new code##"
@@ -486,7 +508,7 @@ msgid ""
 "\n"
 "    %(code)s\n"
 "\n"
-"It works for 15 minutes.\n"
+"It works for 5 minutes.\n"
 "\n"
 "If it wasn't you, ignore this email. Nothing has been connected, and nothing "
 "will be without the code."
@@ -498,7 +520,7 @@ msgstr ""
 "\n"
 "    %(code)s\n"
 "\n"
-"It works for 15 minutes.\n"
+"It works for 5 minutes.\n"
 "\n"
 "If it wasn't you, ignore this email. Nothing has been connected, and nothing "
 "will be without the code.##"
@@ -1164,6 +1186,36 @@ msgid ""
 msgstr ""
 "##You'll sign in with %(provider_name)s from now on. Pick the names you'll "
 "go by here; both can be changed later.##"
+
+msgid "Every browser signed in to your PC account."
+msgstr "##Every browser signed in to your PC account.##"
+
+msgid "Browser"
+msgstr "##Browser##"
+
+msgid "Signed In"
+msgstr "##Signed In##"
+
+msgid "Last Seen"
+msgstr "##Last Seen##"
+
+msgid "This one?"
+msgstr "##This one?##"
+
+msgid "This Browser"
+msgstr "##This Browser##"
+
+msgid "Sign out every other browser? This one stays signed in."
+msgstr "##Sign out every other browser? This one stays signed in.##"
+
+msgid "Sign Out The Others"
+msgstr "##Sign Out The Others##"
+
+msgid "Sign Out The Other Browsers"
+msgstr "##Sign Out The Other Browsers##"
+
+msgid "This is the only one."
+msgstr "##This is the only one.##"
 
 msgid "Afrikaans"
 msgstr "##Afrikaans##"
@@ -4478,9 +4530,6 @@ msgstr "##Mark selected email addresses as verified##"
 msgid "Accounts"
 msgstr "##Accounts##"
 
-msgid "Forgot your password?"
-msgstr "##Forgot your password?##"
-
 msgid "Enter a phone number including country code (e.g. +1 for the US)."
 msgstr "##Enter a phone number including country code (e.g. +1 for the US).##"
 
@@ -5653,9 +5702,6 @@ msgstr "##Started At##"
 
 msgid "IP Address"
 msgstr "##IP Address##"
-
-msgid "Browser"
-msgstr "##Browser##"
 
 msgid "Last seen at"
 msgstr "##Last seen at##"

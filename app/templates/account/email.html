@@ -1,5 +1,5 @@
 {% extends "account/base_manage_email.html" %}
-{% load i18n allauth %}
+{% load i18n allauth argonauth %}
 {% block head_title %}{% trans "Email Addresses" %}{% endblock head_title %}
 {% block content %}
     <h1>{% trans "Email Addresses" %}</h1>
@@ -31,7 +31,7 @@
                                 <form method="post" action="{% url 'account_email' %}">
                                     {% csrf_token %}
                                     <input type="hidden" name="email" value="{{ address.email }}">
-                                    <button type="submit" name="action_send" class="button secondary small">{% trans "Re-send Verification" %}</button>
+                                    {% with wait=address.email|verification_wait %}<button type="submit" name="action_send" class="button secondary small"{% if wait %} data-countdown="{{ wait }}"{% endif %}>{% trans "Re-send Verification" %}</button>{% endwith %}
                                 </form>
                             {% endif %}
                             {% if address.verified and not address.primary %}

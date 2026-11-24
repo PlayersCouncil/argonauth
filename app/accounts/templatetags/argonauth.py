@@ -1,4 +1,5 @@
 from django import template
+from django.utils.translation import gettext as _
 
 register = template.Library()
 
@@ -32,3 +33,27 @@ def code_button_wait(context):
 
     request = context.get("request")
     return codes.button_wait(request) if request is not None and hasattr(request, "session") else 0
+
+
+@register.filter
+def verification_wait(email):
+    """Seconds until another verification email may be sent to this address (0: now).
+    For data-countdown on a "send it again" button: pressed sooner, nothing would be
+    sent and, on the Email Addresses page, nothing said."""
+    from accounts import verification
+
+    return verification.seconds_before_another(email)
+
+
+@register.filter
+def browser_name(user_agent):
+    """"Firefox on Windows" from what a browser calls itself, for the Sessions page. A
+    best guess from the usual marks; anything unrecognised is shown as it came, shortened."""
+    agent = user_agent or ""
+    browsers = (("Edg", "Edge"), ("OPR", "Opera"), ("Firefox", "Firefox"), ("FxiOS", "Firefox"), ("CriOS", "Chrome"), ("Chrome", "Chrome"), ("Safari", "Safari"))
+    systems = (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"), ("Windows", "Windows"), ("Mac OS X", "Mac"), ("CrOS", "Chromebook"), ("Linux", "Linux"))
+    browser = next((name for mark, name in browsers if mark in agent), "")
+    system = next((name for mark, name in systems if mark in agent), "")
+    if browser and system:
+        return _("%(browser)s on %(system)s") % {"browser": browser, "system": system}
+    return browser or system or agent[:60]

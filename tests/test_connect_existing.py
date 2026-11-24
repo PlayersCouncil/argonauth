@@ -41,7 +41,7 @@ def test_never_signed_in_on_the_strength_of_the_email(held, frodo):
     assert not SocialAccount.objects.exists()
     page = held.get(PAGE)
     assert page.status_code == 200
-    assert b"frodo@example.com" in page.content and b"Connect Dummy" in page.content
+    assert b"frodo@example.com" in page.content and b"Connect With My Password" in page.content
 
 
 def test_address_match_ignores_case(frodo):

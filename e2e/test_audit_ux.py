@@ -277,7 +277,7 @@ def test_every_section_of_the_account_is_on_show_on_a_phone(page: Page, base_url
 @pytest.mark.parametrize("width", [320, 390])
 def test_tables_are_lists_on_a_phone_with_nothing_off_the_side(page: Page, base_url, member, width):
     page.set_viewport_size({"width": width, "height": 740})
-    for path, must_see in (("/accounts/sessions/", "Current"), ("/accounts/email/", member.email)):
+    for path, must_see in (("/accounts/sessions/", "This Browser"), ("/accounts/email/", member.email)):
         page.goto(base_url + path)
         no_sideways_scroll(page)
         table = page.locator("main table").first

@@ -6,6 +6,6 @@ If that was you, enter this code on the page you have open:
 
     {{ code }}
 
-It works for 15 minutes.
+It works for 5 minutes.
 
 If it wasn't you, ignore this email. Nothing has been connected, and nothing will be without the code.{% endblocktranslate %}{% endautoescape %}{% endblock content %}

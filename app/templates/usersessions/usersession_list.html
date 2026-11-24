@@ -1,0 +1,47 @@
+{% extends "usersessions/base_manage.html" %}
+{% load allauth i18n humanize argonauth %}
+{% comment %}
+allauth's page, readable by a person (audit U-36): "Firefox on Windows" where it printed
+what the browser calls itself, and a button that says what it will do.
+{% endcomment %}
+{% block head_title %}{% trans "Sessions" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Sessions" %}</h1>
+    <p>{% trans "Every browser signed in to your PC account." %}</p>
+    <div class="table-wrap">
+        <table class="rows">
+            <thead>
+                <tr>
+                    <th>{% trans "Browser" %}</th>
+                    <th>{% trans "Signed In" %}</th>
+                    {% if show_last_seen_at %}<th>{% trans "Last Seen" %}</th>{% endif %}
+                    <th>{% trans "Address" %}</th>
+                    <th><span class="visually-hidden">{% trans "This one?" %}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for session in sessions %}
+                    <tr>
+                        <td><span title="{{ session.user_agent }}">{{ session.user_agent|browser_name }}</span></td>
+                        <td><span title="{{ session.created_at }}">{{ session.created_at|naturaltime }}</span></td>
+                        {% if show_last_seen_at %}<td><span title="{{ session.last_seen_at }}">{{ session.last_seen_at|naturaltime }}</span></td>{% endif %}
+                        <td translate="no">{{ session.ip }}</td>
+                        <td>{% if session.is_current %}<span class="badge current">{% trans "This Browser" %}</span>{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if session_count > 1 %}
+        <form method="post" action="{% url 'usersessions_list' %}"
+              data-confirm="{% trans 'Sign out every other browser? This one stays signed in.' %}"
+              data-confirm-button="{% trans 'Sign Out The Others' %}">
+            {% csrf_token %}
+            <div class="actions">
+                <button type="submit" class="button">{% trans "Sign Out The Other Browsers" %}</button>
+            </div>
+        </form>
+    {% else %}
+        <p class="dim">{% trans "This is the only one." %}</p>
+    {% endif %}
+{% endblock content %}

@@ -11,6 +11,7 @@ from django.contrib.auth.hashers import make_password
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from allauth.account.adapter import get_adapter
@@ -21,6 +22,7 @@ from allauth.account.forms import SignupForm as AllauthSignupForm
 from allauth.socialaccount.forms import SignupForm as AllauthSocialSignupForm
 
 from . import emails
+from .validators import USERNAME_HINT
 
 
 class LoginForm(AllauthLoginForm):
@@ -31,7 +33,17 @@ class LoginForm(AllauthLoginForm):
 
 class TakenMeansVerified:
     """For both sign-up forms: an address is "already someone's" only if an account has
-    verified it. One that somebody merely typed stops nobody (accounts/emails.py)."""
+    verified it. One that somebody merely typed stops nobody (accounts/emails.py).
+
+    Also for both: the username's rules are under its box from the start (they used to
+    appear only as an error, after a failed try that had also emptied the password boxes)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "username" in self.fields:
+            self.fields["username"].help_text = format_lazy("{} {}", USERNAME_HINT, _("You sign in with this."))
+            self.fields["username"].error_messages["min_length"] = USERNAME_HINT
+            self.fields["username"].error_messages["max_length"] = USERNAME_HINT
 
     def validate_unique_email(self, value):
         self.account_already_exists = emails.verified_owner(value) is not None
@@ -60,6 +72,13 @@ class ChangePasswordForm(AllauthChangePasswordForm):
         if not get_adapter().reauthenticate(self.user, self.cleaned_data.get("oldpassword", "")):
             raise get_adapter().validation_error("enter_current_password")
         return self.cleaned_data["oldpassword"]
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("oldpassword") and cleaned.get("oldpassword") == cleaned.get("password1"):
+            # It "worked", sent a "password changed" email and signed every other browser out, for nothing
+            self.add_error("password1", _("That's your current password. Choose a different one."))
+        return cleaned
 
 
 _stamp = signing.TimestampSigner(salt="argonauth.signup.rendered")

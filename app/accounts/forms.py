@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .models import User
 from .reserved import check_username_available
-from .validators import USERNAME_MAX_LENGTH, display_name_validators, username_validators
+from .validators import USERNAME_HINT, USERNAME_MAX_LENGTH, display_name_validators, username_validators
 
 
 class SignupExtras(forms.Form):
@@ -52,7 +52,7 @@ class UsernameRequestForm(forms.Form):
         label=_("New username"),
         max_length=USERNAME_MAX_LENGTH,
         validators=username_validators,
-        help_text=_("3 to 30 letters, digits, underscores or hyphens."),
+        help_text=USERNAME_HINT,
         widget=forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "none", "spellcheck": "false"}),
     )
     reason = forms.CharField(

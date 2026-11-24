@@ -76,6 +76,18 @@
     }
   });
 
+  // A form that came back with something wrong: the first wrong box is brought into view
+  // and given the cursor, so that the message beside it is what a person (and a screen
+  // reader) meets first. A message about the whole form is brought into view instead.
+  var wrong = document.querySelector("main .field.has-error input, main .field.has-error select, main .field.has-error textarea");
+  var whole = document.querySelector("main .errorlist.nonfield");
+  if (whole) {
+    whole.scrollIntoView({ block: "center" });
+  } else if (wrong) {
+    wrong.focus();
+    wrong.scrollIntoView({ block: "center" });
+  }
+
   // The section list on a phone wraps; on anything in between that still scrolls it,
   // the current section is brought into view.
   var current = document.querySelector(".side a[aria-current]");
