@@ -224,3 +224,63 @@ def test_the_link_in_that_notice_does_set_a_first_password(client):
     mail.outbox.clear()
     client.post("/accounts/password/reset/", {"email": "sam@example.com"})
     assert len(mail.outbox) == 1 and "/accounts/password/reset/key/" in mail.outbox[0].body
+
+
+# --- U-39: allauth's leftover sentences, in the site's words ---------------------------
+
+def _just_signed_in(client, user, method="password"):
+    """As if the person had just signed in, so that no "Confirm It's You" step comes first."""
+    import time
+
+    from allauth.account.internal.flows import login
+
+    session = client.session
+    session[login._AUTHENTICATION_METHODS_USER_SESSION_KEY] = str(user.pk)
+    session[login.AUTHENTICATION_METHODS_SESSION_KEY] = [{"method": method, "at": time.time(), "reauthenticated": True}]
+    session.save()
+
+
+@pytest.mark.django_db
+def test_signing_in_says_so_with_the_name_the_header_shows(client):
+    make_user("frodo", display_name="Frodo Baggins")
+    client.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})
+    page = client.get("/").content.decode()
+    assert "signed in as Frodo Baggins." in page and "Successfully" not in page
+
+
+@pytest.mark.django_db
+def test_changing_and_setting_a_password_say_what_happened(client):
+    user = make_user("frodo")
+    client.force_login(user)
+    new = "a quite new password 77"
+    page = client.post("/accounts/password/change/", {"oldpassword": PASSWORD, "password1": new, "password2": new}, follow=True).content.decode()
+    assert "Your password has been changed." in page and "successfully" not in page
+    user.set_unusable_password()
+    user.save()
+    from allauth.socialaccount.models import SocialAccount
+
+    SocialAccount.objects.create(user=user, provider="dummy", uid="1")
+    client.force_login(user)
+    _just_signed_in(client, user, "code")
+    page = client.post("/accounts/password/set/", {"password1": new, "password2": new}, follow=True).content.decode()
+    assert "Your password is set. You can now sign in with your username or email address and this password." in page
+
+
+@pytest.mark.django_db
+def test_the_reset_page_says_signed_in_not_logged_in(client):
+    client.force_login(make_user("frodo"))
+    page = client.get("/accounts/password/reset/").content.decode()
+    assert "already signed in as Frodo Baggins" in page and "logged in" not in page
+
+
+@pytest.mark.django_db
+def test_the_recovery_codes_count_is_plain_words(client):
+    from tests.test_recheck_ux import turn_on_two_factor
+
+    user = make_user("frodo")
+    turn_on_two_factor(user)
+    client.force_login(user)
+    _just_signed_in(client, user)
+    for path in ("/accounts/2fa/", "/accounts/2fa/recovery-codes/"):
+        page = client.get(path).content.decode()
+        assert "10 of your 10 recovery codes are still unused." in page and "out of" not in page, path
