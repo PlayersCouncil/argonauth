@@ -1,0 +1,335 @@
+"""Fourth pass, the admin's area: the admin's stock sign-in form (W-09), half-finished sign-ins
+and why a browser was signed out (W-10, U4-06), a remedy on one's own account (N4-K3-05),
+the hashing slots for app secrets (W-15), an unreadable second factor (W-18, N4-K5-06), the
+defusing in the admins' mail (W-19), and the admin's smaller items (U4-09, U4-10, U4-15,
+U4-16 and the Info items)."""
+import pytest
+from django.core import mail
+from django.test import Client as Browser
+
+from allauth.mfa.totp.internal import auth as totp
+from allauth.socialaccount.models import SocialAccount
+
+from accounts import signout
+from accounts.models import User
+from tests.helpers import PASSWORD, basic, make_client, make_user
+from tests.test_hardening import staff_browser
+
+pytestmark = pytest.mark.django_db
+SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+
+
+def code(secret=SECRET):
+    return totp.format_hotp_value(totp.hotp_value(secret, next(totp.yield_hotp_counters_from_time())))
+
+
+def signed_in_as(browser):
+    if browser.get("/accounts/email/").status_code != 200:
+        return None
+    return browser.session.get("_auth_user_id")
+
+
+def password_browser(login, second=None):
+    browser = Browser()
+    response = browser.post("/accounts/login/", {"login": login, "password": PASSWORD})
+    where = response.get("Location", "")
+    if second is not None and "/2fa/" in where:
+        browser.post(where, {"code": second})
+    return browser, where
+
+
+# --- W-09: /admin/login/ ------------------------------------------------------------------------
+
+def test_the_admins_login_form_never_checks_a_password_or_switches_the_account():
+    gandalf = make_user("gandalf", is_staff=True, is_superuser=True)
+    totp.TOTP.activate(gandalf, SECRET)
+    admin = staff_browser()
+    root = admin.session["_auth_user_id"]
+    response = admin.post("/admin/login/", {"username": "gandalf", "password": PASSWORD})
+    assert response.status_code == 302 and response["Location"] == "/admin/"
+    assert admin.session["_auth_user_id"] == root
+    assert admin.get("/admin/login/")["Location"] == "/admin/"
+
+
+def test_the_admins_login_form_sends_everyone_else_where_it_did():
+    assert Browser().post("/admin/login/", {"username": "root", "password": PASSWORD})["Location"].startswith("/accounts/login/")
+    make_user()
+    member, _ = password_browser("frodo")
+    member.raise_request_exception = False
+    assert member.post("/admin/login/", {"username": "frodo", "password": PASSWORD}).status_code == 403
+
+
+# --- W-10: half-finished sign-ins do not survive signout.everywhere ------------------------------
+
+@pytest.mark.parametrize("why", [signout.EMAIL_REPLACED, signout.LOGIN_REMOVED, signout.SWITCHED_OFF])
+def test_a_sign_in_waiting_at_the_second_step_cannot_be_finished_after_everywhere(why):
+    frodo = make_user()
+    totp.TOTP.activate(frodo, SECRET)
+    waiting, where = password_browser("frodo")
+    assert "/2fa/authenticate" in where
+    signout.everywhere(frodo, why)
+    waiting.post(where, {"code": code()})
+    assert signed_in_as(waiting) is None
+
+
+def test_every_kind_of_part_way_sign_in_for_the_account_is_ended_and_no_other():
+    from django.contrib.sessions.backends.db import SessionStore
+    from django.contrib.sessions.models import Session
+
+    frodo, sam = make_user(), make_user("sam")
+    kinds = {
+        "account_login": {"user_pk": frodo.pk.hex, "initiated_at": 0},
+        "account_authentication_methods_user": str(frodo.pk),
+        "pending_connect": {"user": str(frodo.pk), "at": 0},
+        "argonauth_verifying": {"user": str(frodo.pk), "email": "frodo@example.com"},
+    }
+    keys = {}
+    for name, value in kinds.items():
+        store = SessionStore()
+        store[name] = value
+        store.create()
+        keys[name] = store.session_key
+    other = SessionStore()
+    other["account_login"] = {"user_pk": sam.pk.hex, "initiated_at": 0}
+    other.create()
+    signout.everywhere(frodo)
+    left = set(Session.objects.values_list("session_key", flat=True))
+    assert not left & set(keys.values()), [name for name, key in keys.items() if key in left]
+    assert other.session_key in left
+
+
+# --- U4-06: a browser signed out by everywhere is told the cause ---------------------------------
+
+def _next_page(browser):
+    return browser.get("/accounts/login/", follow=True).content.decode()
+
+
+def test_after_replace_email_the_other_browser_is_told_that_not_a_password_change():
+    make_user()
+    owner, _ = password_browser("frodo")
+    frodo = User.objects.get(username="frodo")
+    staff_browser().post(f"/admin/accounts/user/{frodo.pk}/replace-email/",
+                         {"email": "frodo-new@example.com", "reason": "Mailbox gone"})
+    page = _next_page(owner)
+    assert "an admin replaced the email address of your account" in page
+    assert "password was changed" not in page
+
+
+def test_after_remove_login_the_other_browser_is_told_that():
+    frodo = make_user()
+    login = SocialAccount.objects.create(user=frodo, provider="dummy", uid="frodo-x")
+    owner, _ = password_browser("frodo")
+    staff_browser().post(f"/admin/accounts/user/{frodo.pk}/remove-login/", {"account": str(login.pk), "reason": "Hijacked"})
+    page = _next_page(owner)
+    assert "an admin removed a connected login from your account" in page and "password was changed" not in page
+
+
+def test_a_browser_signed_out_another_way_keeps_the_password_sentence():
+    make_user()
+    owner, _ = password_browser("frodo")
+    other, _ = password_browser("frodo")
+    other.post("/accounts/password/change/", {"oldpassword": PASSWORD, "password1": "a new long password 77",
+                                              "password2": "a new long password 77"})
+    assert "password was changed" in _next_page(owner)
+
+
+def test_every_reason_has_its_own_sentence_and_an_unknown_one_a_true_general_one():
+    sentences = signout._sentences()
+    assert len(set(sentences.values())) == len(sentences)
+    make_user()
+    owner, _ = password_browser("frodo")
+    signout.everywhere(User.objects.get(username="frodo"), "not a reason")
+    assert "a change to your account signed it out everywhere" in _next_page(owner)
+
+
+# --- N4-K3-05: a remedy an admin uses on their own account ---------------------------------------
+
+def test_a_remedy_on_ones_own_account_ends_on_the_sign_in_page_saying_what_happened():
+    admin = staff_browser()
+    root = User.objects.get(username="root")
+    login = SocialAccount.objects.create(user=root, provider="dummy", uid="root-own")
+    response = admin.post(f"/admin/accounts/user/{root.pk}/remove-login/", {"account": str(login.pk), "reason": "mine"})
+    assert response.status_code == 302 and response["Location"].startswith("/accounts/login/")
+    page = admin.get(response["Location"]).content.decode()
+    assert "Connected login removed from root" in page and "you were signed out here too" in page
+    assert not SocialAccount.objects.filter(pk=login.pk).exists()
+
+
+# --- W-15: hashing slots for app secrets ---------------------------------------------------------
+
+TOKEN_FORM = {"grant_type": "authorization_code", "code": "x", "redirect_uri": "https://app.example/callback",
+              "code_verifier": "x" * 43}
+
+
+def _token(secret="s3cret", ip="203.0.113.5"):
+    return Browser(REMOTE_ADDR=ip).post("/identity/o/api/token", TOKEN_FORM, HTTP_AUTHORIZATION=basic("gemp", secret))
+
+
+def _lookup(secret="s3cret", ip="203.0.113.5"):
+    return Browser(REMOTE_ADDR=ip).get("/api/v1/links/123", HTTP_AUTHORIZATION=basic("gemp", secret))
+
+
+class _AllSlotsTaken:
+    """Every hashing slot held, as by strangers' checks in flight."""
+
+    def __enter__(self):
+        from oidc import clients
+
+        self.slots = clients._hashing_slots()
+        self.held = 0
+        while self.slots.acquire(blocking=False):
+            self.held += 1
+        return self
+
+    def __exit__(self, *exc):
+        for _ in range(self.held):
+            self.slots.release()
+
+
+@pytest.mark.parametrize("at", [_token, _lookup], ids=["token endpoint", "link api"])
+def test_a_remembered_right_secret_is_answered_while_every_slot_is_taken(settings, at):
+    settings.CLIENT_SECRET_SLOT_WAIT = 0.05
+    make_client()
+    assert at().status_code in (200, 400)  # checked once, so now remembered
+    with _AllSlotsTaken() as taken:
+        assert taken.held == settings.CLIENT_SECRET_HASHING_SLOTS
+        response = at()
+    assert response.status_code in (200, 400) and "Retry-After" not in response
+
+
+@pytest.mark.parametrize("at", [_token, _lookup], ids=["token endpoint", "link api"])
+def test_a_secret_that_needs_a_hash_while_every_slot_is_taken_is_told_to_retry_and_not_counted(settings, at):
+    from argonauth.ratelimit import used
+
+    settings.CLIENT_SECRET_SLOT_WAIT = 0.05
+    client = make_client()
+    with _AllSlotsTaken():
+        response = at(secret="a wrong one")
+    assert response.status_code == 429 and response["Retry-After"] == "1"
+    assert used("client-secret-wrong", f"{client.pk}\0" + _address("203.0.113.5")) == 0
+    assert used("client-secret-address", f"{client.pk}\0" + _address("203.0.113.5")) == 0
+    assert at().status_code in (200, 400)  # a slot free again: the right secret passes
+
+
+def _address(ip):
+    from argonauth.ratelimit import address_key
+
+    return address_key(ip)
+
+
+def test_the_token_endpoint_says_why_when_no_slot_was_free(settings):
+    settings.CLIENT_SECRET_SLOT_WAIT = 0.05
+    make_client()
+    with _AllSlotsTaken():
+        body = _token().json()
+    assert body["error"] == "invalid_request" and "being checked at the moment" in body["error_description"]
+
+
+def test_no_more_than_the_slots_hash_at_once(settings):
+    """Eight checks started together: never more than the slots in the hash at the same moment."""
+    import threading
+    import time
+
+    from allauth.idp.oidc.models import Client
+
+    from oidc import clients
+
+    settings.CLIENT_SECRET_HASHING_SLOTS = 2
+    settings.CLIENT_SECRET_SLOT_WAIT = 5
+    client = make_client()
+    lock, inside, most = threading.Lock(), [0], [0]
+
+    def slow_hash(self, secret):
+        with lock:
+            inside[0] += 1
+            most[0] = max(most[0], inside[0])
+        time.sleep(0.05)
+        with lock:
+            inside[0] -= 1
+        return False
+
+    from unittest import mock
+
+    with mock.patch.object(Client, "check_secret", slow_hash):
+        threads = [threading.Thread(target=clients._hash_in_a_slot, args=(client, "x")) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    assert most[0] == 2
+
+
+def test_the_slots_are_a_setting_passed_by_compose_and_documented():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    assert "ARGONAUTH_SECRET_HASHING_SLOTS: ${ARGONAUTH_SECRET_HASHING_SLOTS:-}" in (root / "docker/docker-compose.yml").read_text()
+    for example in ("docker/.env.prod.example", "docker/.env.local.example"):
+        assert "#ARGONAUTH_SECRET_HASHING_SLOTS=2" in (root / example).read_text()
+
+
+# --- W-18, N4-K5-06: an unreadable second factor, signed in ---------------------------------------
+
+K2 = "k" * 64
+
+
+def _signed_in_with_two_factor(settings):
+    from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
+
+    frodo = make_user()
+    totp.TOTP.activate(frodo, SECRET)
+    RecoveryCodes.activate(frodo)
+    browser, _ = password_browser("frodo", second=code())
+    settings.SECOND_FACTOR_KEY = K2
+    return frodo, browser
+
+
+def test_the_two_factor_pages_say_what_is_wrong_and_what_to_do(settings):
+    _, browser = _signed_in_with_two_factor(settings)
+    browser.raise_request_exception = False
+    pages = {"/accounts/2fa/": browser.get("/accounts/2fa/")}
+    browser.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    for url in ("/accounts/2fa/recovery-codes/", "/accounts/2fa/recovery-codes/download/"):
+        pages[url] = browser.get(url)
+    for url, response in pages.items():
+        body = response.content.decode()
+        assert response.status_code == 200, url
+        assert "be read here" in body and settings.CONTACT_EMAIL in body, url
+
+
+def test_the_admins_are_mailed_once_a_day_per_account_and_with_no_secret(settings):
+    settings.ADMINS = [("Admin", "admin@example.com")]
+    frodo, browser = _signed_in_with_two_factor(settings)
+    secret_row = frodo.authenticator_set.first().data["secret"]
+    mail.outbox.clear()
+    for _ in range(3):
+        browser.get("/accounts/2fa/")
+    to_admins = [m for m in mail.outbox if m.to == ["admin@example.com"]]
+    assert len(to_admins) == 1
+    text = to_admins[0].subject + to_admins[0].body
+    assert str(frodo.pk) in text and SECRET not in text and secret_row not in text
+
+
+# --- W-19: the defusing in the admins' mail -------------------------------------------------------
+
+@pytest.mark.parametrize("hidden", [
+    "evil­.example", "evil​.example", "evil.​example", "eviĺ.example", "ⓔⓥⓘⓛ.example",
+    "evil．example", "evil․example", "evil﹒example", "evil。example", "ｅｖｉｌ.example",
+    "evil⁠.example", "evil‍.example",
+])
+def test_no_hidden_dot_survives_the_defusing(hidden):
+    import re
+    import unicodedata
+
+    from modqueue.queue import harmless
+
+    out = harmless(f"see {hidden} now")
+    read = "".join(c for c in unicodedata.normalize("NFKC", out) if unicodedata.category(c) not in ("Cf", "Mn"))
+    assert not re.search(r"\w[.。]\w", read), out
+
+
+def test_honest_text_stays_readable():
+    from modqueue.queue import harmless
+
+    text = "I'm Frodo. Please rename me to Frodó, as on Discord. Thanks!"
+    assert harmless(text) == text
