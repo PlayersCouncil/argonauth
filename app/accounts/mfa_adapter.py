@@ -9,15 +9,27 @@ While it is being changed the old key goes in ARGONAUTH_MFA_KEY_OLD, and
 `manage.py reencrypt_second_factors` rewrites every row under the new one; then the old
 key can go (deploy/README.md, "Changing The Secret Keys").
 
-Three forms can be found in a row, and all three are read:
+Three forms can be found in a row:
 
     enc2:<token>   under ARGONAUTH_MFA_KEY (or one in ARGONAUTH_MFA_KEY_OLD): the current form
     enc1:<token>   under a key derived from ARGONAUTH_SECRET_KEY, as written before the key of
                    its own existed (development databases)
-    anything else  in the clear, as written before encryption existed (development databases)
+    anything else  in the clear, as written before encryption existed (development databases).
+                   Refused: anyone able to write one row of the database could otherwise plant
+                   a second factor they know (audit, third pass). A dev machine with old rows
+                   sets ARGONAUTH_MFA_ACCEPT_PLAINTEXT=1 and runs the command once.
 
 Rows not in the current form under the current key are rewritten when they are next used
 to sign in, and all at once by the command.
+
+A row that no configured key reads (a dump restored from before a key change, a key
+removed too soon) raises UnreadableSecondFactor. Signing in and "Confirm It's You" then
+tell the person, and let nobody in (accounts/totp_forms.py); they never fail with a
+server error.
+
+The authenticator key shown while two-factor is being set up waits in the session (a row
+of the database) until it is activated. It waits there sealed too: `seal_pending` and
+`open_pending`.
 """
 import base64
 import hashlib
@@ -60,15 +72,20 @@ def _legacy_fernet():
     ])
 
 
+class UnreadableSecondFactor(ValueError):
+    """A stored second factor that no configured key reads, or one stored in the clear."""
+
+
 def read(stored):
     """(plain text, whether `stored` is already in the current form under the current key).
-    ValueError if no configured key reads it."""
+    UnreadableSecondFactor (a ValueError) if no configured key reads it, or if it is in the
+    clear and that is not allowed here."""
     if stored.startswith(PREFIX):
         token = stored[len(PREFIX):].encode()
         try:
             plain = _fernet().decrypt(token).decode()
         except InvalidToken:
-            raise ValueError(
+            raise UnreadableSecondFactor(
                 "A two-factor secret cannot be read with ARGONAUTH_MFA_KEY or ARGONAUTH_MFA_KEY_OLD: "
                 "has the key changed? See deploy/README.md, \"Changing The Secret Keys\"."
             )
@@ -81,15 +98,41 @@ def read(stored):
         try:
             return _legacy_fernet().decrypt(stored[len(LEGACY_PREFIX):].encode()).decode(), False
         except InvalidToken:
-            raise ValueError(
+            raise UnreadableSecondFactor(
                 "A two-factor secret from before ARGONAUTH_MFA_KEY existed cannot be read: it needs the "
                 "ARGONAUTH_SECRET_KEY it was written under (in ARGONAUTH_SECRET_KEY or ARGONAUTH_SECRET_KEY_OLD)."
             )
-    return stored, False  # in the clear
+    if settings.SECOND_FACTOR_PLAINTEXT_ACCEPTED:
+        return stored, False  # in the clear, on a dev machine that allows it
+    raise UnreadableSecondFactor(
+        "A two-factor secret is stored in the clear, and is refused. On a dev machine, set "
+        "ARGONAUTH_MFA_ACCEPT_PLAINTEXT=1 and run reencrypt_second_factors once."
+    )
 
 
 def seal(text):
     return PREFIX + _fernet().encrypt(text.encode()).decode()
+
+
+# The authenticator key waiting in the session while set-up is under way (allauth keeps it
+# under this name), and how long it may wait. Sealed under the second-factor key, with the
+# time it was made inside the seal, so that a copy of the session table holds no usable key
+# and an abandoned set-up stops holding one after PENDING_KEY_SECONDS (audit Q-13).
+PENDING_KEY_SECONDS = 60 * 60
+
+
+def seal_pending(secret):
+    return PREFIX + _current_fernet().encrypt(secret.encode()).decode()
+
+
+def open_pending(stored):
+    """The waiting key, or None if there is none, it is too old, or it cannot be read."""
+    if not isinstance(stored, str) or not stored.startswith(PREFIX):
+        return None
+    try:
+        return _fernet().decrypt(stored[len(PREFIX):].encode(), ttl=PENDING_KEY_SECONDS).decode()
+    except InvalidToken:
+        return None
 
 
 # The values in an authenticator's data that are secret (allauth's TOTP and recovery codes)

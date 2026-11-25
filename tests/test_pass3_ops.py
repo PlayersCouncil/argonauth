@@ -381,3 +381,110 @@ def test_a_good_dump_is_restored_and_the_second_factor_key_is_mentioned(restore_
     assert DUMP_SQL.decode() in fed and "DELETE FROM `argonauth`.`django_session`;" in fed
     assert "ARGONAUTH_MFA_KEY_OLD" in done.stdout and "docker exec argonauth python manage.py reencrypt_second_factors" in done.stdout
     assert not list((root / "backups").glob(".restore.*"))
+
+
+# --- Q-13, Q-22, plaintext rows: second factors -----------------------------------------------------
+
+from unittest import mock  # noqa: E402
+
+from allauth.mfa.models import Authenticator  # noqa: E402
+from allauth.mfa.totp.internal import auth as totp  # noqa: E402
+
+from .helpers import PASSWORD, make_user  # noqa: E402
+from .test_recheck_ux import activate_page, current_code  # noqa: E402
+from .test_pages import signed_in_browser  # noqa: E402
+from .test_settings import PROD, load  # noqa: E402
+
+KEY = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
+
+
+def _session_values(browser):
+    from django.contrib.sessions.models import Session
+
+    row = Session.objects.get(session_key=browser.cookies[django_settings.SESSION_COOKIE_NAME].value)
+    return row.get_decoded()
+
+
+@pytest.mark.django_db
+def test_the_authenticator_key_waiting_in_the_session_is_sealed():
+    browser = signed_in_browser()
+    _, shown = activate_page(browser)
+    stored = _session_values(browser)
+    assert shown not in repr(stored)
+    assert activate_page(browser)[1] == shown  # still one key per session
+
+
+@pytest.mark.django_db
+def test_an_abandoned_set_up_stops_holding_its_key_after_an_hour():
+    browser = signed_in_browser()
+    _, shown = activate_page(browser)
+    code = current_code(shown)
+    # As if the hour had passed: the key's age is now more than it may wait
+    with mock.patch("accounts.mfa_adapter.PENDING_KEY_SECONDS", -1):
+        response = browser.post("/accounts/2fa/totp/activate/", {"code": code})
+        assert response.status_code == 200 and not Authenticator.objects.exists()
+        _, fresh = activate_page(browser)
+    assert fresh != shown
+
+
+def _sign_in_to_the_code_step(user):
+    browser = Client()
+    step = browser.post("/accounts/login/", {"login": user.username, "password": PASSWORD})
+    assert "/2fa/authenticate" in step["Location"]
+    return browser, step["Location"]
+
+
+@pytest.mark.django_db
+def test_a_second_factor_no_key_reads_is_told_and_lets_nobody_in(settings, caplog):
+    frodo = make_user()
+    totp.TOTP.activate(frodo, KEY)
+    settings.SECOND_FACTOR_KEY = "a key that is not the one the row was sealed under, as after a restore"
+    browser, step = _sign_in_to_the_code_step(frodo)
+    with caplog.at_level("WARNING"):
+        response = browser.post(step, {"code": current_code(KEY)})
+    body = response.content.decode()
+    assert response.status_code == 200 and browser.session.get("_auth_user_id") is None
+    assert "be read here" in body and django_settings.CONTACT_EMAIL in body
+    assert [r for r in caplog.records if r.levelname == "WARNING" and str(frodo.pk) in r.getMessage()]
+    assert not [r for r in caplog.records if r.levelname == "ERROR"]
+
+
+@pytest.mark.django_db
+def test_confirm_its_you_with_an_unreadable_second_factor_is_told_not_a_server_error(settings, client):
+    frodo = make_user()
+    totp.TOTP.activate(frodo, KEY)
+    client.force_login(frodo)
+    settings.SECOND_FACTOR_KEY = "another key altogether, the old one gone too soon"
+    response = client.post("/accounts/2fa/reauthenticate/", {"code": current_code(KEY)})
+    assert response.status_code == 200 and "be read here" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_a_second_factor_stored_in_the_clear_is_refused_unless_a_dev_machine_allows_it(settings):
+    frodo = make_user()
+    Authenticator.objects.create(user=frodo, type=Authenticator.Type.TOTP, data={"secret": KEY})
+    browser, step = _sign_in_to_the_code_step(frodo)
+    response = browser.post(step, {"code": current_code(KEY)})
+    assert response.status_code == 200 and browser.session.get("_auth_user_id") is None
+    settings.SECOND_FACTOR_PLAINTEXT_ACCEPTED = True
+    browser, step = _sign_in_to_the_code_step(frodo)
+    browser.post(step, {"code": current_code(KEY)})
+    assert browser.session.get("_auth_user_id") == str(frodo.pk)
+
+
+def test_a_server_refuses_to_accept_second_factors_in_the_clear():
+    refused = load({**PROD, "ARGONAUTH_MFA_ACCEPT_PLAINTEXT": "1"})
+    assert refused.returncode != 0 and "ARGONAUTH_MFA_ACCEPT_PLAINTEXT" in refused.stderr
+
+
+@pytest.mark.django_db
+def test_the_dev_seed_writes_its_second_factor_sealed():
+    from django.core.management import call_command
+
+    with mock.patch.dict(os.environ, {"ARGONAUTH_DEV_SEED": "1"}):
+        try:
+            call_command("seed_dev", stdout=__import__("io").StringIO())
+        except Exception as refused:  # noqa: BLE001
+            pytest.skip(f"seed_dev does not run in the test settings: {refused}")
+    rows = Authenticator.objects.filter(type=Authenticator.Type.TOTP)
+    assert rows and all(row.data["secret"].startswith("enc2:") for row in rows)

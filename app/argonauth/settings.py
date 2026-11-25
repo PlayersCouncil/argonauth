@@ -331,8 +331,13 @@ MFA_ADAPTER = "accounts.mfa_adapter.MFAAdapter"  # secrets encrypted in the data
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = "Player's Council"  # the label in the person's authenticator app
 MFA_RECOVERY_CODE_COUNT = 10
-# One authenticator key per session while it is being set up, not a new one on every page load
-MFA_FORMS = {"activate_totp": "accounts.totp_forms.ActivateTOTPForm"}
+# One authenticator key per session while it is being set up, not a new one on every page
+# load; and a second factor that cannot be read is told to the person, not a server error
+MFA_FORMS = {
+    "activate_totp": "accounts.totp_forms.ActivateTOTPForm",
+    "authenticate": "accounts.totp_forms.AuthenticateForm",
+    "reauthenticate": "accounts.totp_forms.ReauthenticateForm",
+}
 USERSESSIONS_TRACK_ACTIVITY = True
 
 # Social logins are methods attached to an account, never the account.
@@ -573,6 +578,12 @@ else:
 # write; `manage.py reencrypt_second_factors` moves every row onto the current key, and then
 # these are removed.
 SECOND_FACTOR_KEY_FALLBACKS = [k.strip() for k in env("ARGONAUTH_MFA_KEY_OLD", "").split(",") if k.strip()]
+# A second factor stored in the clear is refused: anyone able to write to the database could
+# otherwise plant one they know. A dev machine whose database has such rows from before
+# encryption may allow them, and then run `manage.py reencrypt_second_factors` once.
+SECOND_FACTOR_PLAINTEXT_ACCEPTED = env_bool("ARGONAUTH_MFA_ACCEPT_PLAINTEXT")
+if SECOND_FACTOR_PLAINTEXT_ACCEPTED and not LOCAL:
+    raise ImproperlyConfigured("ARGONAUTH_MFA_ACCEPT_PLAINTEXT is for local development only")
 
 # Mail to ADMINS about failing pages (argonauth/errormail.py): at most one mail for each
 # kind of failure (the exception and the page it happened on) in this many seconds, and at

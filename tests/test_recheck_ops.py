@@ -105,6 +105,7 @@ def _rows_in_every_form(settings):
             Authenticator.objects.create(user=user, type=Authenticator.Type.RECOVERY_CODES, data={"seed": sealed("ab" * 40), "used_mask": 0})
         people[name] = user
     settings.SECOND_FACTOR_KEY_FALLBACKS = [old_key]
+    settings.SECOND_FACTOR_PLAINTEXT_ACCEPTED = True  # a dev database with rows from before encryption
     return people, old_key
 
 
@@ -139,7 +140,8 @@ def test_the_reencrypt_command_fails_and_changes_nothing_when_a_row_cannot_be_re
     assert {row.pk: row.data for row in Authenticator.objects.filter(user=people["oldkey"])} == before
 
 
-def test_a_second_factor_stored_in_the_clear_is_encrypted_when_it_is_next_used():
+def test_a_second_factor_stored_in_the_clear_is_encrypted_when_it_is_next_used(settings):
+    settings.SECOND_FACTOR_PLAINTEXT_ACCEPTED = True  # a dev database that allows it (third pass)
     frodo = make_user()
     Authenticator.objects.create(user=frodo, type=Authenticator.Type.TOTP, data={"secret": SECRET})
     assert _signs_in_with_code(frodo, SECRET)

@@ -1,24 +1,74 @@
-"""The authenticator set-up form, keeping one key per session (S-18, M2-03).
+"""The second-factor forms: setting up an authenticator, keeping one key per session (S-18,
+M2-03, Q-13); and the two that check a code, which tell the person when their second factor
+cannot be read instead of failing (Q-22).
 
 allauth makes a new authenticator key every time the set-up page is loaded. On the phone
 that holds the authenticator app, a person taps "Open It In The App", the app saves the
 key, and when they come back the browser has often reloaded the tab (iOS under memory
 pressure, in-app browsers, Android discarding tabs): the page now holds a different key,
 and the app's code is refused as if mistyped. Here the key waiting in the session is kept
-until it is activated (allauth then clears it) or the session ends (sign-out flushes it).
-Wired in by MFA_FORMS in argonauth/settings.py:
+until it is activated (allauth then clears it), the session ends (sign-out flushes it), or
+an hour has passed (a new one is then made). It waits sealed under the second-factor key
+(accounts/mfa_adapter.py), never in the clear: the session is a row of the database.
 
-    MFA_FORMS = {"activate_totp": "accounts.totp_forms.ActivateTOTPForm"}
+Wired in by MFA_FORMS in argonauth/settings.py.
 """
+import logging
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.utils.translation import gettext
+
 from allauth.core import context
+from allauth.mfa.base.forms import AuthenticateForm as AllauthAuthenticateForm
+from allauth.mfa.base.forms import ReauthenticateForm as AllauthReauthenticateForm
 from allauth.mfa.totp.forms import ActivateTOTPForm as AllauthActivateTOTPForm
 from allauth.mfa.totp.internal import auth
+
+from accounts import mfa_adapter
+
+log = logging.getLogger(__name__)
 
 
 class ActivateTOTPForm(AllauthActivateTOTPForm):
     def __init__(self, *args, **kwargs):
         session = context.request.session
-        pending = session.get(auth.SECRET_SESSION_KEY)
-        super().__init__(*args, **kwargs)  # makes a new key on every page load
-        if pending and self.secret != pending:
-            self.secret = session[auth.SECRET_SESSION_KEY] = pending
+        waiting = session.get(auth.SECRET_SESSION_KEY)
+        pending = mfa_adapter.open_pending(waiting)
+        # allauth makes a new key on every page load and puts it in the session in the clear,
+        # and on a POST takes whatever the session holds; both are replaced here
+        super().__init__(*args, **kwargs)
+        if pending:
+            self.secret = pending
+        elif self.is_bound:
+            # Nothing usable was waiting (an hour passed, or the session was replaced): the
+            # code is checked against a fresh key, so it is refused, and the page shows that key
+            self.secret = auth.generate_totp_secret()
+        # The sealed key as it was (its hour counted from when it was made), or a new one
+        session[auth.SECRET_SESSION_KEY] = waiting if pending else mfa_adapter.seal_pending(self.secret)
+
+
+class _UnreadableIsTold:
+    """A second factor that cannot be read is a refusal the person is told about, never a
+    server error, and never a way in. The admins see it in the log, with the account."""
+
+    def clean_code(self):
+        try:
+            return super().clean_code()
+        except mfa_adapter.UnreadableSecondFactor as error:
+            log.warning("two-factor sign-in of account %s cannot be read: %s", self.user.pk, error)
+            raise ValidationError(
+                gettext(
+                    "Your two-factor sign-in can't be checked at the moment: it can't be read here. "
+                    "The code you typed may be right. Write to %(contact)s and an admin will help."
+                ) % {"contact": settings.CONTACT_EMAIL},
+                code="unreadable",
+            )
+
+
+class AuthenticateForm(_UnreadableIsTold, AllauthAuthenticateForm):
+    pass
+
+
+class ReauthenticateForm(_UnreadableIsTold, AllauthReauthenticateForm):
+    pass
