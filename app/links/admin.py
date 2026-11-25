@@ -3,6 +3,8 @@ from django.contrib import admin, messages
 from django.http import QueryDict
 from django.shortcuts import redirect
 
+from accounts.events import record
+
 from . import services
 from .models import ClientProfile, Link, LinkEvent
 from .systems import ADMIN, SYSTEMS
@@ -75,6 +77,8 @@ class LinkAdmin(admin.ModelAdmin):
         )
         if result.outcome == services.CREATED:
             obj.pk = result.link.pk
+            # On the account too, with who did it (Ketura, 2026-11-24)
+            record(obj.user, "link_added_by_admin", f"{self._actor(request)}: {result.link}. Reason: {form.cleaned_data['reason'].strip()}", request)
             return
         obj.pk = result.link.pk if result.link else None
         level, text = {
@@ -117,7 +121,12 @@ class LinkAdmin(admin.ModelAdmin):
             external_id=obj.external_id, external_name=obj.external_name,
             proof=request.POST.get("reason", "").strip()[:100],
         )
-        was_primary, user, system = obj.is_primary, obj.user, obj.system
+        user, system = obj.user, obj.system
+        record(user, "link_removed_by_admin", f"{self._actor(request)}: {obj}. Reason: {request.POST.get('reason', '').strip()}", request)
+        # The account's row is held while the primary passes on, as when a link is made,
+        # so that two unlinks at once cannot leave two primaries or none (audit D-11)
+        type(user).objects.select_for_update().get(pk=user.pk)
+        was_primary = Link.objects.filter(pk=obj.pk, is_primary=True).exists()  # as it is now, under the hold
         super().delete_model(request, obj)
         if was_primary:
             # The oldest remaining link in that system becomes the primary
