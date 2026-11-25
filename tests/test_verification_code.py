@@ -112,12 +112,54 @@ def test_wrong_codes_for_one_account_are_bounded_across_every_code_sent(settings
             for _ in range(5):
                 said.append(browser.post(ENTER, {"code": "000000"}, follow=True).content.decode())
     refused = ["Too many wrong codes today" in page for page in said]
-    # Twenty guesses were weighed (four codes' worth); the twenty-first is refused whatever it is
-    assert refused.index(True) == verification.WRONG_CODES_A_DAY and "Use the link in the email instead." in said[20]
+    # Twenty guesses were weighed (four codes' worth); the twentieth wrong one is told so
+    assert refused.index(True) == verification.WRONG_CODES_A_DAY - 1 and "Use the link in the email instead." in said[20]
     with mock.patch("time.time", return_value=start + 7 * (settings.RESEND_SECONDS + 5)):
+        outbox = len(mail.outbox)
         browser.post("/accounts/confirm-email/send-again/")
-        right = code_in(mail.outbox[-1])
-        assert "Too many wrong codes today" in browser.post(ENTER, {"code": right}, follow=True).content.decode()
+        # The email still goes, with its link, but carries no code: one would only be refused
+        assert len(mail.outbox) == outbox + 1 and code_in(mail.outbox[-1]) is None
+        page = browser.get("/accounts/confirm-email/").content.decode()
+        assert "no code will work until tomorrow. The link in the email still works." in page
+        assert 'id="verification-code-form"' not in page
+    assert not EmailAddress.objects.get(email="frodo@example.com").verified
+
+
+def test_the_days_wrong_codes_are_counted_for_the_address_whoever_signs_up_with_it(settings):
+    """Re-check S-04: counted per account, every new sign-up with the same address brought
+    twenty more guesses."""
+    first, _ = on_the_way_into_an_app()
+    step = settings.RESEND_SECONDS + 5
+    for round_ in range(4):
+        with later(round_ * step):
+            first.post("/accounts/confirm-email/send-again/")
+            for _ in range(5):
+                first.post(ENTER, {"code": "000000"})
+    with later(5 * step):
+        second, _ = on_the_way_into_an_app(username="Squatter")
+        assert code_in(mail.outbox[-1]) is None
+        assert "Too many wrong codes today" in second.post(ENTER, {"code": "123456"}, follow=True).content.decode()
+    assert not EmailAddress.objects.filter(verified=True).exists()
+
+
+def test_simultaneous_guesses_at_one_code_cannot_all_be_weighed():
+    """The five tries of a code are counted in the limiter's table, not in the session:
+    twenty-five wrong guesses sent together used to leave the count at one."""
+    from accounts import codes
+    from argonauth import ratelimit
+
+    browser, _ = on_the_way_into_an_app()
+    digest = browser.session["code:verify-email"]["digest"]
+    stale_session = dict(browser.session["code:verify-email"])  # what each of a burst would have read
+    for _ in range(5):
+        browser.post(ENTER, {"code": "000000"})
+    assert ratelimit.used(codes.TRIES, digest) == 5
+    # A request still holding the old session state gets no sixth try
+    session = browser.session
+    session["code:verify-email"] = stale_session
+    session.save()
+    right = code_in(mail.outbox[-1])
+    assert "can no longer be used" in browser.post(ENTER, {"code": right}, follow=True).content.decode()
     assert not EmailAddress.objects.get(email="frodo@example.com").verified
 
 

@@ -22,6 +22,8 @@
                 <button type="submit" class="button prominent"{% if wait %} data-countdown="{{ wait }}"{% endif %}>{% trans "Verify" %}</button>
             </div>
         </form>
+    {% elif waiting.codes_spent %}
+        <p class="notice">{% trans "Too many wrong codes have been entered for this address today, so no code will work until tomorrow. The link in the email still works." %}</p>
     {% endif %}
     {% if waiting %}
         {# Sends it again; waits out the time between sends, counting down (argonauth.js) #}

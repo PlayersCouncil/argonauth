@@ -42,9 +42,18 @@ from . import codes, emails
 SESSION_KEY = "argonauth_verifying"
 CODE = "verify-email"
 CODE_LIFETIME = 15 * 60
-# Wrong codes for one account in a day, across every code sent: a verified address is
-# what makes an address someone's, so guessing at it is bounded outright
+# Wrong codes for one ADDRESS in a day, across every code sent and every sign-up that
+# typed it: a verified address is what makes an address someone's, so guessing at it is
+# bounded outright. (Counted per account, each new sign-up with the same address brought
+# a fresh allowance: re-check S-04.)
 WRONG_CODES_A_DAY = 20
+WRONG_CODES = "verify-code-wrong"
+
+
+def codes_spent(email):
+    """Has this address had its day's wrong codes? Then no code is sent or accepted for
+    it until tomorrow; the link in the email still works."""
+    return blocked(WRONG_CODES, email.lower(), WRONG_CODES_A_DAY, 24 * 60 * 60)
 
 
 def app_ahead(request):
@@ -65,6 +74,9 @@ def code_for_email(request, address):
     """Called as a verification email is written. Returns the code to put in it, having
     started it in this browser's session, or "" when no code belongs in this one."""
     if request is None or not hasattr(request, "session") or not app_ahead(request):
+        return ""
+    if codes_spent(address.email):
+        codes.discard(request, CODE)
         return ""
     return codes.issue(request, CODE, _bound(address.user_id, address.email), lifetime=CODE_LIFETIME)
 
@@ -102,7 +114,7 @@ def waiting_on(request, user):
         # Where they were heading (an app's sign-in request, say), for sign_in_url below
         "next": get_next_redirect_url(request) or "",
     }
-    if app_ahead(request) and user is None:
+    if app_ahead(request) and user is None and not codes_spent(email):
         # An address that already has an account, or a form the honeypot caught: no code
         # was sent, and the page must not show that. A code nobody was told stands in,
         # so that the box, the wrong answers and the running out of tries are all the same.
@@ -118,7 +130,13 @@ def waiting(request):
         return None
     left = seconds_before_another(state["email"])
     bound = _bound(state["user"] or "nobody", state["email"])
-    return {**state, "seconds_left": left, "code": codes.pending(request, CODE, bound), "app": app_ahead(request)}
+    spent = codes_spent(state["email"])
+    return {
+        **state, "seconds_left": left, "app": app_ahead(request),
+        "code": not spent and codes.pending(request, CODE, bound),
+        # Said on the page in place of the box, so that Send Again is not pressed for a code that will not come
+        "codes_spent": spent and bool(app_ahead(request)),
+    }
 
 
 def enter_code(request, typed):
@@ -128,20 +146,22 @@ def enter_code(request, typed):
     state = request.session.get(SESSION_KEY)
     wrong = _("That isn't the code from the email. Check it and try again.")
     spent = _("That code can no longer be used. Press Send Again for a new one.")
+    too_many = _("Too many wrong codes today. Use the link in the email instead.")
     if not state:
         return None, spent
+    if codes_spent(state["email"]):
+        codes.discard(request, CODE)
+        return None, too_many
     bound = _bound(state["user"] or "nobody", state["email"])
     if not codes.pending(request, CODE, bound):
         return None, spent
-    counted_by = state["user"] or state["email"].lower()
-    if blocked("verify-code-wrong", counted_by, WRONG_CODES_A_DAY, 24 * 60 * 60):
-        codes.discard(request, CODE)
-        return None, _("Too many wrong codes today. Use the link in the email instead.")
     address = None
     if state["user"]:
         address = EmailAddress.objects.filter(user_id=state["user"], email=state["email"].lower(), verified=False).first()
     if not codes.check(request, CODE, typed, bound) or address is None:
-        allow("verify-code-wrong", counted_by, WRONG_CODES_A_DAY, 24 * 60 * 60)
+        if not allow(WRONG_CODES, state["email"].lower(), WRONG_CODES_A_DAY, 24 * 60 * 60) or codes_spent(state["email"]):
+            codes.discard(request, CODE)
+            return None, too_many
         return None, (wrong if codes.pending(request, CODE, bound) else spent)
     # Exactly what pressing Confirm on the emailed link does in this browser: verify, sign
     # in (it is the browser that registered), and go where the person was going

@@ -2,8 +2,9 @@
 to prove someone can read an address (connecting a login to an existing
 account now; TLHH / CobraCards claims later).
 
-The code lives in the person's session, hashed, with an expiry and a limited
-number of tries. Nothing is stored server-side beyond the session.
+The code lives in the person's session, hashed, with an expiry. Its tries are counted
+in the limiter's table (argonauth/ratelimit.py), one atomic addition each: counted in
+the session, a burst of simultaneous guesses all read the same number and all got a try.
 
 A code is issued for one thing (`bound_to`: say, "this held login for this account")
 and is good for that alone. Kept only "in this browser", a code mailed for one account
@@ -16,9 +17,12 @@ import time
 
 from django.conf import settings
 
+from argonauth import ratelimit
+
 DIGITS = 6
 LIFETIME = 5 * 60  # no longer than what it is used for: a held login lasts five minutes
 MAX_TRIES = 5
+TRIES = "code-tries"
 
 
 def _digest(purpose, bound_to, code):
@@ -31,7 +35,7 @@ def _state(request, purpose, bound_to):
     state = request.session.get(key)
     if not state:
         return None
-    lapsed = time.time() - state["at"] >= state.get("life", LIFETIME) or state["tries"] >= MAX_TRIES
+    lapsed = time.time() - state["at"] >= state.get("life", LIFETIME) or ratelimit.used(TRIES, state["digest"]) >= MAX_TRIES
     if lapsed or not hmac.compare_digest(str(state.get("for", "")), str(bound_to)):
         del request.session[key]
         return None
@@ -43,8 +47,7 @@ def issue(request, purpose, bound_to, lifetime=LIFETIME):
     `lifetime` seconds. Returns the code to send."""
     code = "".join(secrets.choice("0123456789") for _ in range(DIGITS))
     request.session[f"code:{purpose}"] = {
-        "digest": _digest(purpose, bound_to, code), "for": str(bound_to), "at": time.time(), "tries": 0,
-        "life": lifetime,
+        "digest": _digest(purpose, bound_to, code), "for": str(bound_to), "at": time.time(), "life": lifetime,
     }
     return code
 
@@ -59,12 +62,13 @@ def check(request, purpose, code, bound_to):
     state = _state(request, purpose, bound_to)
     if state is None:
         return False
+    if not ratelimit.allow(TRIES, state["digest"], MAX_TRIES, state.get("life", LIFETIME)):
+        request.session.pop(key, None)
+        return False
     code = "".join(ch for ch in str(code) if ch.isdigit())
     if hmac.compare_digest(state["digest"], _digest(purpose, bound_to, code)):
         del request.session[key]
         return True
-    state["tries"] += 1
-    request.session[key] = state
     return False
 
 
