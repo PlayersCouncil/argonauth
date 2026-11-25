@@ -29,7 +29,7 @@ class ProfileForm(forms.ModelForm):
         fields = ["display_name", "username", "language"]
         help_texts = {
             "display_name": _("What other players see. It doesn't have to be unique."),
-            "username": _("You sign in with this. To change it, ask an admin with the button beside it."),
+            "username": _("You sign in with this. To change it, ask an admin with Request Username Change."),
             "language": _("For this site and for emails from it. Other Council sites are told your choice."),
         }
 

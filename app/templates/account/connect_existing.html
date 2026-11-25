@@ -33,7 +33,8 @@
             <div class="actions">
                 <button type="submit" class="button{% if code_pending %} secondary{% else %} prominent{% endif %}">{% trans "Connect With My Password" %}</button>
             </div>
-            <p class="aside small"><a href="{% url 'account_reset_password' %}">{% trans "Forgot your password?" %}</a> {% trans "The code by email, below, needs no password." %}</p>
+            {# The code box is above once a code has been sent, the button that sends one below (U2-14) #}
+            <p class="aside small"><a href="{% url 'account_reset_password' %}">{% trans "Forgot your password?" %}</a> {% if code_pending %}{% trans "The code we emailed you, above, needs no password." %}{% else %}{% trans "The code by email, below, needs no password." %}{% endif %}</p>
         </form>
     {% endif %}
 

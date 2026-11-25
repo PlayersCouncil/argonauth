@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% trans "New Recovery Codes Were Generated" %}{% endautoescape %}

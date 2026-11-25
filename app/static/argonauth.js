@@ -18,7 +18,12 @@
   // showing them run down ("Send Again (42)"), then itself again.
   Array.prototype.forEach.call(document.querySelectorAll("button[data-countdown]"), function (button) {
     var label = button.textContent;
-    var until = Date.now() + 1000 * parseInt(button.dataset.countdown, 10);
+    var seconds = parseInt(button.dataset.countdown, 10);
+    var until = Date.now() + 1000 * seconds;
+    // As wide from the start as its widest count, so that it does not change width (and
+    // move what is beside it) every second (U2-04)
+    button.textContent = label + " (" + seconds + ")";
+    button.style.minWidth = button.getBoundingClientRect().width + "px";
     function tick() {
       var left = Math.ceil((until - Date.now()) / 1000);
       if (left > 0) {
@@ -64,11 +69,26 @@
     input.parentNode.insertBefore(wrap, input);
     wrap.appendChild(input);
     wrap.appendChild(button);
+    // Pressing it leaves the cursor where it was: on a phone, moving it to the button
+    // closed the keyboard in the middle of typing a password (M2-06)
+    var typing = false;
+    button.addEventListener("pointerdown", function (event) {
+      if (document.activeElement === input) {
+        typing = true;
+        event.preventDefault();
+      }
+    });
     button.addEventListener("click", function () {
       var showing = input.type === "text";
+      var start = input.selectionStart, end = input.selectionEnd;
       input.type = showing ? "password" : "text";
       button.textContent = showing ? words.show : words.hide;
       button.setAttribute("aria-pressed", showing ? "false" : "true");
+      if (typing) {
+        typing = false;
+        input.focus();
+        try { input.setSelectionRange(start, end); } catch (e) { /* not a text box */ }
+      }
     });
     // Never sent, or left on screen after sending, in the clear
     if (input.form) {
@@ -85,10 +105,19 @@
       return;
     }
     var label = button.textContent;
+    function say(words) {
+      button.textContent = words;
+      setTimeout(function () { button.textContent = label; }, words === button.dataset.copied ? 2000 : 6000);
+    }
     button.addEventListener("click", function () {
       navigator.clipboard.writeText(source.value).then(function () {
-        button.textContent = button.dataset.copied;
-        setTimeout(function () { button.textContent = label; }, 2000);
+        say(button.dataset.copied);
+      }, function () {
+        // The browser refused (no permission, an embedded browser): the text is selected
+        // instead, and the button says how to copy it, rather than nothing happening (U2-07)
+        source.focus();
+        source.select();
+        say(button.dataset.copyRefused || label);
       });
     });
   });
@@ -99,16 +128,42 @@
   var wrong = document.querySelector("main .field.has-error input, main .field.has-error select, main .field.has-error textarea");
   var whole = document.querySelector("main .errorlist.nonfield");
   if (whole) {
+    // Given the focus too, so that a screen reader reads it and a keyboard starts from it
+    // rather than from the top of the page (U-12)
+    whole.setAttribute("tabindex", "-1");
+    whole.focus({ preventScroll: true });
     whole.scrollIntoView({ block: "center" });
   } else if (wrong) {
     wrong.focus();
     wrong.scrollIntoView({ block: "center" });
   }
 
+  // On a phone the section list sits above the page and fills much of a small screen:
+  // after choosing a section from it, the new page's heading is brought up to the top, so
+  // that what changed is in view (M2-02). Only when the heading would start low down.
+  document.addEventListener("click", function (event) {
+    if (event.target.closest && event.target.closest(".side a")) {
+      try { sessionStorage.setItem("argonauth-from-menu", "1"); } catch (e) { /* storage refused */ }
+    }
+  });
+  var fromMenu = false;
+  try {
+    fromMenu = sessionStorage.getItem("argonauth-from-menu") === "1";
+    sessionStorage.removeItem("argonauth-from-menu");
+  } catch (e) { /* storage refused */ }
+  var heading = document.querySelector("main h1");
+  if (fromMenu && heading && !whole && !wrong && window.matchMedia("(max-width: 46rem)").matches) {
+    var top = heading.getBoundingClientRect().top;
+    if (top > window.innerHeight / 3) {
+      window.scrollTo(0, window.scrollY + top - 16);
+      fromMenu = "scrolled";
+    }
+  }
+
   // The section list on a phone wraps; on anything in between that still scrolls it,
   // the current section is brought into view.
   var current = document.querySelector(".side a[aria-current]");
-  if (current && current.scrollIntoView) {
+  if (current && current.scrollIntoView && fromMenu !== "scrolled") {
     current.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 

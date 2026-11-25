@@ -44,9 +44,8 @@ class AccountAdapter(DefaultAccountAdapter):
                 if wait >= 60
                 else ngettext("%(n)d second", "%(n)d seconds", wait) % {"n": wait}
             )
-            return ValidationError(
-                _("Too many wrong codes. Wait %(time)s and try again.") % {"time": how_long}, code=code,
-            )
+            # (also for asking for emailed codes too often, so the words fit both)
+            return ValidationError(_("Too many tries. Wait %(time)s and try again.") % {"time": how_long}, code=code)
         return super().validation_error(code, *args)
 
     # --- Wrong passwords ---------------------------------------------------------

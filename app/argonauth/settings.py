@@ -329,6 +329,8 @@ MFA_ADAPTER = "accounts.mfa_adapter.MFAAdapter"  # secrets encrypted in the data
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = "Player's Council"  # the label in the person's authenticator app
 MFA_RECOVERY_CODE_COUNT = 10
+# One authenticator key per session while it is being set up, not a new one on every page load
+MFA_FORMS = {"activate_totp": "accounts.totp_forms.ActivateTOTPForm"}
 USERSESSIONS_TRACK_ACTIVITY = True
 
 # Social logins are methods attached to an account, never the account.

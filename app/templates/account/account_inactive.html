@@ -1,5 +1,7 @@
 {% extends "account/base_entrance.html" %}
 {% load i18n %}
+{# The Sign In / Register tabs are the way back (U2-09) #}
+{% block way_back %}{% endblock way_back %}
 {% comment %} The right password for an account an admin has switched off (is_active unticked). Erased accounts have no password, so never get here. {% endcomment %}
 {% block head_title %}{% trans "Account Switched Off" %}{% endblock head_title %}
 {% block tabs %}{% include "allauth/snippets/entrance_tabs.html" %}{% endblock tabs %}

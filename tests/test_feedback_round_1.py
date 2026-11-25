@@ -212,7 +212,7 @@ def test_two_factor_page_explains_itself():
     assert (
         "Two-Factor Authentication is an optional additional layer of security on top of the use of your "
         "password.  You can link an authenticator app of your choice here; when set you will be prompted to "
-        "provide its code whenever you log in, in addition to your password." in body
+        "provide its code whenever you sign in, in addition to your password." in body
     )
 
 

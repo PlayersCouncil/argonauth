@@ -1,0 +1,42 @@
+{% extends "account/base_reauthenticate.html" %}
+{% load allauth i18n argonauth %}
+{% comment %}
+    The second half of "Confirm It's You" for an account with no password: the code we
+    emailed (request_reauthentication_code.html is the first half). In the account's own
+    pages and words, not allauth's "Enter Sign-In Code": the person is signed in already,
+    and a "sign-in code" arriving then reads like someone else getting in (U2-05).
+{% endcomment %}
+{% block reauthenticate_content %}
+    {% emailed_code_minutes as minutes %}
+    <p>{% blocktranslate count minutes=minutes trimmed %}
+        We've emailed a code to <strong translate="no">{{ email }}</strong>. Enter it here to continue. It works for {{ minutes }} minute.
+    {% plural %}
+        We've emailed a code to <strong translate="no">{{ email }}</strong>. Enter it here to continue. It works for {{ minutes }} minutes.
+    {% endblocktranslate %}</p>
+    {% url 'account_confirm_reauthentication_code' as action_url %}
+    <form method="post" action="{{ action_url }}">
+        {% csrf_token %}
+        {# By hand: allauth's label is "Code" and its box would bring up a phone's capitals and corrections #}
+        <div class="field{% if verify_form.code.errors %} has-error{% endif %}">
+            <label for="id_code">{% trans "Code From The Email" %}</label>
+            {% if verify_form.code.errors %}<ul class="errorlist" id="id_code_error" role="alert">{% for error in verify_form.code.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+            <input type="text" name="code" id="id_code" required
+                   autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false"
+                   {% if verify_form.code.errors %}aria-invalid="true" aria-describedby="id_code_error"{% endif %}>
+        </div>
+        {{ redirect_field }}
+        <div class="actions">
+            {% element button type="submit" tags="confirm" %}{% trans "Continue" %}{% endelement %}
+            {% if can_resend %}
+                <button type="submit" form="resend" class="button secondary">{% trans "Send A New Code" %}</button>
+            {% endif %}
+            {% if cancel_url %}<a class="button secondary" href="{{ cancel_url }}">{% trans "Cancel" %}</a>{% endif %}
+        </div>
+    </form>
+    <form id="resend" method="post" action="{{ action_url }}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="resend">
+        {{ redirect_field }}
+    </form>
+    {% if can_resend %}<p class="dim">{% trans "Nothing arrived? Look in your spam folder, or send a new code." %}</p>{% endif %}
+{% endblock %}

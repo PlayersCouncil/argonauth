@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}
+    allauth's "A sign-in code has been sent to ...". Here a code is only ever sent to
+    confirm it's you (no sign-in by code), and that page says so itself: no notice (U2-05).
+{% endcomment %}{% if not reauthentication %}{% blocktranslate %}We've emailed a code to {{ recipient }}.{% endblocktranslate %}{% endif %}

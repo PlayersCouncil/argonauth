@@ -7,9 +7,10 @@
         <main class="gate-way">
             {% block tabs %}{% endblock tabs %}
             <div class="gate-body">
-                {% include "allauth/snippets/messages.html" %}
+                {% block messages %}{% include "allauth/snippets/messages.html" %}{% endblock messages %}
                 {% block content %}{% endblock content %}
-                {# Pages without the Sign In / Register tabs had no way back but the header (audit U-47) #}
+                {# Pages without the Sign In / Register tabs had no way back but the header (audit U-47).
+                   A page with a way back of its own empties this block (U2-08, U2-09). #}
                 {% block way_back %}
                     {% if not user.is_authenticated and request.resolver_match.url_name != "account_login" and request.resolver_match.url_name != "account_signup" %}
                         <p class="way-back"><a href="{% url 'account_login' %}">{% trans "Back To Sign In" %}</a></p>

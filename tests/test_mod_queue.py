@@ -313,7 +313,7 @@ def test_an_admin_removes_two_factor_only_with_a_reason(frodo):
     assert event.detail == "admin:root: Lost phone; replied from frodo@example.com"
     assert "Lost phone" in LogEntry.objects.filter(object_id=str(frodo.pk)).latest("action_time").change_message
     message = mail.outbox[-1]
-    assert message.to == ["frodo@example.com"] and "removed two-factor sign-in" in message.body
+    assert message.to == ["frodo@example.com"] and "removed two-factor authentication" in message.body
     # Password alone now signs in
     assert Browser().post("/accounts/login/", {"login": "frodo", "password": PASSWORD})["Location"] == "/"
     # Nothing left to remove: no button, and the page sends back

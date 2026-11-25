@@ -31,8 +31,7 @@
                 <ol class="queue-log">
                     {% for event in item.log %}
                         <li>
-                            <strong translate="no">{% if event.user %}{{ event.user.username }}{% else %}System{% endif %}</strong>
-                            {{ event.label }}
+                            {{ event.sentence }}
                             <time datetime="{{ event.at|date:'c' }}" class="dim small">{{ event.at|date:"j M Y H:i" }}</time>
                             {% if event.note %}<span class="queue-note" translate="no">{{ event.note }}</span>{% endif %}
                         </li>
@@ -41,8 +40,10 @@
                 <form method="post" action="{% url 'mod_queue_act' item.pk %}" class="queue-act">
                     {% csrf_token %}
                     <input type="hidden" name="back" value="?{{ request.GET.urlencode }}">
-                    <label class="visually-hidden" for="note-{{ item.pk }}">{% trans "Note" %}</label>
-                    <textarea id="note-{{ item.pk }}" name="note" rows="2" maxlength="2000" placeholder="{% trans 'Note (Optional; Kept With The Item)' %}"></textarea>
+                    {# A label that stays in sight, not a placeholder that goes as soon as one types (U-49) #}
+                    <label class="queue-note-label" for="note-{{ item.pk }}">{% trans "Note (Optional)" %}</label>
+                    <textarea id="note-{{ item.pk }}" name="note" rows="2" maxlength="2000" aria-describedby="note-{{ item.pk }}-help"></textarea>
+                    <span class="help" id="note-{{ item.pk }}-help">{% trans "Kept with the item. With Approve or Decline, the person is sent it too." %}</span>
                     <div class="actions">
                         {% if item.is_open %}
                             {% for decision in item.kind_info.decisions %}

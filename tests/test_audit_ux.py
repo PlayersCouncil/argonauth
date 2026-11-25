@@ -216,7 +216,7 @@ def test_pc_accounts_does_not_tell_someone_with_nothing_that_they_claimed_it_all
     assert "linked any old accounts yet" in client.get("/linked/").content.decode()
     Link.objects.create(user=user, system="gemp", external_id="12", external_name="Frodo", proof="password")
     page = client.get("/linked/").content.decode()
-    assert "have all been claimed by you" in page and "linked any old accounts yet" not in page
+    assert "have been claimed by you" in page and "linked any old accounts yet" not in page
 
 
 # --- U-06, U-37: which app, and what signing out covers ----------------------------------------------
@@ -364,11 +364,11 @@ def test_the_connect_page_names_its_two_buttons_and_offers_the_forgotten_passwor
 
 
 def test_small_things_on_the_entrance_pages_and_privacy(client):
-    # A way back to Sign In on entrance pages that have no tabs; none on the two that do
-    for path in ("/accounts/password/reset/", "/accounts/password/reset/key/done/"):
-        assert re.search(r'<p class="way-back"><a href="/accounts/login/">Back To Sign In</a></p>', client.get(path).content.decode()), path
-    for path in ("/accounts/login/", "/accounts/signup/"):
-        assert "way-back" not in client.get(path).content.decode()
+    # A way back to Sign In on entrance pages that have no way of their own; none on those
+    # that do: the Sign In / Register tabs, or their own Sign In button (U2-09)
+    assert re.search(r'<p class="way-back"><a href="/accounts/login/">Back To Sign In</a></p>', client.get("/accounts/confirm-email/").content.decode())
+    for path in ("/accounts/login/", "/accounts/signup/", "/accounts/password/reset/", "/accounts/password/reset/key/done/"):
+        assert "way-back" not in client.get(path).content.decode(), path
     # Privacy is the one page readable with JavaScript off, and its address can be pressed
     privacy = client.get("/privacy/").content.decode()
     assert "<noscript>" not in privacy and 'href="mailto:accounts@lotrtcgpc.net"' in privacy and "Back To Sign In" in privacy

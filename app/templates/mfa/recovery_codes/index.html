@@ -21,7 +21,7 @@ lockout can be prevented, and it said nothing. Lost two-factor is otherwise an a
     {% endif %}
     {% element button_group %}
         {% if can_view_codes %}
-            <button type="button" class="button" data-copy="recovery_codes" data-copied="{% translate 'Copied' %}">{% translate "Copy Codes" %}</button>
+            <button type="button" class="button" data-copy="recovery_codes" data-copied="{% translate 'Copied' %}" data-copy-refused="{% translate 'Selected: Copy It Yourself' %}">{% translate "Copy Codes" %}</button>
         {% endif %}
         {% if can_download_codes %}
             {% url 'mfa_download_recovery_codes' as download_url %}

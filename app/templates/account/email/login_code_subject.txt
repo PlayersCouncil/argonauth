@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% if reauthentication %}{% trans "Your Code To Confirm It's You" %}{% else %}{% trans "Your Sign-In Code" %}{% endif %}{% endautoescape %}

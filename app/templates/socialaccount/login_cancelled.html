@@ -1,0 +1,11 @@
+{% extends "socialaccount/base_entrance.html" %}
+{% load i18n %}
+{% comment %} allauth's page, in the site's words: "sign in", not "log in" (U-39). Signed out, the entrance layout adds Back To Sign In. {% endcomment %}
+{% block head_title %}{% trans "Sign-In Cancelled" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Sign-In Cancelled" %}</h1>
+    <p>{% trans "You went back without finishing with Discord or Google. Nothing has changed." %}</p>
+    {% if user.is_authenticated %}
+        <p><a class="button secondary" href="{% url 'socialaccount_connections' %}">{% trans "Back To Connected Logins" %}</a></p>
+    {% endif %}
+{% endblock content %}

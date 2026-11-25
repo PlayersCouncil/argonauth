@@ -1,0 +1,28 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n argonauth %}
+{% comment %}
+    allauth's "Sign-In Code" email. Sent here only for "Confirm It's You" on an account
+    with no password (templates/account/confirm_reauthentication_code.html): the person
+    is signed in already, so it says what the code is for, and what to do if that was
+    not them (U2-05). It has no password to reset, so the advice is the Sessions page.
+    (The plain sign-in branch is for sign-in by code, which is switched off.)
+{% endcomment %}
+{% block content %}{% autoescape off %}{% if not reauthentication %}{% trans "Your sign-in code:" %}
+
+    {{ code }}
+
+{% trans "If you did not try to sign in, ignore this email." %}{% else %}{% emailed_code_minutes as minutes %}{% url 'usersessions_list' as sessions_path %}{% blocktranslate with name=request.user.username %}Someone signed in to your PC account ({{ name }}) is about to change how it signs in, and we need to check it's you first.{% endblocktranslate %}
+
+{% trans "If that was you, enter this code on the page you have open:" %}
+
+    {{ code }}
+
+{% blocktranslate count minutes=minutes %}It works for {{ minutes }} minute.{% plural %}It works for {{ minutes }} minutes.{% endblocktranslate %}
+
+{% blocktranslate with address=contact_email %}If this wasn't you, someone else is signed in to your account. Don't give them the code. Sign out every other browser on the Sessions page, and write to {{ address }} to tell us:{% endblocktranslate %}
+
+{{ site_url }}{{ sessions_path }}
+
+{% trans "Where the request came from:" %}
+
+- {% trans "Browser:" %} {{ request.META.HTTP_USER_AGENT|browser }}{% endif %}{% endautoescape %}{% endblock content %}

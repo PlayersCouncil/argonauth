@@ -4,7 +4,8 @@
 {% block content %}
     <h1>{% trans "PC Accounts" %}</h1>
     {% if has_links %}
-        <p>{% trans "These legacy PC accounts have all been claimed by you." %}</p>
+        {# Ketura's sentence, less the "all": most people have linked some of their old accounts, not every one (U-34) #}
+        <p>{% trans "These legacy PC accounts have been claimed by you." %}</p>
     {% else %}
         <p>{% trans "You haven't linked any old accounts yet. If you already play on GEMP, or had an account on one of the sites below, this is where it will show once you have linked it." %}</p>
     {% endif %}

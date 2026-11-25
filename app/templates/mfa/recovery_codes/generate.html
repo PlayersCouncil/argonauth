@@ -1,0 +1,30 @@
+{% extends "mfa/recovery_codes/base.html" %}
+{% load i18n allauth %}
+{% comment %} allauth's page, in the account's own words (U-39), with a way back (M2-07). {% endcomment %}
+{% block content %}
+    <h1>{% translate "Generate New Recovery Codes" %}</h1>
+    <p>
+        {% if unused_code_count %}
+            {% translate "You will get a new set of recovery codes, and the ones you have now will stop working. Save the new ones straight away." %}
+        {% else %}
+            {% translate "You will get a new set of recovery codes. Save them straight away." %}
+        {% endif %}
+    </p>
+    {% url 'mfa_generate_recovery_codes' as action_url %}
+    {% element form method="post" action=action_url no_visible_fields=True %}
+        {% slot body %}
+            {% csrf_token %}
+            {{ form.as_p }}
+        {% endslot %}
+        {% slot actions %}
+            {% setvar tags %}{% if unused_code_count %}danger{% endif %}{% endsetvar %}
+            {% element button type="submit" tags=tags %}
+                {% trans "Generate New Codes" %}
+            {% endelement %}
+            {% url 'mfa_index' as back_url %}
+            {% element button href=back_url tags="secondary" %}
+                {% trans "Cancel" %}
+            {% endelement %}
+        {% endslot %}
+    {% endelement %}
+{% endblock content %}
