@@ -34,13 +34,19 @@ def prune(rows, older_than, field="at"):
 
 
 class Command(BaseCommand):
-    help = "Delete expired sessions, app tokens, rate-limit state and username holds, old Link API look-ups and old account-log lines"
+    help = (
+        "Delete expired sessions, app tokens, rate-limit state and username holds, old Link API look-ups, "
+        "old account-log lines and long-unused recognised browsers"
+    )
 
     def handle(self, *args, **options):
         call_command("clearsessions")
         tokens, _ = Token.objects.filter(expires_at__lt=timezone.now()).delete()
         holds, _ = ReservedName.objects.filter(source=ReservedName.HELD, expires_at__lt=timezone.now()).delete()
         counters = ratelimit.delete_expired()
+        from accounts import recognised
+
+        browsers = recognised.prune()
         cached = cache.delete_expired() if hasattr(cache, "delete_expired") else 0
         from links.models import LinkEvent
 
@@ -49,5 +55,5 @@ class Command(BaseCommand):
         self.stdout.write(
             f"housekeeping: expired sessions cleared; {tokens} expired token(s), {holds} lapsed name hold(s), "
             f"{counters + cached} expired limit row(s), {noise} old Link API look-up(s), "
-            f"{account_log} old account-log line(s) deleted"
+            f"{account_log} old account-log line(s), {browsers} recognised browser(s) unused for a year deleted"
         )

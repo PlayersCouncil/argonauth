@@ -145,6 +145,9 @@ def password_form_used(user, by, request=None):
     """After the admin's password form changed `user`'s password: say which of its two
     things it did. Setting a password and switching password sign-in off are different
     acts and are recorded and worded as such (audit N-RC-03)."""
+    from . import recognised
+
+    recognised.forget(user)  # either way, no browser stays recognised for the account (Decision 8)
     if user.has_usable_password():
         record(user, "password_set_by_admin", by, request=request)
         tell(user, "Your Password Was Changed By An Admin", "account/email/password_set_by_admin.txt")

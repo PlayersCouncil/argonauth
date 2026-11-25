@@ -54,6 +54,9 @@ def erase(user):
     from allauth.idp.oidc.models import Token
 
     Token.objects.filter(user=user).delete()
+    from . import recognised
+
+    recognised.forget(user)
     # The link log keeps every attempt for good, but an admin's typed reason for linking or
     # unlinking this account often names the person's email address (audit R-33). The rows
     # stay, so the link history is whole; only the reason goes.
