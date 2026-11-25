@@ -35,16 +35,21 @@ def verified_owner(email):
 WAITING_SIGN_UPS_PER_ADDRESS = 2
 
 
-def unverified_only_accounts(email):
+def unverified_only_accounts(email, with_provider_logins=False):
     """Accounts that typed `email`, have verified no address at all, and have no other way
     in: sign-ups still waiting for their first verification, oldest first. Whoever can
-    read the mailbox may have such an account; nobody else can use it."""
+    read the mailbox may have such an account; nobody else can use it.
+
+    `with_provider_logins`: also those made with a provider login (Discord, Google) that
+    gave the address unverified, or none and it was typed. They have another way in, so a
+    password sign-in or reset never reaches them; but they are waiting sign-ups all the same,
+    and count as such when older ones are dropped (W-20)."""
     accounts = []
     for row in _rows(email, verified=False):
         user = row.user
         if EmailAddress.objects.filter(user=user, verified=True).exists():
             continue
-        if SocialAccount.objects.filter(user=user).exists():
+        if not with_provider_logins and SocialAccount.objects.filter(user=user).exists():
             continue
         accounts.append(user)
     return sorted(accounts, key=lambda user: (user.date_joined, user.pk))
@@ -76,11 +81,18 @@ def drop_older_waiting_sign_ups(email, keep=None):
     (The cost, accepted: two junk sign-ups with someone's address drop that person's own
     unfinished one, and they register again.) Returns how many went.
 
+    Sign-ups made with a provider login count, and are dropped, like any other: for an
+    address with an owner every sign-up, of either kind, counts toward "replaced"
+    (verification.TAKEN_SIGN_UPS), so here too, or "replaced" would show which addresses
+    have an owner (W-20).
+
     Sign-ups that arrive together each run this. The address's rows are locked first, so
-    the runs take turns and each counts what the one before it left: unlocked, ten at once
-    left three (re-check, Info). Only sign-ups older than `keep` are ever dropped; `keep`
-    itself never is, here (its own request is still using it); a later run drops it if
-    two newer ones have arrived meanwhile."""
+    the runs mostly take turns. The lock covers only rows already committed, so a sign-up
+    whose own row commits after the newer ones have run can survive: ten at once have left
+    three (fourth pass, Info). That is harmless: sign-in by the address checks only the
+    newest. Only sign-ups older than `keep` are ever dropped; `keep` itself never is, here
+    (its own request is still using it); a later run drops it if two newer ones have arrived
+    meanwhile."""
     from django.db import transaction
 
     from argonauth import ratelimit
@@ -89,7 +101,7 @@ def drop_older_waiting_sign_ups(email, keep=None):
     with transaction.atomic():
         list(EmailAddress.objects.select_for_update().filter(email=email.lower()).values_list("pk", flat=True))
         waiting = [
-            user for user in unverified_only_accounts(email)
+            user for user in unverified_only_accounts(email, with_provider_logins=True)
             # Only what an unfinished sign-up is: never signed in, not staff, nothing linked
             if user.last_login is None and not user.is_staff and not user.is_superuser and not user.links.exists()
             and (keep is None or user.pk != keep.pk)
