@@ -595,3 +595,25 @@ def test_during_a_change_both_keys_are_published_and_only_the_new_one_signs(tmp_
     # Once the old file is gone, nothing it signed does
     settings.IDP_OIDC_PRIVATE_KEYS = []
     assert decode_jwt_token(hint, verify_exp=False, verify_iss=True) is None
+
+
+# --- The privacy page ---------------------------------------------------------------------------------
+
+@pytest.mark.django_db
+def test_the_privacy_page_says_how_long_the_log_is_kept_what_the_erasure_list_holds_and_which_cookie_stays(client):
+    import html
+
+    page = html.unescape(client.get("/privacy/").content.decode())
+    assert "kept for two years" in page and "for as long as the account exists" in page
+    assert "the time of each erasure and the account's ID, and nothing else" in page
+    assert "One cookie stays after you sign out" in page and "about a year from when it was last used" in page
+    assert "forgotten when your password changes" in page and "It grants nothing else" in page
+    assert "Anything you have made public, such as posts on RedBook or replays on GEMP, is part of" in page
+    assert "Publicly published" not in page and "Argonauth" not in page
+
+
+def test_the_privacy_page_says_two_years_because_that_is_the_default():
+    from datetime import timedelta
+
+    out = load(PROD, "import django; from django.conf import settings as s; django.setup(); print(s.ACCOUNT_LOG_KEPT.days)")
+    assert out.stdout.strip() == str(timedelta(days=2 * 365).days)
