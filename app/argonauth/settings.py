@@ -115,6 +115,8 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # Before anything reads a form: one in an unreadable character set is a 400 (audit Q-20)
+    "argonauth.errorpages.UnreadableCharsetMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.middleware.AccountLanguageMiddleware",
@@ -601,9 +603,11 @@ ERASURE_LIST_FILE = SIGNING_KEY_FILE.parent / "erasures.log"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "filters": {"require_debug_false": {"()": "django.utils.log.RequireDebugFalse"}},
+    "filters": {"require_debug_false": {"()": "django.utils.log.RequireDebugFalse"},
+                "quiet_client_errors": {"()": "argonauth.errormail.QuietClientErrors"}},
     "handlers": {
-        "console": {"class": "logging.StreamHandler"},
+        # A refused request (4xx) is one line here, without a traceback
+        "console": {"class": "logging.StreamHandler", "filters": ["quiet_client_errors"]},
         # Replaces Django's own mail_admins handler: throttled, and never for a 4xx
         "mail_admins": {"level": "ERROR", "filters": ["require_debug_false"],
                         "class": "argonauth.errormail.ThrottledAdminEmailHandler"},

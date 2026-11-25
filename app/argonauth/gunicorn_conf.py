@@ -11,10 +11,11 @@ import re
 
 from gunicorn.glogging import Logger
 
-SECRET_LINKS = re.compile(r"(/accounts/(?:password/reset/key|confirm-email)/)[^/?\s]+")
+SECRET_LINKS = re.compile(r"(/accounts/(?:password/reset/key|confirm-email)/)[^/?\s]+", re.I)
 # An app's sign-out address carries the person's whole ID token (email address, username)
 # in its query string: logged without it
-SIGN_OUT_QUERY = re.compile(r"(/identity/o/logout)\?[^\s\"]*")
+SIGN_OUT_QUERY = re.compile(r"(/identity/o/logout)\?[^\s\"]*", re.I)
+SIGN_OUT_PATH = re.compile(r"/identity/o/logout/?$", re.I)
 
 
 def without_secrets(text):
@@ -27,7 +28,15 @@ class AccessLogger(Logger):
         for name in ("r", "U", "f"):  # request line, path, referer
             if isinstance(atoms.get(name), str):
                 atoms[name] = without_secrets(atoms[name])
-        if environ.get("PATH_INFO") == "/identity/o/logout" and atoms.get("q"):
+        # The request line is logged as sent, so a link written with percent-encoding
+        # (/identity/o/%6cogout?...) would pass the patterns above. The path as decoded
+        # decides instead, and such a request is logged with that path, blanked.
+        path = environ.get("PATH_INFO", "")
+        blanked = without_secrets(path)
+        if blanked != path or SIGN_OUT_PATH.search(path):
+            query = "?-" if environ.get("QUERY_STRING") else ""
+            atoms["r"] = f'{environ.get("REQUEST_METHOD", "-")} {blanked}{query} {environ.get("SERVER_PROTOCOL", "-")}'
+            atoms["U"] = blanked
             atoms["q"] = "-"  # the query string on its own
         return atoms
 

@@ -141,3 +141,153 @@ def test_real_nginx_writes_no_secret_to_its_access_log(tmp_path):
     assert written.count("(a secret link)") == len(SECRET_PATHS)
     assert written.count("/identity/o/logout (query not logged)") == len(SIGN_OUT_PATHS)
     assert "SEKRIT" not in written and "/accounts/login/?next=/kept" in written
+
+
+# --- Q-12, Q-20: error mail and unreadable bodies ---------------------------------------------------
+
+from django.conf import settings as django_settings  # noqa: E402
+from django.core import mail  # noqa: E402
+from django.test import Client  # noqa: E402
+
+
+@pytest.fixture
+def admins(settings):
+    settings.ADMINS = [("Admin", "admin@example.com")]
+    settings.ERROR_MAIL_INTERVAL = 900
+    mail.outbox.clear()
+    return settings
+
+
+def _error_mails():
+    return [m for m in mail.outbox if m.to == ["admin@example.com"]]
+
+
+class FailBeforeTheView:
+    """Any failure before the view has run: the database going away under a middleware."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.method == "POST":
+            request.POST  # noqa: B018  (as a middleware that reads the form would)
+            raise RuntimeError("the database went away")
+        return self.get_response(request)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("page", ["/accounts/login/", "/identity/o/api/token", "/accounts/password/reset/key/1-SEKRITKEY/",
+                                  "/accounts/confirm-email/MQ:SEKRITKEY/"])
+def test_an_error_mail_says_what_failed_and_where_and_carries_no_secret_at_all(admins, settings, page):
+    settings.MIDDLEWARE = [*settings.MIDDLEWARE, f"{__name__}.FailBeforeTheView"]
+    browser = Client(raise_request_exception=False, HTTP_AUTHORIZATION="Basic U0VLUklUQVVUSA==")
+    browser.cookies["sessionid"] = "SEKRITCOOKIE"
+    response = browser.post(f"{page}?code=SEKRITQUERY", {"login": "frodo", "password": "SEKRITPASSWORD",
+                                                         "client_secret": "SEKRITSECRET", "code_verifier": "SEKRITVERIFIER"})
+    assert response.status_code == 500
+    [sent] = _error_mails()
+    text = sent.subject + sent.body + "".join(str(a[0]) for a in sent.alternatives)
+    assert "SEKRIT" not in text and "U0VLUklU" not in text, text
+    assert "RuntimeError: the database went away" in sent.body
+    assert "client_secret, code_verifier, login, password" in sent.body
+    assert "Method:          POST" in sent.body and "Status:          500" in sent.body
+    assert "URL pattern:" in sent.body and "Internal Server Error" in sent.subject
+
+
+def _view_with_a_secret_in_a_local(request):
+    a_local_holding_a_secret = request.POST.get("password", "") + "-SEKRITLOCAL"  # noqa: F841
+    raise ValueError("the view failed")
+
+
+@pytest.mark.django_db
+def test_an_error_mail_from_inside_a_view_names_the_account_and_has_no_local_variables(admins, settings, client):
+    from django.urls import path as url
+
+    from .helpers import make_user
+
+    settings.ROOT_URLCONF = __name__
+    frodo = make_user()
+    client.force_login(frodo)
+    client.raise_request_exception = False
+    assert client.post("/fails/", {"password": "SEKRITPASSWORD"}).status_code == 500
+    [sent] = _error_mails()
+    assert "SEKRIT" not in sent.body and "ValueError: the view failed" in sent.body
+    assert f"Account ID:      {frodo.pk}" in sent.body and "URL pattern:     fails/" in sent.body
+
+
+urlpatterns = [__import__("django.urls").urls.path("fails/", _view_with_a_secret_in_a_local)]
+
+
+UNREADABLE_BODIES = [
+    ("application/x-www-form-urlencoded; charset=utf-16", "a=b".encode("utf-16")),
+    ("application/x-www-form-urlencoded; charset=latin-1", b"a=\xe9"),
+    ("application/x-www-form-urlencoded; charset=rot13", b"a=b"),
+    ("multipart/form-data; boundary=x; charset=rot13", b'--x\r\nContent-Disposition: form-data; name="a"\r\n\r\nb\r\n--x--\r\n'),
+    ("multipart/form-data; boundary=x; charset=hex", b'--x\r\nContent-Disposition: form-data; name="a"\r\n\r\nb\r\n--x--\r\n'),
+]
+READABLE_ENOUGH = [
+    ("application/x-www-form-urlencoded; charset=utf-8", b"a=\xff\xfe"),
+    ("application/x-www-form-urlencoded; charset=no-such-charset", b"a=b"),
+    ("multipart/form-data; boundary=x; charset=utf-16", b'--x\r\nContent-Disposition: form-data; name="a"\r\n\r\nb\r\n--x--\r\n'),
+    ("multipart/form-data; boundary=x; charset=utf-8", b'--x\r\nContent-Disposition: form-data; name="\xff"\r\n\r\n\xfe\r\n--x--\r\n'),
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("content_type, body", UNREADABLE_BODIES + READABLE_ENOUGH)
+@pytest.mark.parametrize("page", ["/accounts/login/", "/privacy/", "/no-such-page/", "/identity/o/api/token"])
+@pytest.mark.parametrize("csrf_cookie", [True, False])
+def test_a_form_in_an_unreadable_character_set_is_refused_quietly(admins, caplog, content_type, body, page, csrf_cookie):
+    browser = Client(enforce_csrf_checks=True, raise_request_exception=True)
+    if csrf_cookie:
+        browser.cookies[django_settings.CSRF_COOKIE_NAME] = "x" * 32
+    with caplog.at_level("INFO"):
+        response = browser.generic("POST", page, body, content_type=content_type)
+    assert response.status_code in (400, 403, 404, 405), response.status_code
+    if (content_type, body) in UNREADABLE_BODIES and csrf_cookie and page in ("/accounts/login/", "/privacy/"):
+        assert response.status_code == 400
+    assert not _error_mails()
+    assert not [r for r in caplog.records if r.levelname in ("ERROR", "CRITICAL")]
+
+
+def test_on_the_console_a_refused_request_is_one_line_without_a_traceback():
+    import logging
+
+    from argonauth.errormail import QuietClientErrors
+
+    try:
+        raise ValueError("a bad body")
+    except ValueError:
+        import sys
+        exc_info = sys.exc_info()
+    refused = logging.LogRecord("django.request", logging.WARNING, __file__, 1, "Bad request: %s", ("/x",), exc_info)
+    refused.status_code = 400
+    failed = logging.LogRecord("django.request", logging.ERROR, __file__, 1, "Internal Server Error: %s", ("/x",), exc_info)
+    failed.status_code = 500
+    quiet = QuietClientErrors()
+    assert quiet.filter(refused).exc_info is None and refused.exc_info is not None  # other handlers keep it
+    assert quiet.filter(failed).exc_info is not None
+
+
+@pytest.mark.parametrize("raw, path, query, logged", [
+    ("GET /identity/o/%6cogout?id_token_hint=SEKRIT HTTP/1.1", "/identity/o/logout", "id_token_hint=SEKRIT", "GET /identity/o/logout?- HTTP/1.1"),
+    ("GET /identity/o/logout/?id_token_hint=SEKRIT HTTP/1.1", "/identity/o/logout/", "id_token_hint=SEKRIT", "GET /identity/o/logout/?- HTTP/1.1"),
+    ("GET /accounts/password/reset/%6bey/1-SEKRIT/ HTTP/1.1", "/accounts/password/reset/key/1-SEKRIT/", "", "GET /accounts/password/reset/key/-/ HTTP/1.1"),
+    ("GET /accounts/confirm-email%2FSEKRIT/ HTTP/1.1", "/accounts/confirm-email/SEKRIT/", "", "GET /accounts/confirm-email/-/ HTTP/1.1"),
+    ("GET /accounts/login/?next=/kept HTTP/1.1", "/accounts/login/", "next=/kept", "GET /accounts/login/?next=/kept HTTP/1.1"),
+])
+def test_gunicorn_logs_no_secret_however_the_link_is_encoded(raw, path, query, logged):
+    from types import SimpleNamespace
+
+    from argonauth.gunicorn_conf import AccessLogger
+    from gunicorn.config import Config
+
+    method, target, protocol = raw.split(" ")
+    environ = {"REQUEST_METHOD": method, "PATH_INFO": path, "QUERY_STRING": query, "SERVER_PROTOCOL": protocol, "RAW_URI": target}
+    req = SimpleNamespace(method=method, path=target.split("?")[0], query=query, uri=target, version=(1, 1), headers=[])
+    resp = SimpleNamespace(status="200 OK", response_length=0, sent=0, headers=[])
+    atoms = AccessLogger(Config()).atoms(resp, req, environ, __import__("datetime").timedelta(0))
+    from argonauth.gunicorn_conf import access_log_format
+
+    line = access_log_format % __import__("collections").defaultdict(lambda: "-", atoms)
+    assert atoms["r"] == logged and "SEKRIT" not in line and "SEKRIT" not in atoms["U"] + atoms["q"], line
