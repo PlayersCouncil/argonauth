@@ -77,3 +77,15 @@ def connected_logins(user):
         if name not in names:
             names.append(name)
     return get_text_list(names, _("or"))
+
+
+@register.simple_tag
+def client_ip(request):
+    """The address a request came from, as the security notices give it (allauth's
+    adapter, which knows about the proxy in front of the site)."""
+    from allauth.account.adapter import get_adapter
+
+    try:
+        return get_adapter(request).get_client_ip(request)
+    except Exception:  # noqa: BLE001 - no address to give: the line says so rather than failing the email
+        return "?"

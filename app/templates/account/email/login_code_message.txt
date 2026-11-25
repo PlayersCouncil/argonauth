@@ -5,6 +5,8 @@
     with no password (templates/account/confirm_reauthentication_code.html): the person
     is signed in already, so it says what the code is for, and what to do if that was
     not them (U2-05). It has no password to reset, so the advice is the Sessions page.
+    Where the request came from is given as in every other notice: browser, IP address
+    and time (U3, "Confirm It's You" by emailed code).
     (The plain sign-in branch is for sign-in by code, which is switched off.)
 {% endcomment %}
 {% block content %}{% autoescape off %}{% if not reauthentication %}{% trans "Your sign-in code:" %}
@@ -25,4 +27,6 @@
 
 {% trans "Where the request came from:" %}
 
-- {% trans "Browser:" %} {{ request.META.HTTP_USER_AGENT|browser }}{% endif %}{% endautoescape %}{% endblock content %}
+- {% trans "Browser:" %} {{ request.META.HTTP_USER_AGENT|browser }}
+- {% trans "IP Address:" %} {% client_ip request %}
+- {% now "j F Y, H:i" as when %}{% blocktranslate %}Time: {{ when }} UTC{% endblocktranslate %}{% endif %}{% endautoescape %}{% endblock content %}

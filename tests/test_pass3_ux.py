@@ -5,6 +5,7 @@ Chrome, against Django's live server). Those tests are skipped where Playwright 
 is not installed; everything else runs everywhere.
 """
 import os
+import re
 
 import pytest
 
@@ -300,3 +301,19 @@ def test_on_a_touch_screen_help_is_readable_and_show_and_forgot_stand_apart_from
     page.goto(site.url + "/accounts/signup/")
     sizes = page.evaluate("[...document.querySelectorAll('main .field .help')].map(e => parseFloat(getComputedStyle(e).fontSize))")
     assert sizes and min(sizes) >= 15
+
+
+# --- The "Confirm It's You" code email says where the request came from, in full ----------
+
+@pytest.mark.django_db
+def test_the_confirm_its_you_email_gives_browser_ip_address_and_time():
+    from django.core import mail
+
+    from tests.test_recheck_ux import ask_for_a_code, social_only
+
+    _, browser = social_only()
+    ask_for_a_code(browser)
+    body = mail.outbox[-1].body
+    assert "Where the request came from:" in body
+    assert "- IP Address: 127.0.0.1" in body
+    assert re.search(r"- Time: \d{1,2} \w+ \d{4}, \d\d:\d\d UTC", body)
