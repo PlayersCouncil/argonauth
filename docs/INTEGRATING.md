@@ -224,14 +224,16 @@ somebody's Gemp account), and a name someone changed away from is free again aft
 days. An existing account of yours becomes this person's only through a link they proved
 (the Link API, below), or through your own check of your own password.
 
-**Your session outlives theirs.** Argonauth does not call you when an account is
-disabled, erased or signs out elsewhere: your app's session carries on until it ends by
-itself. Keep it as short as you would want a banned account to keep working, or sign the
-person in again (silently, `prompt=none`) every so often; a disabled account gets
-`login_required`. A PC account session lasts six months from last use (a staff member's 30
-days), so on a shared
-machine "Sign in" may bounce straight back as the previous person: where that matters,
-ask with `prompt=login` and check `auth_time`.
+**Your session outlives theirs.** Your app's session is your own, and carries on until
+you end it. Argonauth calls your server when an account is switched off, erased, signed
+out of everything or renamed, so that you can end it or bring your copy up to date then
+(What This Site Tells You, below): build that receiver. Without one, keep your session
+as short as you would want a banned account to keep working, or sign the person in again
+(silently, `prompt=none`) every so often; a disabled account gets `login_required`.
+
+A PC account session lasts six months from last use (a staff member's 30 days), so on a
+shared machine "Sign in" may bounce straight back as the previous person: where that
+matters, ask with `prompt=login` and check `auth_time`.
 
 **Signing out.** End your own session. To also end the Argonauth session, send the browser to
 
@@ -252,6 +254,53 @@ ask with `prompt=login` and check `auth_time`.
 - The address must be one registered for your client with `--post-logout-uri`, exactly:
   no added query string, no other path. Send your own data back in `state`. Anything
   else is refused on Argonauth's own page, and the person is not signed out.
+
+## What This Site Tells You
+
+Argonauth calls your server when something happens to an account, so that you need not
+wait for the person's next sign-in to learn of it. You build the receiving side; Argonauth
+is given its address and a secret (`ARGONAUTH_NOTIFY_URL_<SITE>` and
+`ARGONAUTH_NOTIFY_SECRET_<SITE>` in its `docker/.env`, where `<SITE>` is `GEMP`, `REDBOOK`,
+`WIKI` or `FORUM`). A site with no address there is not called.
+
+Every call is a `POST` under the address you gave, with
+`Authorization: Bearer <the secret>`. Compare the secret in constant time and answer `401`
+if it is wrong. `<sub>` is the account's `sub`, as in the ID token.
+
+| Call | Body | When | What you should do |
+|---|---|---|---|
+| `POST /accounts/<sub>` | The claims, as JSON | The username, display name, primary email address or language changed | Write them over your copy |
+| `POST /accounts/<sub>/disabled` | None | The account was switched off | End every session of theirs |
+| `POST /accounts/<sub>/erased` | None | The account was erased or deleted | End every session; blank what you hold of their email and name as your own rules require |
+| `POST /accounts/<sub>/signed-out` | None | An admin signed the account out of everything (someone else may have been in it) | End every session of theirs |
+| `POST /accounts/<sub>/password` | None | Its password was changed or reset | End every session of theirs but, if you can tell, the one that browser is using; ending all is fine |
+| `POST /accounts/<sub>/links` | None | A link to one of its old accounts was made, removed or changed | Look its links up again (userinfo at the next sign-in, or the Link API) |
+
+The claims are the ones userinfo gives for `openid profile email`, all of them and not
+only what changed:
+
+    {"sub": "760f5b53-...", "preferred_username": "Underhill", "display_name": "Mr Underhill",
+     "name": "Mr Underhill", "locale": "en", "email": "frodo@example.com", "email_verified": true}
+
+The rules both sides keep:
+
+- **Every call is safe to repeat**, and may arrive more than once. Each says what is true
+  now, not what happened: act on it the same way however often it comes.
+- **A `sub` you have never seen is not an error.** You are told of every account, whether
+  or not its owner has ever signed in to your site. Answer `200` and do nothing.
+- **Answer quickly.** Argonauth waits five seconds. Do slow work after answering.
+- **What your answer means.** Any `2xx`: done. `5xx`, `429` or no answer: sent again after
+  1, 5 and 15 minutes, 1, 3, 6 and 12 hours, then twice a day for a week, then given up.
+  `404`, `405` or `501`: you have not built that call; it is not sent again. The first
+  three calls are the ones to build first; the last three may be left until you want
+  them. Any other `4xx`: not sent again, and Argonauth's admins are mailed.
+- **Order.** For one account the calls reach you in the order things happened, and a later
+  one waits while an earlier one is being retried.
+- **A missed call must not matter for long.** Still write the claims over your copy at
+  every sign-in, as now.
+
+A switched-off account that is switched on again is not announced: its owner signs in as
+anyone does.
 
 ## The Link API
 
@@ -353,8 +402,10 @@ second; after that the check is remembered.
 - The PC Accounts screen (at `/linked/`; called Linked Accounts in the specs) sends people to your app's link page once Argonauth is told
   where it is (`ARGONAUTH_LINK_URL_GEMP` and friends in `docker/.env`). Until then it tells
   them to start from inside your app.
-- Unlinking is an admin's act in Argonauth, with a reason. Argonauth does not tell your app:
-  if your app caches links (Gemp's `player_argonauth`), its admins need to clear the same one.
+- Unlinking is an admin's act in Argonauth, with a reason. Your app is told that the
+  account's links changed (`POST /accounts/<sub>/links`, above) once it has a receiver;
+  until then, if your app caches links (Gemp's `player_argonauth`), its admins need to
+  clear the same one.
 - Changing which link is primary.
 - TLHH and CobraCards claims (the legacy verifier). The seeded `tlhh` and `cc` links are
   there so Red Book can build its claims-from-links path now.

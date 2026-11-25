@@ -59,7 +59,8 @@ start with unapplied migrations or without a signing key, and its log says which
 
 Some lines in `.env` stay empty on a working server: the two `_OLD` keys (filled only while
 a key is being changed), `ARGONAUTH_MFA_ACCEPT_PLAINTEXT` (refused on a server), the
-`ARGONAUTH_LINK_URL_*` addresses until each app has its link page, and
+`ARGONAUTH_LINK_URL_*` addresses until each app has its link page, the
+`ARGONAUTH_NOTIFY_*` pairs until each app can be told of account changes ("Telling The Other Sites"), and
 `ARGONAUTH_BACKUP_S3_URI` unless dumps are also copied to a Space.
 
 **Back up two files now, somewhere that is not this droplet**: `docker/secrets/oidc_signing_key.pem`
@@ -184,7 +185,7 @@ Three things to decide for a dev instance in particular:
 
 ## Scheduled Jobs
 
-There are three, all run by the droplet's own cron reaching into the containers. Nothing
+There are four, all run by the droplet's own cron reaching into the containers. Nothing
 runs on a timer inside a container. One script installs them and prints exactly what it
 installed:
 
@@ -198,7 +199,8 @@ complete list of what is scheduled for Argonauth:
 |---|---|---|---|
 | 03:30 daily | `deploy/backup.sh` | Dumps the database to `/srv/argonauth/backups`, keeps 30, copies to the DO Space if configured | No new backups. Nothing else breaks |
 | 04:10 daily | `manage.py prune_unverified` | Deletes accounts that never verified an email address in 7 days | Unverified sign-ups pile up and squat on usernames |
-| 04:20 daily | `manage.py housekeeping` | Deletes expired sessions, app tokens, rate-limit rows, cache rows and username holds; recognised browsers unused for a year; Link API look-ups and failed calls older than 90 days (links made, refused or removed are kept for good); and account-log lines older than `ARGONAUTH_ACCOUNT_LOG_DAYS` (two years), except those recording what an admin did to the account, which stay as long as the account | Those tables grow; nothing visible for months. (The cache also clears out its own expired rows as it is written to, so it stays small even then) |
+| 04:20 daily | `manage.py housekeeping` | Deletes expired sessions, app tokens, rate-limit rows, cache rows and username holds; recognised browsers unused for a year; Link API look-ups and failed calls older than 90 days (links made, refused or removed are kept for good); account-log lines older than `ARGONAUTH_ACCOUNT_LOG_DAYS` (two years), except those recording what an admin did to the account, which stay as long as the account; and what the other sites were told, 30 days after they were told | Those tables grow; nothing visible for months. (The cache also clears out its own expired rows as it is written to, so it stays small even then) |
+| Every 5 minutes | `manage.py send_notices` | Tells the other sites (GEMP, RedBook) of account changes they could not be told of when they happened: a site that was down is tried again here | A site that was unreachable at the moment of a change is not told of it: it keeps a switched-off account's session, or an old name, until that person next signs in there. Calls that get through first time are unaffected |
 
 To check they ran, or see why one failed:
 
@@ -207,6 +209,42 @@ To check they ran, or see why one failed:
 
 Each job prints one line per run starting with its name. To run one now, copy its command
 out of `/etc/cron.d/argonauth`. To remove them all: `sudo deploy/install-cron.sh --remove`.
+
+## Telling The Other Sites
+
+GEMP and RedBook keep their own sessions, for months, and a copy of each person's name.
+This site calls them when an account is renamed, switched off, erased, signed out of
+everything, given a new password or has its links changed, so that a banned account stops
+working there at once and not at its next sign-in. What is sent is in
+`docs/INTEGRATING.md`, "What This Site Tells You".
+
+A site is called once `docker/.env` has both lines for it, the address of its receiving
+API and the secret the two sites share:
+
+    ARGONAUTH_NOTIFY_URL_REDBOOK=https://<RedBook>/api/argonauth/v1
+    ARGONAUTH_NOTIFY_SECRET_REDBOOK=<openssl rand -hex 32; the same value as RedBook's SSO_NOTIFY_SECRET>
+
+then `docker compose up -d`. The container refuses to start with one line of a pair and
+not the other, with an address that is not https, or with a secret under 32 characters.
+A test copy of this site must never be given a live site's address: it would rename and
+sign out real people there.
+
+A call is made the moment the change is saved. One that does not get through is tried
+again by the `send_notices` job for a week ("Scheduled Jobs").
+
+To check a site is being told, change your own language on the Profile page and back, then:
+
+    docker exec argonauth python manage.py shell -c "from accounts.models import AppNotice; [print(n.made, n, n.attempts, n.done, n.outcome) for n in AppNotice.objects.order_by('-pk')[:10]]"
+
+Each line is one call: `200` in the last column is a site that took it. What else can be there:
+
+| Last column | Meaning | What to do |
+|---|---|---|
+| `401: refused` (and a mail to the admins) | The secret here is not the one the site has | Make the two the same; the call is not sent again |
+| `404: ... does not take this call` on a `password`, `signed-out` or `links` line | The site has not built that call | Nothing: those three are optional |
+| `404: ...` on an `account`, `disabled` or `erased` line | The address is wrong, or the site has no receiver | Correct `ARGONAUTH_NOTIFY_URL_<SITE>` |
+| `ConnectionError`, `Timeout` or `5xx`, with no time before it | The site did not answer; it is being tried again | Nothing, unless it lasts |
+| `given up: ...` (and a mail to the admins) | A week of trying failed | The site learns at that person's next sign-in. To end a session there sooner, use the site's own admin tools |
 
 ## Backups
 
@@ -643,6 +681,8 @@ From `mellon-plan/01`, with where each stands.
 - [ ] Privacy page read and agreed (`/privacy/`); it is also what Facebook will ask for.
 - [ ] Signing key, `.env` and the backup passphrase copied off the droplet.
 - [ ] `install-cron.sh` run; the next morning, three lines in `/var/log/argonauth-cron.log`.
+- [ ] `ARGONAUTH_NOTIFY_URL_<SITE>` and `ARGONAUTH_NOTIFY_SECRET_<SITE>` set for each site that takes the calls
+      ("Telling The Other Sites"), and the check there done once for each.
 - [ ] Gemp player names imported. Run the import again when Gemp registration closes.
 - [ ] `ARGONAUTH_LINK_URL_GEMP` set in `.env` once Gemp has its link page.
 

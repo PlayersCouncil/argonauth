@@ -8,7 +8,7 @@ from allauth.account import signals as account_signals
 from allauth.mfa import signals as mfa_signals
 from allauth.socialaccount import signals as social_signals
 
-from . import recognised  # (also registers its receiver for completed sign-ins)
+from . import notices, recognised  # (also registers its receiver for completed sign-ins)
 from .models import AccountEvent, User
 
 
@@ -56,6 +56,7 @@ def _signed_up(sender, request, user, **kwargs):
 @receiver(account_signals.password_changed)
 def _password_changed(sender, request, user, **kwargs):
     record(user, "password_changed", request=request)
+    notices.note(user, notices.PASSWORD)
     # No browser stays recognised for the account across a new password (Decision 8)
     recognised.forget(user)
 
@@ -69,6 +70,7 @@ def _password_set(sender, request, user, **kwargs):
 @receiver(account_signals.password_reset)
 def _password_reset(sender, request, user, **kwargs):
     record(user, "password_reset", request=request)
+    notices.note(user, notices.PASSWORD)
     # Whatever wrong passwords were counted against this account's names are forgotten:
     # the person has just proved they are the owner (accounts/throttle.py)
     from . import throttle
@@ -96,6 +98,7 @@ def _email_removed(sender, request, user, email_address, **kwargs):
 def _email_changed(sender, request, user, from_email_address, to_email_address, **kwargs):
     old = from_email_address.email if from_email_address else ""
     record(user, "primary_email_changed", f"{old} -> {to_email_address.email}", request)
+    notices.note(user, notices.ACCOUNT)
 
 
 @receiver(social_signals.social_account_added)
@@ -133,14 +136,19 @@ def _profile_changed(sender, instance, **kwargs):
     before = User.objects.filter(pk=instance.pk).values("username", "display_name", "language", "is_active").first()
     if not before:
         return
+    changed = False
     for field in ("username", "display_name", "language"):
         if before[field] != getattr(instance, field):
             record(instance, f"{field}_changed", f"{before[field]} -> {getattr(instance, field)}")
+            changed = True
+    if changed:
+        notices.note(instance, notices.ACCOUNT)  # the other sites keep a copy of these (accounts/notices.py)
     if before["is_active"] != instance.is_active:
         record(instance, "enabled" if instance.is_active else "disabled")
         if not instance.is_active:
             end_sessions(instance)
             recognised.forget(instance)
+            notices.note(instance, notices.DISABLED)
 
 
 def end_sessions(user):

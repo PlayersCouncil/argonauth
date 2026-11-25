@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from allauth.idp.oidc.models import Token
 
-from accounts.models import AccountEvent, ReservedName
+from accounts.models import AccountEvent, AppNotice, ReservedName
 from argonauth import ratelimit
 
 # The Link API log keeps every link made, refused or removed for good. What it also
@@ -25,6 +25,9 @@ LINK_LOG_NOISE_KEPT = timedelta(days=90)
 ADMIN_ACTION_KINDS = ("enabled", "disabled", "username_changed", "username_request_approved")
 
 
+# What the other sites were told of an account's changes (accounts/notices.py), once told
+NOTICES_KEPT = timedelta(days=30)
+
 ADMIN_ACTIONS = Q(kind__endswith="_by_admin") | Q(kind__in=ADMIN_ACTION_KINDS)
 
 
@@ -36,7 +39,7 @@ def prune(rows, older_than, field="at"):
 class Command(BaseCommand):
     help = (
         "Delete expired sessions, app tokens, rate-limit state and username holds, old Link API look-ups, "
-        "old account-log lines and long-unused recognised browsers"
+        "old account-log lines, long-unused recognised browsers and finished notices to the other sites"
     )
 
     def handle(self, *args, **options):
@@ -52,8 +55,10 @@ class Command(BaseCommand):
 
         noise = prune(LinkEvent.objects.filter(action__in=("auth", "lookup")), LINK_LOG_NOISE_KEPT)
         account_log = prune(AccountEvent.objects.exclude(ADMIN_ACTIONS), settings.ACCOUNT_LOG_KEPT)
+        notices = prune(AppNotice.objects.filter(done__isnull=False), NOTICES_KEPT, field="done")
         self.stdout.write(
             f"housekeeping: expired sessions cleared; {tokens} expired token(s), {holds} lapsed name hold(s), "
             f"{counters + cached} expired limit row(s), {noise} old Link API look-up(s), "
-            f"{account_log} old account-log line(s), {browsers} recognised browser(s) unused for a year deleted"
+            f"{account_log} old account-log line(s), {browsers} recognised browser(s) unused for a year, "
+            f"{notices} finished notice(s) to the other sites deleted"
         )

@@ -54,6 +54,9 @@ def erase(user):
     from django.contrib.sessions.models import Session
 
     _note_for_restores(user)
+    from . import notices
+
+    notices.note(user, notices.ERASED)
     for session in UserSession.objects.filter(user=user):
         Session.objects.filter(session_key=session.session_key).delete()
     UserSession.objects.filter(user=user).delete()

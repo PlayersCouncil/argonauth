@@ -10,4 +10,7 @@ class AccountsConfig(AppConfig):
         username_requests.register()
         from . import mfa_adapter
 
+        from . import notices
+
+        notices.connect()  # a change to a link is something the other sites are told
         mfa_adapter.register()  # rows in an old form are rewritten when used (audit S-06)

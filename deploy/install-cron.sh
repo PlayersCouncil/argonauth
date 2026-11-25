@@ -33,6 +33,9 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # 04:20  Delete expired sessions, app tokens, rate-limit and cache rows and username holds, old Link API look-ups and old account-log lines
 20 4 * * *  root  docker exec $APP python manage.py housekeeping >> $LOG 2>&1
+
+# Every 5 minutes  Tell the other sites of account changes they could not be told of at the time
+*/5 * * * *  root  docker exec $APP python manage.py send_notices >> $LOG 2>&1
 CRON
 }
 

@@ -11,6 +11,9 @@ def everywhere(user):
 
     from .events import end_sessions
 
+    from . import notices
+
+    notices.note(user, notices.SIGNED_OUT)  # their own sessions for the account are theirs to end
     end_sessions(user)
     _end_untracked_sessions(user)
     Token.objects.filter(user=user).delete()

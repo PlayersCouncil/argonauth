@@ -15,7 +15,7 @@ from django.utils.translation import gettext_noop as _noop
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount
 
-from . import emails, recognised, signout
+from . import emails, notices, recognised, signout
 from .events import record
 from .two_factor import tell
 from .username_requests import rename
@@ -88,6 +88,7 @@ def replace_email(user, new, by, reason):
         user.email = new
         user.save(update_fields=["email"])
         signout.everywhere(user)
+        notices.note(user, notices.ACCOUNT)  # the other sites keep a copy of the address
         record(
             user, "email_replaced_by_admin",
             _line(by, f"{', '.join(removed) or '(none)'} -> {new}", reason, signed_out=True),
@@ -162,6 +163,7 @@ def password_form_used(user, by, request=None):
     stand or fall with the change. The mail is the last thing done, after the line is
     written, as for the other actions."""
     recognised.forget(user)
+    notices.note(user, notices.PASSWORD)
     if user.has_usable_password():
         record(user, "password_set_by_admin", by, request=request)
         tell(user, "Your Password Was Changed By An Admin", "account/email/password_set_by_admin.txt")
@@ -210,5 +212,6 @@ def delete_account(user):
             raise ValidationError(_("This account has links: unlink them first."))
         _note_for_restores(user)
         signout.everywhere(user)
+        notices.note(user, notices.ERASED)  # to the other sites a deleted account is an erased one
         Item.objects.filter(subject=user).delete()
         user.delete()

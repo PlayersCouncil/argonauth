@@ -416,6 +416,29 @@ LINK_ROWS_ALWAYS_SHOWN = ["gemp"]
 # Where the PC Accounts screen sends people to claim their Red Book history
 REDBOOK_URL = env("ARGONAUTH_REDBOOK_URL", "https://redbook.lotrtcgpc.net")
 
+# --- Telling the other sites when an account changes (accounts/notices.py) ----
+# A site is told once it has both an address to call and a secret to call it with.
+NOTIFY_RECEIVERS = {}
+for _site in ("gemp", "redbook", "wiki", "forum"):
+    _url = env(f"ARGONAUTH_NOTIFY_URL_{_site.upper()}", "").strip().rstrip("/")
+    _secret = env(f"ARGONAUTH_NOTIFY_SECRET_{_site.upper()}", "").strip()
+    if not _url and not _secret:
+        continue
+    if not (_url and _secret):
+        raise ImproperlyConfigured(
+            f"ARGONAUTH_NOTIFY_URL_{_site.upper()} and ARGONAUTH_NOTIFY_SECRET_{_site.upper()} go together: "
+            "set both, or neither."
+        )
+    if not _url.startswith(("https://", "http://")):
+        raise ImproperlyConfigured(f"ARGONAUTH_NOTIFY_URL_{_site.upper()} must be a full http(s) address.")
+    if not LOCAL and (not _url.startswith("https://") or len(_secret) < 32):
+        # The secret is all that tells the other site the call is ours
+        raise ImproperlyConfigured(
+            f"ARGONAUTH_NOTIFY_URL_{_site.upper()} must be https, and its secret at least 32 characters "
+            "(openssl rand -hex 32)."
+        )
+    NOTIFY_RECEIVERS[_site] = {"url": _url, "secret": _secret}
+
 # --- Limits on the apps' own servers (token endpoint and Link API) -------------
 # Each is (limit, period in seconds); the numbers come from docker/.env, a minute each.
 # nginx has limits of its own in front of these (ARGONAUTH_NGINX_*, deploy/nginx-conf.sh).
@@ -685,6 +708,8 @@ LOGGING = {
     "loggers": {
         # Errors reach the console through the root logger, and admins through this
         "django": {"handlers": ["mail_admins"], "level": "INFO", "propagate": True},
+        # A site that refuses to be told of account changes, or cannot be reached for a week
+        "accounts.notices": {"handlers": ["mail_admins"], "level": "INFO", "propagate": True},
     },
     "root": {"handlers": ["console"], "level": "INFO"},
 }

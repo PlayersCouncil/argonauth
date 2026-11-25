@@ -2,7 +2,8 @@ import uuid
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
-from django.db import models
+from django.db import models, transaction
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .validators import USERNAME_MAX_LENGTH, display_name_validators, tidy_spaces, username_validators
@@ -47,7 +48,11 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         # However the name arrived (a command, the seed, a script), its spacing is put right
         self.display_name = tidy_spaces(self.display_name)
-        super().save(*args, **kwargs)
+        # One transaction for the change and what is written down about it as it is saved
+        # (accounts/events.py: the account log's line, and the notice to the other sites,
+        # which is sent only once this has committed and so never says the old name)
+        with transaction.atomic():
+            super().save(*args, **kwargs)
 
     def get_full_name(self):
         return self.display_name
@@ -119,6 +124,27 @@ class RateCount(models.Model):
     # Until when nothing more may be counted here (ratelimit.claim): the wait after a wrong
     # password, kept in the same row as its count so that both change in one statement
     held_until = models.DateTimeField(null=True, blank=True)
+
+
+class AppNotice(models.Model):
+    """Something one of the Council's other sites is to be told about an account, and how
+    the telling has gone (accounts/notices.py). Written with the change itself; finished
+    rows are pruned by housekeeping."""
+
+    app = models.CharField(max_length=20)
+    sub = models.CharField(max_length=36)  # the account's ID; not a key to it, since the account may be deleted
+    kind = models.CharField(max_length=20)
+    made = models.DateTimeField(default=timezone.now)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_try = models.DateTimeField(default=timezone.now)
+    done = models.DateTimeField(null=True, blank=True)
+    outcome = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["done", "next_try"], name="notice_due"), models.Index(fields=["app", "sub"], name="notice_account")]
+
+    def __str__(self):
+        return f"{self.app}: {self.kind} {self.sub}"
 
 
 class RecognisedBrowser(models.Model):
