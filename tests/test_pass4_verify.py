@@ -365,3 +365,27 @@ def test_forgot_password_from_another_browser_tells_the_mailbox_a_sign_up_is_wai
     assert "No PC account uses this address" in unknown.body
     assert "A sign-up with this address is waiting" not in unknown.body
     assert waiting.subject == unknown.subject
+
+
+# --- M4-06: a social sign-up on the way into an app gets the code ----------------------------
+
+
+def _next_for_app(browser):
+    to_sign_in, _ = authorize(browser)
+    return parse_qs(urlsplit(to_sign_in["Location"]).query)["next"][0]
+
+
+def test_a_social_sign_up_on_the_way_into_an_app_gets_the_code_and_the_app_named_in_its_link():
+    make_client()
+    laptop = Browser()
+    onward = _next_for_app(laptop)
+    _social_sign_up(821, email="quiet@example.org", browser=laptop, next_url=onward)
+    sent = mail.outbox[-1]
+    code = re.search(r"^\s{4}(\d{6})$", sent.body, re.M)
+    assert code, sent.body
+    assert "?app=" in _link_in(sent)
+    page = laptop.get("/accounts/confirm-email/").content.decode()
+    assert "Code From The Email" in page and "Gemp" in page
+    done = laptop.post("/accounts/confirm-email/code/", {"code": code.group(1)})
+    assert done["Location"] == onward  # straight on into the app
+    assert laptop.session["_auth_user_id"] == str(User.objects.get(username="Social821").pk)

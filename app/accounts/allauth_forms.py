@@ -95,6 +95,16 @@ class SocialSignupForm(TakenMeansVerified, AllauthSocialSignupForm):
                 "provider": self.sociallogin.provider.name
             }
 
+    def try_save(self, request):
+        # Where the provider sign-in was heading (an app's sign-in request, say): this form
+        # carries no `next` of its own, and without it a sign-up on the way into an app got
+        # no code and its link named no app (M4-06; verification._onward). Only a path of this
+        # site, as allauth's own `next` is.
+        onward = self.sociallogin.state.get("next") or ""
+        if onward and get_adapter().is_safe_url(onward):
+            request.argonauth_onward = onward
+        return super().try_save(request)
+
 
 class ResetPasswordForm(AllauthResetPasswordForm):
     """A reset link goes to the account that has verified the address, never to an account
