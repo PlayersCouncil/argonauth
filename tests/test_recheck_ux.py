@@ -314,10 +314,10 @@ def test_the_finished_reset_says_it_once_and_offers_one_way_on(client):
     new = "a quite new password 77"
     done = client.post(form_url, {"password1": new, "password2": new}, follow=True)
     body = main(done.content.decode())
-    assert "Password Changed" in body and "successfully changed" not in body
+    assert "Password Changed" in body and "has been changed" not in body
     assert body.count('href="/accounts/login/"') == 1 and "way-back" not in body
     # ...and the notice is not left waiting for the next page either
-    assert "successfully changed" not in client.get("/accounts/login/").content.decode()
+    assert "has been changed" not in client.get("/accounts/login/").content.decode()
 
 
 def test_a_broken_sign_in_link_has_one_way_back(client):

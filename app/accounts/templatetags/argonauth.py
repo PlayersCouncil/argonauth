@@ -60,3 +60,32 @@ def emailed_code_minutes():
     from allauth.account import app_settings
 
     return max(1, app_settings.LOGIN_BY_CODE_TIMEOUT // 60)
+
+
+@register.filter
+def connected_logins(user):
+    """The names of an account's connected logins, as one phrase ("Discord or Google"),
+    for a notice to an account that signs in with them rather than with a password."""
+    from django.utils.text import get_text_list
+
+    names = []
+    for account in user.socialaccount_set.all():
+        try:
+            name = account.get_provider().name
+        except Exception:  # noqa: BLE001 - a provider since removed from the settings
+            name = account.provider
+        if name not in names:
+            names.append(name)
+    return get_text_list(names, _("or"))
+
+
+@register.simple_tag
+def client_ip(request):
+    """The address a request came from, as the security notices give it (allauth's
+    adapter, which knows about the proxy in front of the site)."""
+    from allauth.account.adapter import get_adapter
+
+    try:
+        return get_adapter(request).get_client_ip(request)
+    except Exception:  # noqa: BLE001 - no address to give: the line says so rather than failing the email
+        return "?"

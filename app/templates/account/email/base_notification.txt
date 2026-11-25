@@ -11,7 +11,10 @@
 
 {% trans "If this was you, there is nothing more to do." %}
 
-{% blocktranslate with address=contact_email %}If this wasn't you, reset your password straight away, and write to {{ address }} to tell us:{% endblocktranslate %}
+{% if pc_account.has_usable_password %}{% blocktranslate with address=contact_email %}If this wasn't you, reset your password straight away, and write to {{ address }} to tell us:{% endblocktranslate %}{% else %}{% comment %}
+    An account with no password has nothing to reset: it signs in with its connected
+    logins. The same link sets a first password.
+{% endcomment %}{% with logins=pc_account|connected_logins %}{% if logins %}{% blocktranslate with address=contact_email %}You sign in with {{ logins }}. If this wasn't you, set a password for your PC account straight away with this link, and write to {{ address }} to tell us:{% endblocktranslate %}{% else %}{% blocktranslate with address=contact_email %}If this wasn't you, set a password for your PC account straight away with this link, and write to {{ address }} to tell us:{% endblocktranslate %}{% endif %}{% endwith %}{% endif %}
 
 {{ reset_url }}
 

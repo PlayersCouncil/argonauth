@@ -246,11 +246,11 @@ def test_signing_in_on_the_way_to_an_app_leaves_no_notice_to_turn_up_later():
     onward = browser.post(to_sign_in["Location"], {"login": "frodo", "password": PASSWORD})
     assert "/identity/o/authorize" in onward["Location"]
     browser.get(onward["Location"])
-    assert "Successfully signed in" not in browser.get("/").content.decode()
+    assert "signed in as" not in browser.get("/").content.decode()
     # Signing in to the account's own pages still says so
     other = Browser()
     other.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})
-    assert "Successfully signed in" in other.get("/").content.decode()
+    assert "signed in as" in other.get("/").content.decode()
 
 
 def test_sign_out_says_what_it_does_not_cover_and_can_be_backed_out_of():
