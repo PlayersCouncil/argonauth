@@ -156,3 +156,28 @@ class RecognisedBrowser(models.Model):
     digest = models.CharField(max_length=64, unique=True)
     made = models.DateTimeField()
     last_used = models.DateTimeField(db_index=True)
+
+
+class KnownToSite(models.Model):
+    """That one of the Council's other sites knows this account (Ketura's Decision 11 on the
+    fourth audit pass, and its amendment): a sign-in to one of that site's clients has
+    completed (its code redeemed at the token endpoint), or a link was made for the account
+    in the system one of that site's clients speaks for (an admin's, the Link API's, a
+    command's). A site is told about an account only once this exists (accounts/notices.py,
+    `sites_to_tell`), and from then on for good. It cannot be worked out from tokens, which
+    expire. A site with several clients (a dev and a live one) is one site: `site` is the
+    client's (links.ClientProfile.site)."""
+
+    SIGN_IN, LINK = "sign-in", "link"
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="known_to_sites")
+    site = models.CharField(max_length=20)
+    first = models.DateTimeField(default=timezone.now)
+    how = models.CharField(max_length=10)  # how the site first came to know it: SIGN_IN or LINK
+    last_sign_in = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "site"], name="one_record_per_account_and_site")]
+
+    def __str__(self):
+        return f"{self.site}: {self.user_id} ({self.how})"

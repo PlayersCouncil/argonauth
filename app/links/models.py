@@ -46,6 +46,12 @@ class ClientProfile(models.Model):
     system = models.CharField(max_length=16, choices=SYSTEM_CHOICES, blank=True)
     # {"gemp": "all"} or {"tlhh": "all", "cc": "all", "gemp": "primary"}
     visible_systems = models.JSONField(default=dict, blank=True)
+    # Which of the Council's sites this app is (settings.NOTIFY_SITES), so that a sign-in to
+    # it counts as a sign-in to that site (accounts.KnownToSite), and a link in the system it
+    # speaks for makes that site know the account. Several clients may share
+    # one site (a dev and a live one). Blank: an app that is none of them, like the
+    # reference client; signing in to it tells no site anything.
+    site = models.CharField(max_length=20, blank=True)
 
     def clean(self):
         from django.core.exceptions import ValidationError
@@ -55,6 +61,8 @@ class ClientProfile(models.Model):
         for system, mode in self.visible_systems.items():
             if system not in SYSTEMS or mode not in (VISIBLE_ALL, VISIBLE_PRIMARY):
                 raise ValidationError({"visible_systems": f"Not understood: {system}: {mode}"})
+        if self.site and self.site not in settings.NOTIFY_SITES:
+            raise ValidationError({"site": f"Not one of the sites: {', '.join(settings.NOTIFY_SITES)}"})
 
     def __str__(self):
         return self.client_id

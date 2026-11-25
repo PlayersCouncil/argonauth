@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 
@@ -37,6 +38,12 @@ class Command(BaseCommand):
             help="The system this app may assert links for through the Link API. 'none' removes it",
         )
         save.add_argument(
+            "--site", default=None, choices=["none", *settings.NOTIFY_SITES],
+            help="Which of the Council's sites this app is: a sign-in to it lets that site be told when the "
+                 "account changes. Several clients (a dev and a live one) may be one site. A new client left "
+                 "without it takes it from its ID (gemp, gemp-dev: gemp); 'none' for an app that is no site",
+        )
+        save.add_argument(
             "--visible", action="append", default=None,
             help="A system whose links this app is shown, e.g. gemp, or gemp:primary for the primary only; "
                  "repeatable. 'none' removes them all",
@@ -61,7 +68,7 @@ class Command(BaseCommand):
             client, secret = save_client(
                 client_id=options["client_id"], name=options["name"],
                 redirect_uris=options["redirect_uris"], post_logout_uris=given(options["post_logout_uris"], []),
-                system=given(options["system"], ""), visible=None if visible is None else parse_visible(visible),
+                system=given(options["system"], ""), site=given(options["site"], ""), visible=None if visible is None else parse_visible(visible),
             )
         except ValidationError as e:
             raise CommandError("; ".join(e.messages))
@@ -85,6 +92,7 @@ class Command(BaseCommand):
             self.stdout.write(f"    post-logout  {uri}")
         self.stdout.write(f"    scopes       {' '.join(client.get_scopes())}")
         self.stdout.write(f"    asserts      {profile.system if profile and profile.system else '-'}")
+        self.stdout.write(f"    site         {profile.site if profile and profile.site else '-'}")
         visible = profile.visible_systems if profile else {}
         self.stdout.write(
             "    sees         " + (", ".join(f"{k} ({v})" for k, v in visible.items()) or "-")

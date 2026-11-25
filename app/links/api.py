@@ -21,6 +21,7 @@ from django.views.decorators.http import require_GET, require_POST
 from allauth.idp.oidc.models import Client, Token
 
 from argonauth.ratelimit import address_key, allow, blocked, client_ip, seconds_left
+from accounts import notices
 from oidc import clients
 
 from . import services
@@ -108,9 +109,9 @@ def _link_json(link):
         "primary": link.is_primary,
         "sub": str(link.user_id),
         "linked_at": link.linked_at.isoformat(),
-        # False once the PC account has been switched off or erased: nobody can sign in to
-        # it, and an app that still holds a session for it should end that session
-        "active": link.user.is_active,
+        # False once nobody can sign in to the PC account (switched off, erased, or a sign-up
+        # never confirmed): an app that still holds a session for it should end that session
+        "active": notices.can_sign_in(link.user),
     }
 
 
@@ -140,8 +141,9 @@ def account_links(request):
     services.record("lookup", "account" if user else "no_account", actor=client.pk, user=user, ip=client_ip(request))
     return JsonResponse({
         "sub": sub,
-        # False for an account that is switched off or erased, and for one that does not exist
-        "active": bool(user and user.is_active),
+        # False for an account nobody can sign in to (switched off, erased, or a sign-up never
+        # confirmed), and for one that does not exist
+        "active": notices.can_sign_in(user),
         "links": [
             {**link.as_claim(), "primary": link.is_primary, "linked_at": link.linked_at.isoformat()} for link in found
         ],

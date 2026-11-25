@@ -417,9 +417,12 @@ LINK_ROWS_ALWAYS_SHOWN = ["gemp"]
 REDBOOK_URL = env("ARGONAUTH_REDBOOK_URL", "https://redbook.lotrtcgpc.net")
 
 # --- Telling the other sites when an account changes (accounts/notices.py) ----
-# A site is told once it has both an address to call and a secret to call it with.
+# A site is told once it has both an address to call and a secret to call it with. These
+# are also the sites an app's client can belong to (`manage.py client save --site`): a
+# site is told only about accounts that have signed in to one of its clients.
+NOTIFY_SITES = ("gemp", "redbook", "wiki", "forum")
 NOTIFY_RECEIVERS = {}
-for _site in ("gemp", "redbook", "wiki", "forum"):
+for _site in NOTIFY_SITES:
     _url = env(f"ARGONAUTH_NOTIFY_URL_{_site.upper()}", "").strip().rstrip("/")
     _secret = env(f"ARGONAUTH_NOTIFY_SECRET_{_site.upper()}", "").strip()
     if not _url and not _secret:
@@ -429,9 +432,21 @@ for _site in ("gemp", "redbook", "wiki", "forum"):
             f"ARGONAUTH_NOTIFY_URL_{_site.upper()} and ARGONAUTH_NOTIFY_SECRET_{_site.upper()} go together: "
             "set both, or neither."
         )
-    if not _url.startswith(("https://", "http://")):
+    _parts = urlsplit(_url)
+    if _parts.scheme not in ("https", "http") or not _parts.hostname:
         raise ImproperlyConfigured(f"ARGONAUTH_NOTIFY_URL_{_site.upper()} must be a full http(s) address.")
-    if not LOCAL and (not _url.startswith("https://") or len(_secret) < 32):
+    if "@" in _parts.netloc or _parts.query or _parts.fragment or "?" in _url or "#" in _url:
+        # A name and password in the address would be sent in place of the secret, and a
+        # query or fragment would end up in the middle of every call's path
+        raise ImproperlyConfigured(
+            f"ARGONAUTH_NOTIFY_URL_{_site.upper()} must be a plain address: no name or password before the host, "
+            "no ?query and no #fragment."
+        )
+    try:
+        _parts.port
+    except ValueError:
+        raise ImproperlyConfigured(f"ARGONAUTH_NOTIFY_URL_{_site.upper()} has a port that is not a number.") from None
+    if not LOCAL and (_parts.scheme != "https" or len(_secret) < 32):
         # The secret is all that tells the other site the call is ours
         raise ImproperlyConfigured(
             f"ARGONAUTH_NOTIFY_URL_{_site.upper()} must be https, and its secret at least 32 characters "
