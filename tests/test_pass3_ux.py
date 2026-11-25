@@ -144,3 +144,32 @@ def test_after_a_wrong_password_the_message_has_the_cursor_not_the_first_box(sit
     page.wait_for_load_state()
     page.wait_for_timeout(100)
     assert page.evaluate("document.activeElement.id") != "id_login"
+
+
+# --- U2-09: one way back to Sign In, not two ---------------------------------------------
+
+def _main(body):
+    return body.split("<main", 1)[1].split("</main>", 1)[0]
+
+
+@pytest.mark.django_db
+def test_the_reset_sent_page_has_only_the_sign_in_tab_as_its_way_back(client):
+    make_user("frodo")
+    body = _main(client.post("/accounts/password/reset/", {"email": "frodo@example.com"}, follow=True).content.decode())
+    assert body.count('href="/accounts/login/"') == 1 and "Back To Sign In" not in body
+
+
+@pytest.mark.django_db
+def test_the_reset_form_has_cancel_and_no_second_way_back(client):
+    import re
+
+    from django.core import mail
+
+    make_user("frodo")
+    client.post("/accounts/password/reset/", {"email": "frodo@example.com"})
+    link = re.search(r"https?://\S+(/accounts/password/reset/key/\S+)", mail.outbox[-1].body).group(1)
+    body = _main(client.get(client.get(link)["Location"]).content.decode())
+    assert 'form="logout-from-stage"' in body and "Back To Sign In" not in body
+    # A used link has no form and no Cancel: it keeps the way back
+    used = _main(client.get("/accounts/password/reset/key/1-nonsense/").content.decode())
+    assert "This Link Has Already Been Used Or Has Expired" in used and "Back To Sign In" in used

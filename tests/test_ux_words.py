@@ -74,7 +74,8 @@ def test_the_reset_sent_page_names_the_address_to_write_to():
     browser = Browser()
     page = browser.post("/accounts/password/reset/", {"email": "frodo@example.com"}, follow=True).content.decode()
     assert "Nothing after a few minutes? Write to" in page and "contact us" not in page
-    assert "Back To Sign In" in page
+    # The Sign In tab is the way back; no second one under the page (U2-09)
+    assert 'href="/accounts/login/"' in page and "Back To Sign In" not in page
 
 
 def test_a_used_reset_link_says_so_in_plain_words():
