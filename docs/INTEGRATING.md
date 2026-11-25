@@ -228,7 +228,8 @@ days. An existing account of yours becomes this person's only through a link the
 disabled, erased or signs out elsewhere: your app's session carries on until it ends by
 itself. Keep it as short as you would want a banned account to keep working, or sign the
 person in again (silently, `prompt=none`) every so often; a disabled account gets
-`login_required`. A PC account session lasts 30 days from last use, so on a shared
+`login_required`. A PC account session lasts six months from last use (a staff member's 30
+days), so on a shared
 machine "Sign in" may bounce straight back as the previous person: where that matters,
 ask with `prompt=login` and check `auth_time`.
 
@@ -310,9 +311,11 @@ Success body, and each error as `{"error": "...", "message": "..."}`:
 
     200 {"linked": false, "system": "gemp", "id": "12345"}
     200 {"linked": true, "system": "gemp", "id": "12345", "name": "Frodo", "proof": "password",
-         "primary": true, "sub": "760f5b53-...", "linked_at": "..."}
+         "primary": true, "sub": "760f5b53-...", "linked_at": "...", "active": true}
 
-It answers only for your own system. Not-linked is a `200`, not a `404`.
+It answers only for your own system. Not-linked is a `200`, not a `404`. `active` is false
+once the PC account has been switched off or erased: nobody can sign in to it, so if you
+still hold a session for it, end it.
 
 Limits, each answered with `429 rate_limited` and `Retry-After` in seconds:
 

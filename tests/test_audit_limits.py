@@ -175,7 +175,28 @@ def test_a_session_nobody_signed_in_to_is_kept_a_day_and_a_signed_in_one_thirty(
     assert browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD}).status_code == 302
     browser.get("/")
     age = (Session.objects.get().expire_date - timezone.now()).total_seconds()
-    assert age > 29 * 86400
+    assert age > 182 * 86400  # a member: six months without use, in step with GEMP and RedBook
+
+
+def test_a_staff_session_is_the_shorter_kind_and_follows_the_account():
+    """A staff session also opens the admin. It lasts 30 days without use, and a session
+    changes kind when its account does."""
+    from django.contrib.sessions.models import Session
+
+    def days_left():
+        return (Session.objects.get().expire_date - timezone.now()).total_seconds() / 86400
+
+    user = make_user()
+    browser = Browser()
+    browser.force_login(user)
+    browser.get("/privacy/")
+    assert 182 < days_left() <= 183
+    type(user).objects.filter(pk=user.pk).update(is_staff=True)
+    browser.get("/privacy/")
+    assert 29 < days_left() <= 30
+    type(user).objects.filter(pk=user.pk).update(is_staff=False)
+    browser.get("/privacy/")
+    assert 182 < days_left() <= 183
 
 
 # --- R-03: the lockout is the account's -------------------------------------------------

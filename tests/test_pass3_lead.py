@@ -38,3 +38,22 @@ def test_forgot_password_never_hands_out_a_strangers_waiting_sign_up():
     stranger.post("/accounts/password/reset/", {"email": "victim@example.com"})
     assert "/password/reset/key/" in mail.outbox[-1].body
     # ...and the answer on the page is the same for both
+
+
+def test_a_link_look_up_says_when_the_account_has_been_switched_off():
+    """GEMP looks its aliases up every few minutes: this is how it learns to end a session."""
+    from tests.helpers import basic, make_client
+
+    from accounts.models import User
+    from links.models import Link
+
+    user = make_user()
+    make_client(system="gemp")
+    Link.objects.create(user=user, system="gemp", external_id="12345", external_name="Frodo", proof="password", is_primary=True)
+    def looked_up():
+        return Browser().get("/api/v1/links/12345", HTTP_AUTHORIZATION=basic()).json()
+
+    assert looked_up()["active"] is True
+    User.objects.filter(pk=user.pk).update(is_active=False)
+    answer = looked_up()
+    assert answer["linked"] is True and answer["active"] is False

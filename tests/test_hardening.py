@@ -60,7 +60,7 @@ def test_session_cookie_flags(client):
     response = client.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})
     cookie = response.cookies["sessionid"]
     assert cookie["httponly"] and cookie["samesite"] == "Lax"
-    assert int(cookie["max-age"]) == 30 * 24 * 60 * 60
+    assert int(cookie["max-age"]) == 183 * 24 * 60 * 60  # six months, in step with GEMP and RedBook
 
 
 # --- Reserved names ----------------------------------------------------------

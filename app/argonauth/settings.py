@@ -484,11 +484,21 @@ LANGUAGE_COOKIE_NAME = f"{_cookie}language" if _cookie else "django_language"
 SIGNED_IN_COOKIE_NAME = f"{_host_only}{_cookie}signed_in"
 # A browser that has signed in to an account before (accounts/recognised.py); outlives sign-out
 RECOGNISED_COOKIE_NAME = f"{_host_only}{_cookie}recognised"
-SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
+# How long someone stays signed in without coming back, in days. The Council's other sites
+# keep theirs as long (GEMP 183 days, RedBook 180), so that someone still signed in to one of
+# them is not asked for a password on the way into another. Nothing sensitive leans on its
+# length: a change to how an account signs in asks for the password again whatever its age.
+SESSION_COOKIE_AGE = int(env("ARGONAUTH_SESSION_DAYS", "183")) * 24 * 60 * 60
+# ...except staff, whose session also opens the admin: shorter (accounts/middleware.py).
+STAFF_SESSION_AGE = int(env("ARGONAUTH_STAFF_SESSION_DAYS", "30")) * 24 * 60 * 60
+if not 1 * 86400 <= STAFF_SESSION_AGE <= SESSION_COOKIE_AGE:
+    raise ImproperlyConfigured(
+        "ARGONAUTH_SESSION_DAYS and ARGONAUTH_STAFF_SESSION_DAYS are numbers of days, 1 or more, and staff no longer than everyone"
+    )
 # A session nobody has signed in to (someone part-way through signing in or up, or a
 # stranger who pressed a "Log in with" button) is kept only this long (audit R-09)
 ANONYMOUS_SESSION_AGE = 24 * 60 * 60
-SESSION_SAVE_EVERY_REQUEST = True  # sliding: 30 days from last use
+SESSION_SAVE_EVERY_REQUEST = True  # sliding: counted from last use
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"

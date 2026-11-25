@@ -104,6 +104,9 @@ def _link_json(link):
         "primary": link.is_primary,
         "sub": str(link.user_id),
         "linked_at": link.linked_at.isoformat(),
+        # False once the PC account has been switched off or erased: nobody can sign in to
+        # it, and an app that still holds a session for it should end that session
+        "active": link.user.is_active,
     }
 
 

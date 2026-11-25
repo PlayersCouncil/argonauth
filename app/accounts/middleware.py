@@ -56,9 +56,12 @@ class StalePendingSignInMiddleware:
 
 
 class AnonymousSessionMiddleware:
-    """A session with nobody signed in is short-lived (settings.ANONYMOUS_SESSION_AGE);
-    it gets the ordinary thirty days once someone signs in to it. Without this, every
-    press of a "Log in with" button by a stranger left a row for thirty days (audit R-09)."""
+    """How long a session lasts without use depends on whose it is. Nobody's (someone
+    part-way through signing in, or a stranger who pressed a "Log in with" button) is
+    short-lived, settings.ANONYMOUS_SESSION_AGE: without that, every such press left a
+    row for months (audit R-09). A member's lasts settings.SESSION_COOKIE_AGE, in step with
+    the Council's other sites. A staff member's also opens the admin, so it is shorter:
+    settings.STAFF_SESSION_AGE."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -68,13 +71,15 @@ class AnonymousSessionMiddleware:
         session = getattr(request, "session", None)
         if session is None or session.is_empty():
             return response
-        short = settings.ANONYMOUS_SESSION_AGE
-        marked = session.get("_session_expiry") == short
         if not request.user.is_authenticated:
-            if not marked:
-                session.set_expiry(short)
-        elif marked:
-            session.set_expiry(settings.SESSION_COOKIE_AGE)
+            wanted = settings.ANONYMOUS_SESSION_AGE
+        elif request.user.is_staff:
+            wanted = settings.STAFF_SESSION_AGE
+        else:
+            wanted = settings.SESSION_COOKIE_AGE
+        # (A session with no length of its own lasts SESSION_COOKIE_AGE: nothing to set)
+        if session.get("_session_expiry", settings.SESSION_COOKIE_AGE) != wanted:
+            session.set_expiry(wanted)
         return response
 
 
