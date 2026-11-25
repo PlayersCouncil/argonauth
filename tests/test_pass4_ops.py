@@ -365,3 +365,107 @@ def test_waiting_browsers_polling_never_shut_their_address_out_of_signing_in(tmp
 @pytest.mark.django_db
 def test_the_app_sends_only_its_name_as_the_referer(client):
     assert client.get("/accounts/login/")["Referrer-Policy"] == "strict-origin"
+
+
+# --- Decision 14 (W-23): no default names a real site ---------------------------------------------
+
+def _load(env, show):
+    import sys
+
+    full = {"PATH": os.environ["PATH"], "DJANGO_SETTINGS_MODULE": "argonauth.settings", **env}
+    code = f"import django; from django.conf import settings as s; django.setup(); print({show})"
+    return subprocess.run([sys.executable, "-c", code], cwd=REPO / "app", env=full, capture_output=True, text=True)
+
+
+SERVER = {"ARGONAUTH_SITE_URL": "https://auth.example.org", "ARGONAUTH_SECRET_KEY": "x" * 64, "ARGONAUTH_MFA_KEY": "m" * 64,
+          "ARGONAUTH_DB_PASSWORD": "pw", "ARGONAUTH_EMAIL_HOST": "smtp.example.org",
+          "ARGONAUTH_EMAIL_FROM": "Accounts <accounts@example.org>", "ARGONAUTH_CONTACT_EMAIL": "help@example.org"}
+LOCAL = {"ARGONAUTH_LOCAL": "1", "ARGONAUTH_SITE_URL": "http://localhost:1630", "ARGONAUTH_SECRET_KEY": "x",
+         "ARGONAUTH_DB_ENGINE": "sqlite", "ARGONAUTH_EMAIL_HOST": "mailpit"}
+
+
+@pytest.mark.parametrize("name", ["ARGONAUTH_EMAIL_FROM", "ARGONAUTH_CONTACT_EMAIL"])
+def test_a_server_refuses_to_start_without_a_from_line_or_a_contact_address(name):
+    refused = _load({k: v for k, v in SERVER.items() if k != name}, "1")
+    assert refused.returncode != 0 and f"{name} must be set on a server" in refused.stderr
+    assert _load({**SERVER, name: "   "}, "1").returncode != 0  # blank is not a value
+
+
+def test_a_server_uses_the_from_line_and_contact_address_it_is_given():
+    out = _load(SERVER, "(s.DEFAULT_FROM_EMAIL, s.SERVER_EMAIL, s.CONTACT_EMAIL)")
+    assert out.stdout.strip() == str(("Accounts <accounts@example.org>",) * 2 + ("help@example.org",)), out.stderr
+
+
+@pytest.mark.parametrize("bad", ["Accounts <help@example.org>", "a@b@c", "help@example.org, other@example.org", 'x"@example.org'])
+def test_the_contact_address_is_one_plain_address(bad):
+    """It is written into mailto: links and sentences."""
+    assert _load({**SERVER, "ARGONAUTH_CONTACT_EMAIL": bad}, "1").returncode != 0
+
+
+def test_a_dev_machine_needs_neither_and_offers_only_the_sites_it_is_given():
+    out = _load(LOCAL, "(s.DEFAULT_FROM_EMAIL, s.CONTACT_EMAIL, s.APP_LINKS, s.REDBOOK_URL)")
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == str(("Player's Council Accounts <accounts@localhost>", "accounts@localhost", [], ""))
+    out = _load({**LOCAL, "ARGONAUTH_APP_URL_GEMP": "http://localhost:17001/gemp-lotr/", "ARGONAUTH_APP_URL_WIKI": "",
+                 "ARGONAUTH_APP_URL_FORUM": "off"}, "[(a['key'], a['url']) for a in s.APP_LINKS]")
+    assert out.stdout.strip() == str([("gemp", "http://localhost:17001/gemp-lotr/")]), out.stderr
+
+
+def test_the_local_example_works_as_copied_and_offers_the_local_sites():
+    """The values docker/.env.local.example sets, as compose passes them to the app."""
+    import re
+
+    example = (REPO / "docker" / ".env.local.example").read_text()
+    compose = (REPO / "docker" / "docker-compose.yml").read_text()
+    values = {}
+    for line in example.splitlines():
+        found = re.match(r"(ARGONAUTH_[A-Z_]+)=(\S*)", line)
+        if found and f"{found.group(1)}: ${{{found.group(1)}:-}}" in compose:
+            values[found.group(1)] = found.group(2)
+    env = {**values, "ARGONAUTH_DB_ENGINE": "sqlite", "ARGONAUTH_EMAIL_HOST": "mailpit"}
+    out = _load(env, "([(a['label'], a['url']) for a in s.APP_LINKS], s.REDBOOK_URL, s.CONTACT_EMAIL)")
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == str(([("GEMP", "http://localhost:17001/gemp-lotr/"), ("RedBook", "http://localhost:1300/"),
+                                       ("Reference Client", "http://localhost:1632/login")], "http://localhost:1300/",
+                                      "accounts@localhost"))
+
+
+def test_every_setting_the_examples_name_for_the_app_is_passed_by_compose():
+    import re
+
+    compose = (REPO / "docker" / "docker-compose.yml").read_text()
+    for name in ("ARGONAUTH_CONTACT_EMAIL", "ARGONAUTH_REDBOOK_URL", "ARGONAUTH_EMAIL_FROM"):
+        assert f"{name}: ${{{name}:-}}" in compose, name
+        for example in (".env.local.example", ".env.prod.example"):
+            assert re.search(rf"(?m)^#?{name}=", (REPO / "docker" / example).read_text()), (example, name)
+
+
+def test_the_production_example_holds_placeholders_only():
+    import re
+
+    text = (REPO / "docker" / ".env.prod.example").read_text()
+    hosts = set(re.findall(r"https?://([\w.-]+)", text)) | set(re.findall(r"@([\w-]+\.[\w.-]+)", text))
+    assert hosts and all(h == "example.org" or h.endswith(".example.org") for h in hosts), hosts
+
+
+@pytest.mark.django_db
+def test_with_no_redbook_address_the_claim_sentence_is_not_shown(settings):
+    from .helpers import make_user
+    from .test_hardening import signed_in
+
+    browser = signed_in(make_user())
+    settings.REDBOOK_URL = ""
+    assert "Claim your historical accounts" not in browser.get("/linked/").content.decode()
+    settings.REDBOOK_URL = "https://redbook.example.org/"
+    assert 'Claim your historical accounts <a href="https://redbook.example.org/">on RedBook</a>.' in \
+        browser.get("/linked/").content.decode()
+
+
+@pytest.mark.django_db
+def test_with_no_site_addresses_the_where_to_next_row_is_not_shown(settings, client):
+    from .helpers import PASSWORD, make_user
+
+    settings.APP_LINKS = []
+    make_user()
+    body = client.post("/accounts/login/", {"login": "frodo", "password": PASSWORD}, follow=True).content.decode()
+    assert "<h1>Profile</h1>" in body and "where-next" not in body

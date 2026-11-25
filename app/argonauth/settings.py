@@ -42,9 +42,9 @@ def env_required(name):
 def env_required_on_a_server(name, local_default, example):
     """A value with no safe default: a dev machine (ARGONAUTH_LOCAL, read when this is called)
     gets a harmless local one, and a server must say (no default names a real site)."""
-    value = env(name)
-    if value is not None:
-        return value.strip()
+    value = (env(name) or "").strip()
+    if value:
+        return value
     if LOCAL:
         return local_default
     raise ImproperlyConfigured(f"{name} must be set on a server, for example {example} (docker/.env.prod.example)")
