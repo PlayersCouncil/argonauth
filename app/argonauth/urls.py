@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path, re_path
+from django.views.generic import RedirectView
 
 from allauth.account import views as allauth_account
 from allauth.account.decorators import secure_admin_login
@@ -22,6 +23,10 @@ urlpatterns = [
     path("privacy/", views.privacy, name="privacy"),
     # Before allauth's own URLs: the "you already have an account" step of a social login
     path("accounts/connect-existing/", views.connect_existing_view, name="connect_existing"),
+    # The admin's own "change your password" pages are the site's: there the old password
+    # meets the wrong-password wait, and the change is logged and mailed (audit Q-15)
+    path("admin/password_change/", RedirectView.as_view(pattern_name="account_change_password")),
+    path("admin/password_change/done/", RedirectView.as_view(pattern_name="account_change_password")),
     path("admin/", admin.site.urls),
     # Ahead of allauth's page at the same address: ours has the Send Again button
     path("accounts/confirm-email/", views.verification_sent, name="account_email_verification_sent"),

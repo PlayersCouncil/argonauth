@@ -1,11 +1,12 @@
 {% extends "admin/base.html" %}
-{% load static %}
+{% load static admin_words %}
 {% comment %}
 Django's admin in the site's clothes: the same header and footer as every
    other page (the shared partials), and the site's colours laid over Django's
    own admin stylesheet (argonauth-admin.css). One theme: no light/dark switch.
 {% endcomment %}
-{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} · {{ site_title }}{% endblock %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title|heading }} · {{ site_title }}{% endblock %}
+{% block content_title %}{% if title %}<h1>{{ title|heading }}</h1>{% endif %}{% endblock %}
 {% block dark-mode-vars %}{% endblock %}
 {% block extrastyle %}
     <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
