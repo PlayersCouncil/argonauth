@@ -258,3 +258,73 @@ def test_a_waiting_social_sign_up_is_replaced_by_two_newer_sign_ups():
         sign_up(Browser(REMOTE_ADDR=f"198.51.100.{70 + n}"), username=f"Newer{n}", email=X)
     assert social.get("/accounts/confirm-email/status/").json() == {"state": "replaced"}
     assert not User.objects.filter(username="Social811").exists()
+
+
+# --- U4-04, M4-02: the wait on the confirmation link and "You Already Have An Account" -------
+
+WRONG = "not the password at all"
+
+
+def _link_in(message):
+    found = re.search(r"https?://[^/\s]+(/accounts/confirm-email/[-:\w]+/(?:\?app=\S+)?)", message.body)
+    return found.group(1)
+
+
+def _countdown(page):
+    found = re.search(r'data-countdown="(\d+)" data-countdown-words="([^"]*)"', page)
+    return (int(found.group(1)), found.group(2)) if found else None
+
+
+def test_the_confirmation_link_says_the_wait_when_it_starts_counts_it_down_and_keeps_a_refused_password():
+    sign_up(Browser(), username="Waiter", email="waiter@example.org")
+    link = _link_in(mail.outbox[-1])
+    phone = Browser()
+    for n in range(10):
+        answer = phone.post(link, {"password": WRONG})
+        assert answer.status_code == 302  # a wrong password: back to the link (U3-09)
+        page = phone.get(link).content.decode()
+        if "Try again in" in page:
+            break
+    else:
+        raise AssertionError("no wait started")
+    # The wrong password that started the wait says so, and the button counts it down
+    assert re.search(r"That isn&#x27;t the password for this account\. Try again in \d+ seconds?\.", page)
+    seconds, words = _countdown(page)
+    assert 0 < seconds and words.split("|")[0] == "0 seconds"
+    # The right password during the wait is not checked: said at once, and still in its box
+    refused = phone.post(link, {"password": PASSWORD})
+    assert refused.status_code == 200
+    page = refused.content.decode()
+    assert "We haven&#x27;t checked that password" in page
+    assert re.search(r'<input type="password" name="password" value="correct horse battery staple"', page)
+    assert _countdown(page) is not None
+    assert not EmailAddress.objects.get(email="waiter@example.org").verified
+
+
+@pytest.fixture
+def held():
+    make_user("frodo")
+    browser = Browser()
+    response = dummy_login(browser, 77, "frodo@example.com")
+    assert response["Location"] == "/accounts/connect-existing/"
+    return browser
+
+
+def test_you_already_have_an_account_says_the_wait_counts_it_down_and_keeps_a_refused_password(held):
+    page_url = "/accounts/connect-existing/"
+    for n in range(10):
+        page = held.post(page_url, {"action": "password", "pw-password": WRONG}).content.decode()
+        if "Try again in" in page:
+            break
+    else:
+        raise AssertionError("no wait started")
+    assert re.search(r'id="id_pw-password_error"[^>]*>\s*<li>That isn&#x27;t the password for this account\. Try again in', page) or re.search(
+        r"That isn&#x27;t the password for this account\. Try again in \d+ seconds?\.", page
+    )
+    assert _countdown(page) is not None
+    refused = held.post(page_url, {"action": "password", "pw-password": PASSWORD}).content.decode()
+    assert "We haven&#x27;t checked that password" in refused
+    # beside the box, not at the top of the form, and still in it
+    assert '<ul class="errorlist nonfield"' not in refused
+    assert re.search(r'name="pw-password" value="correct horse battery staple"', refused)
+    assert _countdown(refused) is not None

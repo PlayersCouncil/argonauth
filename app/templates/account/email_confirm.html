@@ -50,9 +50,8 @@
                         {% endif %}
                     {% endslot %}
                     {% slot actions %}
-                        {% element button type="submit" tags="prominent" %}
-                            {% trans 'Confirm' %}
-                        {% endelement %}
+                        {# Waits out a wait on wrong passwords, counting down with the sentence that gives it (argonauth.js; U4-04, M4-02) #}
+                        <button type="submit" class="button prominent"{% if password_wait %} data-countdown="{{ password_wait.seconds }}" data-countdown-words="{{ password_wait.words }}"{% endif %}>{% trans "Confirm" %}</button>
                     {% endslot %}
                 {% endelement %}
                 {% if proof %}
