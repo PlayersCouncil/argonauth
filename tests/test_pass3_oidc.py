@@ -203,3 +203,57 @@ def test_a_plain_max_age_or_none_still_works(value):
     browser.force_login(make_user())
     response, _ = authorize(browser, max_age=value)
     assert response.status_code == 302 and "error=" not in response["Location"]
+
+
+# --- The sign-out page names an app only for the person's own token (N3-T4-04) -----------------
+
+def _id_token(user, client_id="gemp"):
+    from .helpers import sign_in_app
+
+    return sign_in_app(user, client_id=client_id, scope="openid profile")["id_token"]
+
+
+def _sign_out_app():
+    from oidc.clients import save_client
+
+    save_client(client_id="gemp", name="GEMP", redirect_uris=["https://app.example/callback"],
+                post_logout_uris=["https://app.example/out"], secret="s3cret")
+
+
+def test_someone_elses_id_token_gets_the_neutral_sign_out_page():
+    _sign_out_app()
+    hint = _id_token(make_user("frodo"))
+    sam = Browser()
+    sam.force_login(make_user("sam"))
+    page = sam.get("/identity/o/logout", {"id_token_hint": hint, "post_logout_redirect_uri": "https://app.example/out"})
+    text = page.content.decode()
+    assert page.status_code == 200 and "has signed you out" not in text and "GEMP" not in text
+    assert "Sign out of your Player" in text
+    assert sam.get("/").wsgi_request.user.username == "sam"  # still signed in, asked
+
+
+def test_the_persons_own_old_id_token_still_signs_them_out_at_once():
+    """Decision 5 stands."""
+    _sign_out_app()
+    frodo = make_user("frodo")
+    hint = _id_token(frodo)
+    browser = Browser()
+    browser.force_login(frodo)
+    with mock.patch("time.time", return_value=time.time() + 30 * 86400):  # long expired
+        answer = browser.get("/identity/o/logout", {"id_token_hint": hint, "post_logout_redirect_uri": "https://app.example/out"})
+    assert answer.status_code == 302 and answer["Location"].startswith("https://app.example/out")
+    assert not browser.get("/").wsgi_request.user.is_authenticated
+
+
+def test_the_app_is_named_for_the_persons_own_token():
+    from django.test import RequestFactory
+
+    from oidc.views import asking_app
+
+    _sign_out_app()
+    frodo, sam = make_user("frodo"), make_user("sam")
+    hint = _id_token(frodo)
+    for user, named in ((frodo, "GEMP"), (sam, "")):
+        request = RequestFactory().get("/identity/o/logout", {"id_token_hint": hint})
+        request.user = user
+        assert asking_app(request) == named

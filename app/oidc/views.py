@@ -19,6 +19,7 @@ from allauth.account.adapter import get_adapter as get_account_adapter
 from allauth.core.internal.httpkit import add_query_params, extract_basic_auth
 
 from allauth.idp.oidc import views as allauth_views
+from allauth.idp.oidc.adapter import get_adapter as get_oidc_adapter
 from allauth.idp.oidc.internal.oauthlib.server import get_server
 from allauth.idp.oidc.internal.oauthlib.utils import (
     convert_response, extract_params, get_validator_context, respond_html_error,
@@ -327,14 +328,21 @@ def _client_named_in(params):
     return clients.lookup(client_id or "")
 
 
-def _app_that_signed_out(params):
-    """The app that really sent this sign-out: one holding an ID token this server issued to
-    it. A client_id alone proves nothing, since anyone can write that link (S-11)."""
+def _app_that_signed_out(request, params):
+    """The app that really signed this person out: one holding an ID token this server issued
+    to it, about the person signed in here. A client_id alone proves nothing, since anyone can
+    write that link (S-11); nor does anyone else's token, which any person signed in to an app
+    has (N3-T4-04). With their own token allauth signs the person out at once, so the page that
+    names the app is in practice only the answer to its own form."""
     hint = decode_jwt_token(params.get("id_token_hint", ""), verify_exp=False, verify_iss=True)
     audience = hint.get("aud") if hint else None
     if not isinstance(audience, str) or (params.get("client_id") or audience) != audience:
         return None
-    return clients.lookup(audience)
+    client = clients.lookup(audience)
+    if client is None or not request.user.is_authenticated or not isinstance(hint.get("sub"), str):
+        return None
+    person = get_oidc_adapter().get_user_by_sub(client, hint["sub"])
+    return client if person is not None and person.pk == request.user.pk else None
 
 
 def asking_app(request):
@@ -343,7 +351,7 @@ def asking_app(request):
     them here to sign out, if it proved it did. Pages say it, so that someone arriving from
     GEMP sees "GEMP" (audit U-06). A name only: nothing is decided by it."""
     if request.path == reverse("idp:oidc:logout"):
-        client = _app_that_signed_out(request.GET) or _app_that_signed_out(request.POST)
+        client = _app_that_signed_out(request, request.GET) or _app_that_signed_out(request, request.POST)
         return client.name if client else ""
     return app_for(request.GET.get("next") or request.POST.get("next") or "")
 
