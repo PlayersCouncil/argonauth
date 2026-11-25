@@ -93,6 +93,9 @@ discovery document at `/.well-known/openid-configuration`.
   anyone else with `error=login_required`. So does someone whose session is older than a
   `max_age` you sent with it. `prompt=none` together with any other value is
   `error=invalid_request`.
+- `max_age` is whole seconds in the digits 0 to 9 (at most ten of them). Anything else
+  (`-1`, `+300`, `1.5`, a space, other scripts' digits) comes back as `error=invalid_request`;
+  an empty `max_age=` counts as none sent.
 - `prompt=login`, or `max_age=<seconds>`, asks for a fresh sign-in: the person re-enters
   their password (or signs in) before coming back. **Asking is not enough: check
   `auth_time`.** The request travels through the person's browser, which can drop
@@ -120,6 +123,25 @@ Whatever the victim then does is done to the attacker's account: in a "connect y
 existing account" flow, the victim's old account is linked to the attacker's PC account.
 `client/reference_client.py` shows the pattern.
 
+**A sign-in you start may never come back to the browser that started it.** Someone new
+who registers on the way into your app is mailed a link to confirm their email address.
+If they open it on another device, or in another browser (on a phone, the mail app's own
+browser is a different browser from the one they registered in), the confirmation happens
+there, and:
+
+- the browser that started your sign-in may never reach your callback: the person may
+  close it, or come back to it later and only then finish signing in;
+- the other browser may land on your app's sign-in start without your `state` (from a
+  link in Argonauth's pages or their own bookmark), or may land signed out at Argonauth
+  and need to press your app's sign-in again.
+
+So: a callback whose `state` is not in this browser's session is not an attack to alarm
+anyone about. Show "Sign-in did not finish here. Sign in again" with a button that starts
+a fresh sign-in, never a dead end. Do not keep anything from the first browser's attempt
+that the person would need in the second (a half-filled form, a "connect your old
+account" choice): ask again after they sign in. Pending sign-in state you keep should
+expire by itself (minutes, not days), since many will never complete.
+
 **2. Swap the code, server to server.**
 
     POST http://localhost:1630/identity/o/api/token
@@ -131,15 +153,32 @@ existing account" flow, the victim's old account is linked to the attacker's PC 
     200 {"access_token": "...", "token_type": "Bearer", "expires_in": 600, "scope": "...", "id_token": "..."}
 
 - The code works once, and for 60 seconds. There is **no refresh token**, ever.
-- A wrong client secret is `401 invalid_client`.
-- **Limits.** Checking a secret is deliberately slow. Your right secret is checked once and
-  then remembered for an hour: while remembered it is never refused, counted or checked
-  again, whatever anyone else sends. Every other check counts, per minute: 30 for your
-  client from one address (`ARGONAUTH_SECRET_CHECKS_PER_ADDRESS`), 120 for your client
-  from all addresses together (`ARGONAUTH_SECRET_CHECKS_PER_CLIENT`). Over either, the
-  answer is `429 {"error": "temporarily_unavailable"}` with `Retry-After` in seconds; wait
-  that long. The counts are per client, so another app on your server with a stale secret
-  never uses up yours. The same counts cover the Link API.
+- A wrong client secret is `401 {"error": "invalid_client"}` with
+  `WWW-Authenticate: Basic realm="PC Account", charset="UTF-8"`, whether you sent the
+  secret by Basic or in the body. Other refusals are `400`, with the error codes of RFC 6749
+  section 5.2 (`invalid_grant` for a bad, used or expired code or verifier).
+- **Limits.** Checking a secret is deliberately slow (about a tenth of a second). Your right
+  secret is checked once and then remembered for as long as you keep using it, and for 30
+  days after the last use: while remembered it is never counted or checked again. It is
+  forgotten when the secret is rotated, and when a restore empties Argonauth's cache.
+  Every other check counts, per minute:
+  - 30 for your client from one address (`ARGONAUTH_SECRET_CHECKS_PER_ADDRESS`). A check
+    that turns out right is not counted, so only your server's own wrong secrets use these up;
+  - 120 wrong ones for your client from all addresses together
+    (`ARGONAUTH_SECRET_CHECKS_PER_CLIENT`), held only against an address that has itself
+    sent your client a wrong secret within the minute. An address that has not (your
+    server, a new server, the first call after a rotation or a restore) is never refused
+    for what other addresses sent.
+
+  So your right secret is refused only for what your own address did: when it has sent
+  about 30 wrong secrets for your client in the minute, or has sent one and the 120 are used
+  up (another process of yours still holding an old secret, say). The counts are per client, so another app on your server with a stale
+  secret never uses up yours. The same counts cover the Link API.
+- A refusal for too many checks is `429` with `Retry-After`: the seconds left until the
+  count that refused it runs out. Wait that long. Its body is
+  `{"error": "invalid_request", "error_description": "..."}`: RFC 6749 has no error code
+  for "not now" at the token endpoint, and `invalid_request` is the one that claims neither
+  your secret, the code nor the scope is wrong. Act on the status `429`, not on the code.
 - The access token lasts ten minutes. Use it now; then your own session takes over.
 
 **3. Ask who it is.**
@@ -203,7 +242,8 @@ ask with `prompt=login` and check `auth_time`.
   person already pressed "Log Out" in your app; they are not asked again. An expired ID
   token is fine as a hint, so keep the one from sign-in for the life of your session.
 - **Without it**, or with a token that is someone else's, the person is asked once to
-  confirm, then sent to your address.
+  confirm, then sent to your address. That page names your app only for the person's own
+  token; for anyone else's it is the same as with no token.
 - Someone already signed out is sent straight to your address.
 - The address must be one registered for your client with `--post-logout-uri`, exactly:
   no added query string, no other path. Send your own data back in `state`. Anything
@@ -275,14 +315,17 @@ Limits, each answered with `429 rate_limited` and `Retry-After` in seconds:
 
 - 1,000 calls a minute per client, lookups and assertions together
   (`ARGONAUTH_LINK_API_CALLS_PER_CLIENT`), and 20 assertions an hour per person per client.
-- Your secret is checked as at the token endpoint, with the same counts: a right one is
-  remembered for an hour and never refused while it is; other checks count towards 30 a
-  minute for your client from one address and 120 from all addresses.
+- Your secret is checked as at the token endpoint, with the same counts and the same rule:
+  a right one is remembered while in use and never counted; a check from an address that
+  has not sent your client a wrong secret is never refused for what other addresses sent.
+  A flood of wrong secrets at the token endpoint therefore does not refuse your lookups,
+  nor the other way round.
 - Calls that fail to authenticate (a wrong secret, a missing or mangled `Authorization`
   header) are also counted against the address they come from: after 60 in a minute
   (`ARGONAUTH_LINK_API_FAILURES_PER_ADDRESS`) that address gets `429` for anything but a
   remembered right secret, until the minute is up. So a misconfigured secret is refused
-  within a minute or so of traffic; fix the secret and wait for `Retry-After`.
+  within a minute or so of traffic; fix the secret and wait for `Retry-After`, which is
+  the seconds left until the count that refused it runs out.
 - A local Argonauth multiplies the per-address numbers by `ARGONAUTH_RATE_LIMIT_SCALE`, 30
   in `.env.local.example`, for the browser tests: you will not meet them locally, and may
   in production.
@@ -295,8 +338,9 @@ Limits, each answered with `429 rate_limited` and `Retry-After` in seconds:
 The defaults let through GEMP's heaviest use: 300 look-ups a minute, and a few hundred at
 once when it checks profiles. All of these are set in Argonauth's `docker/.env`.
 `gemp` has no limit on links per person, so `422 over_limit` never comes back for it.
-A lookup is one indexed read. The first call from a client in an hour also pays for a full
-check of its secret (about a tenth of a second); after that the check is remembered.
+A lookup is one indexed read. The first call with a new secret (and the first after 30
+days unused, or after a restore) also pays for a full check of it, about a tenth of a
+second; after that the check is remembered.
 
 ## Not Built Yet
 
