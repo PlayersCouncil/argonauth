@@ -250,6 +250,10 @@ button:hover, .button:hover { background: var(--gold-hi); border-color: var(--go
   border-color: var(--line-strong);
 }
 .providers button:hover { border-color: var(--gold); color: var(--gold-hi); background: var(--raised); }
+/* Inside the account pages (Connected Logins) they are ordinary buttons, side by side,
+   not bars across the column: only the entrance gives them its full width (U-32) */
+.content .providers { display: flex; flex-wrap: wrap; }
+.content .providers button { width: auto; }
 .or { display: flex; align-items: center; gap: .9rem; margin: 1.75rem 0 0; color: var(--text-dim); font-size: var(--t-small); max-width: var(--measure); }
 .or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line-strong); }
 

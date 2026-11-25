@@ -387,3 +387,40 @@ def test_the_account_already_exists_email_says_there_is_no_code(client):
     sign_up(client, username="frodo2", email="frodo@example.com")
     message = next(m for m in mail.outbox if "already" in m.body)
     assert "there isn't one" in message.body
+
+
+# --- U-18: password managers can tell whose new password it is -------------------------
+
+def username_box(body):
+    return re.search(r'<input type="text" autocomplete="username"[^>]*>', body)
+
+
+def test_change_and_set_password_carry_the_username_for_password_managers():
+    box = username_box(signed_in_browser().get("/accounts/password/change/").content.decode())
+    assert box and 'value="frodo"' in box.group(0) and "name=" not in box.group(0)
+    _, browser = social_only()
+    confirm = ask_for_a_code(browser)
+    browser.post(confirm, {"code": re.search(r"^ +(\S+)$", mail.outbox[-1].body, re.M).group(1)})
+    box = username_box(browser.get("/accounts/password/set/").content.decode())
+    assert box and 'value="sam"' in box.group(0)
+
+
+def test_the_reset_form_carries_the_username_for_password_managers(client):
+    make_user()
+    client.post("/accounts/password/reset/", {"email": "frodo@example.com"})
+    link = re.search(r"https?://\S+(/accounts/password/reset/key/\S+)", mail.outbox[-1].body).group(1)
+    box = username_box(client.get(client.get(link)["Location"]).content.decode())
+    assert box and 'value="frodo"' in box.group(0)
+
+
+def test_signing_out_the_other_browsers_says_it_in_the_buttons_words():
+    from django.template.loader import render_to_string
+
+    assert render_to_string("usersessions/messages/sessions_logged_out.txt").strip() == "Every other browser has been signed out."
+
+
+def test_connected_logins_offers_providers_as_ordinary_buttons():
+    from pathlib import Path
+
+    css = (Path(settings.BASE_DIR) / "static" / "argonauth.css").read_text()
+    assert ".content .providers button { width: auto; }" in css
