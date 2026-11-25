@@ -1,0 +1,27 @@
+{% extends "admin/change_form.html" %}
+{% comment %}
+    A reserved name, to look at. A hold on an old username is released only with the
+    button here, which takes a reason and is written to the account's log. Fixed words
+    come from the settings.
+{% endcomment %}
+{% block object-tools-items %}
+    {% if original and original.source == "held" and original.held_for %}
+        <li><a href="{% url 'admin:accounts_reservedname_release' original.pk %}">Release This Name</a></li>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}
+{% block form_top %}
+    {% if original.source == "held" %}
+        <p>
+            Held for <a href="{% url 'admin:accounts_user_change' original.held_for.pk %}">{{ original.held_for.username }}</a>,
+            who had this username before, so that nobody else can take it at once to pass as them.
+            Nobody else can register it until the hold ends.
+        </p>
+    {% else %}
+        <p>
+            A word nobody may take as a username. These come from <code>RESERVED_USERNAMES</code> in the settings,
+            loaded with <code>manage.py import_reserved_names</code> (README, Admin Tasks).
+        </p>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

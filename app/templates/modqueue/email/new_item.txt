@@ -5,7 +5,7 @@
 {% trans "See it and act on it here:" %}
 {{ url }}
 {% if note %}
-{% trans "They wrote (quoted, with any links taken out; the only real link in this email is the one above):" %}
+{% trans "They wrote (quoted: web links are taken out, and any other address has its dots shown as [.] so that it can't be clicked; the only real link in this email is the one above):" %}
 
 {{ note }}
 {% endif %}

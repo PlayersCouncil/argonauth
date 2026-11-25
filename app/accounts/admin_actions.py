@@ -15,7 +15,7 @@ from django.utils.translation import gettext_noop as _noop
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount
 
-from . import emails
+from . import emails, recognised, signout
 from .events import record
 from .two_factor import tell
 from .username_requests import rename
@@ -35,8 +35,12 @@ def _lock(user):
     get_user_model().objects.select_for_update().get(pk=user.pk)
 
 
-def _line(by, what, reason):
-    return f"{by}: {what}. Reason: {reason}"
+def _line(by, what, reason, *, signed_out=False):
+    """An account-log line for an admin action: who, why, then what. The reason comes
+    before the details (addresses can be long), so that it is never the part a reader
+    has to look for (audit Q-14)."""
+    line = f"{by}. Reason: {reason}. {what}."
+    return f"{line} Signed out everywhere." if signed_out else line
 
 
 def provider_name(account):
@@ -57,8 +61,10 @@ def _taken(owner):
 def replace_email(user, new, by, reason):
     """For someone whose mailbox is gone: `new` becomes the account's one address,
     verified on the admin's word, and every other address of the account is removed.
-    Refused (ValidationError) if another account has verified `new`. Both the old
-    primary address and the new one are told."""
+    Refused (ValidationError) if another account has verified `new`. The account is
+    signed out everywhere in the same transaction: whoever has the lost mailbox may
+    have used it to get in (Decision 9). Both the old primary address and the new one
+    are told."""
     new = new.strip().lower()
     with transaction.atomic():
         _lock(user)
@@ -81,7 +87,11 @@ def replace_email(user, new, by, reason):
             raise _taken(emails.verified_owner(new)) from None
         user.email = new
         user.save(update_fields=["email"])
-        record(user, "email_replaced_by_admin", _line(by, f"{', '.join(removed) or '(none)'} -> {new}", reason))
+        signout.everywhere(user)
+        record(
+            user, "email_replaced_by_admin",
+            _line(by, f"{', '.join(removed) or '(none)'} -> {new}", reason, signed_out=True),
+        )
     told = [old_primary] if old_primary and not emails.same(old_primary, new) else []
     tell(
         user,
@@ -100,7 +110,9 @@ def can_lose(user, account):
 
 def remove_connected_login(user, account, by, reason):
     """For a hijacked or unwanted provider login. Refused (ValidationError) if it is the
-    account's last way to sign in: the admin sets a password first."""
+    account's last way to sign in: the admin sets a password first. Whoever signed in
+    with the login is signed out with everyone else, in the same transaction, so that
+    there is no removal that leaves them in (audit Q-03, Decision 9)."""
     with transaction.atomic():
         _lock(user)
         account = SocialAccount.objects.filter(pk=account.pk, user=user).first()
@@ -113,8 +125,9 @@ def remove_connected_login(user, account, by, reason):
                   "Give them a password first (Set password, under Password on their page), then remove it.")
             )
         name, uid = provider_name(account), account.uid
-        account.delete()  # its tokens go with it
-        record(user, "login_removed_by_admin", _line(by, f"{name} ({uid})", reason))
+        account.delete()  # its provider tokens go with it
+        signout.everywhere(user)
+        record(user, "login_removed_by_admin", _line(by, f"{name} ({uid})", reason, signed_out=True))
     tell(
         user,
         "A Connected Login Was Removed From Your Account",
@@ -131,7 +144,7 @@ def change_username(user, new, by, reason):
         user.refresh_from_db()
         if new == user.username:
             raise ValidationError(_("That is their username already."))
-        previous = rename(user, new)
+        previous = rename(user, new, by=by)
         record(user, "username_changed_by_admin", _line(by, f"{previous} -> {new}", reason))
     tell(
         user,
@@ -144,10 +157,11 @@ def change_username(user, new, by, reason):
 def password_form_used(user, by, request=None):
     """After the admin's password form changed `user`'s password: say which of its two
     things it did. Setting a password and switching password sign-in off are different
-    acts and are recorded and worded as such (audit N-RC-03)."""
-    from . import recognised
-
-    recognised.forget(user)  # either way, no browser stays recognised for the account (Decision 8)
+    acts and are recorded and worded as such (audit N-RC-03). Called inside the change's
+    transaction (audit Q-15): the line, and forgetting the account's recognised browsers,
+    stand or fall with the change. The mail is the last thing done, after the line is
+    written, as for the other actions."""
+    recognised.forget(user)
     if user.has_usable_password():
         record(user, "password_set_by_admin", by, request=request)
         tell(user, "Your Password Was Changed By An Admin", "account/email/password_set_by_admin.txt")
@@ -159,3 +173,42 @@ def password_form_used(user, by, request=None):
             "account/email/password_disabled_by_admin.txt",
             {"has_login": SocialAccount.objects.filter(user=user).exists()},
         )
+
+
+def release_held_name(hold, by, reason):
+    """Let anyone take an old username that is being held for the account that had it
+    (ReservedName, source "held"). On that account's log, with the admin and the reason
+    (audit Q-16). Returns False if the hold had already gone."""
+    from .models import ReservedName
+
+    with transaction.atomic():
+        user = hold.held_for
+        _lock(user)
+        deleted, _ = ReservedName.objects.filter(pk=hold.pk, source=ReservedName.HELD, held_for=user).delete()
+        if not deleted:
+            return False
+        record(user, "held_name_released_by_admin", _line(by, f"{hold.name} may now be taken by anyone", reason))
+    return True
+
+
+def delete_account(user):
+    """The admin's Delete, for an account with no links (the page refuses one with links,
+    audit D-09). Removing someone's data on request is `erase_account`, which keeps a
+    shell; this removes the account and everything of its own. Signed out everywhere
+    first (sessions, app tokens, recognised browsers), and its mod-queue items go too,
+    as on erasure. The account's ID is noted in the erasure list, so that a restore from
+    a dump made before now names it among the accounts to remove again. The admin's
+    own history keeps the deletion, with the admin's name (Django writes it)."""
+    from links.models import Link
+    from modqueue.models import Item
+
+    from .erasure import _note_for_restores
+
+    with transaction.atomic():
+        _lock(user)
+        if Link.objects.filter(user=user).exists():
+            raise ValidationError(_("This account has links: unlink them first."))
+        _note_for_restores(user)
+        signout.everywhere(user)
+        Item.objects.filter(subject=user).delete()
+        user.delete()

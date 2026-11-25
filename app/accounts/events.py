@@ -12,6 +12,11 @@ from . import recognised  # (also registers its receiver for completed sign-ins)
 from .models import AccountEvent, User
 
 
+# Far more than any line written here needs (an admin's reason is at most 200 characters,
+# an address at most 254): only a bound against the absurd
+DETAIL_MAX = 4000
+
+
 def record(user, kind, detail="", request=None):
     ip = ""
     if request is not None:
@@ -21,7 +26,7 @@ def record(user, kind, detail="", request=None):
             ip = client_ip(request)
         except Exception:  # noqa: BLE001  (never let the log break the action it records)
             ip = ""
-    AccountEvent.objects.create(user=user, kind=kind, detail=str(detail)[:255], ip=ip[:45])
+    AccountEvent.objects.create(user=user, kind=kind, detail=str(detail)[:DETAIL_MAX], ip=ip[:45])
 
 
 @receiver(django_logged_in)

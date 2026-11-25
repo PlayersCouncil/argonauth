@@ -12,5 +12,24 @@ def everywhere(user):
     from .events import end_sessions
 
     end_sessions(user)
+    _end_untracked_sessions(user)
     Token.objects.filter(user=user).delete()
     recognised.forget(user)
+
+
+def _end_untracked_sessions(user):
+    """Sessions of the account that the "where you're signed in" list does not know of
+    (one opened without a request, as a test's or a script's force_login does, or whose
+    list row is gone). The session table has no account column, so every live session
+    is read: acceptable for the rare moments this is for."""
+    from django.contrib.auth import SESSION_KEY
+    from django.contrib.sessions.models import Session
+    from django.utils import timezone
+
+    mine = str(user.pk)
+    doomed = [
+        session.pk
+        for session in Session.objects.filter(expire_date__gt=timezone.now()).iterator()
+        if str(session.get_decoded().get(SESSION_KEY, "")) == mine
+    ]
+    Session.objects.filter(pk__in=doomed).delete()

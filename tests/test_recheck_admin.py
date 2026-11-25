@@ -160,6 +160,10 @@ def test_an_approved_request_names_the_admin_in_the_account_log():
 
 def test_switching_password_sign_in_off_is_recorded_and_mailed_as_that():
     frodo = make_user()
+    # Only for an account with another way in (audit U2-16: refused without one)
+    from allauth.socialaccount.models import SocialAccount
+
+    SocialAccount.objects.create(user=frodo, provider="discord", uid="frodo-discord")
     browser = staff_browser()
     mail.outbox.clear()
     browser.post(f"/admin/accounts/user/{frodo.pk}/password/", {"usable_password": "false", "unset-password": "1"})
@@ -224,7 +228,7 @@ def test_an_account_with_links_cannot_be_deleted_and_the_admin_is_told_why():
     erase(frodo)
     browser = staff_browser()
     page = browser.get(f"/admin/accounts/user/{frodo.pk}/delete/").content.decode()
-    assert "Cannot delete" in page and "unlink it first" in page
+    assert "cannot delete" in page.lower() and "unlink it first" in page
     browser.post(f"/admin/accounts/user/{frodo.pk}/delete/", {"post": "yes"})
     browser.post("/admin/accounts/user/", {"action": "delete_selected", "_selected_action": str(frodo.pk), "post": "yes"})
     assert Link.objects.filter(external_id="900001").exists() and User.objects.filter(pk=frodo.pk).exists()

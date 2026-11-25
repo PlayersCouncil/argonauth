@@ -1,0 +1,8 @@
+{% extends "admin/accounts/user/action.html" %}
+{% block explain %}
+    <p>
+        The old username {{ original.name }} is being held for {{ original.held_for.username }}, who had it before.
+        Releasing it lets anyone register it or be renamed to it from now on, including someone who wants to
+        pass as them. It is written to {{ original.held_for.username }}'s account log with your name and the reason.
+    </p>
+{% endblock %}

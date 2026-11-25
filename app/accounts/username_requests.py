@@ -77,19 +77,30 @@ def _tell(user, subject, template, context):
         )
 
 
-def rename(user, new):
+def rename(user, new, by="", keep=None):
     """Change `user`'s username to `new`, the one way any username is changed: an approved
     request, or an admin's Change Username. Checks that `new` is free (ValidationError if
     not), stamps `username_changed_at`, and holds the old name for the account for a
     while, so that nobody can take it straight away to pass as them (audit N-RC-02).
-    Writes no log line of its own beyond the plain "username_changed": each caller records
-    who did it. Returns the previous name."""
+    Any open username request of theirs other than `keep` (the one being approved) is
+    closed as overtaken, with a line in its log saying why: approving it later would
+    rename them a second time, from a name they no longer have. `by` is who renamed
+    them, as text, for that line. Writes no account-log line of its own beyond the plain
+    "username_changed": each caller records who did it. Returns the previous name."""
     check_username_available(new, user)
     previous = user.username
     user.username = new
     user.username_changed_at = timezone.now()
     user.save()
     hold_previous_username(user, previous)
+    stale = Item.objects.filter(kind=KIND, subject=user, status=Item.OPEN)
+    if keep is not None:
+        stale = stale.exclude(pk=keep.pk)
+    for item in stale:
+        queue.address(
+            item, None, action=queue.SUPERSEDED,
+            note=f"{by or 'Someone'} changed the username from {previous} to {new}.",
+        )
     return previous
 
 
@@ -98,8 +109,9 @@ def _approve(item, by, note):
     if user is None or user.erased_at:
         raise ValidationError(_("That account no longer exists. Mark the item addressed instead."))
     # The name was free when it was asked for; it may not be by now
-    previous = rename(user, requested)
-    record(user, "username_request_approved", f"admin:{getattr(by, 'username', by)}: {previous} -> {requested}")
+    by_text = f"admin:{getattr(by, 'username', by)}"
+    previous = rename(user, requested, by=by_text, keep=item)
+    record(user, "username_request_approved", f"{by_text}: {previous} -> {requested}")
     _tell(
         user,
         lambda: _("Your New Username Is %(name)s") % {"name": requested},

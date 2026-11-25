@@ -2,6 +2,6 @@
 {% load i18n %}
 {% block content %}{% autoescape off %}{% blocktranslate with name=user.username %}An admin has removed the {{ provider }} login from your PC account ({{ name }}). It can no longer be used to sign in.
 
-You can still sign in with your password, or with any other login you have connected.
+To be safe, your PC account has been signed out on every device, so you will need to sign in again. You can still sign in with your password, or with any other login you have connected.
 
 If you did not ask for this, write to {{ contact_email }} straight away.{% endblocktranslate %}{% endautoescape %}{% endblock content %}

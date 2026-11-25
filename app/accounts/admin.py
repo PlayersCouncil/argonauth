@@ -3,9 +3,12 @@ from django.apps import apps
 from django.contrib import admin, messages
 from django.contrib.auth.models import Group
 from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.forms import AdminPasswordChangeForm
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.shortcuts import redirect, render
 from django.urls import path
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 from allauth.account.admin import EmailAddressAdmin
@@ -17,7 +20,7 @@ from allauth.socialaccount.models import SocialAccount, SocialApp, SocialToken
 from allauth.usersessions.admin import UserSessionAdmin
 from allauth.usersessions.models import UserSession
 
-from . import admin_actions, two_factor
+from . import admin_actions, event_words, two_factor
 from .events import record
 from .models import AccountEvent, ReservedName, User
 from .validators import USERNAME_HINT, USERNAME_MAX_LENGTH, username_validators
@@ -56,6 +59,38 @@ if admin.site.is_registered(Group):
 # in them, the same words the site uses.
 apps.get_app_config("account").verbose_name = _("Email Addresses")
 apps.get_app_config("socialaccount").verbose_name = _("Connected Logins")
+
+# The dashboard's names in the site's words and in Title Case (audit U2-21). Only how they
+# are shown: the models' own names are left alone (they are part of the migrations).
+_DASHBOARD_NAMES = {
+    "OpenID Connect IdP": "Apps",
+    "Clients": "Apps",
+    "Social Accounts": "Connected Logins",
+    "User Sessions": "Sessions",
+    "Account Events": "Account Log",
+    "Link Events": "Link Log",
+    "Client Profiles": "App Settings",
+}
+
+
+def _dashboard_name(name):
+    name = " ".join(word[:1].upper() + word[1:] for word in str(name).split(" "))
+    return _DASHBOARD_NAMES.get(name, name)
+
+
+_get_app_list = admin.site.get_app_list
+
+
+def _named_app_list(request, app_label=None):
+    found = _get_app_list(request, app_label)
+    for app in found:
+        app["name"] = _dashboard_name(app["name"])
+        for model in app["models"]:
+            model["name"] = _dashboard_name(model["name"])
+    return found
+
+
+admin.site.get_app_list = _named_app_list
 
 
 @admin.register(EmailAddress)
@@ -102,6 +137,34 @@ class RemoveLoginForm(forms.Form):
         self.fields["account"].label_from_instance = lambda a: f"{admin_actions.provider_name(a)} ({a.uid})"
 
 
+class ReleaseNameForm(forms.Form):
+    reason = _reason("Why the name may be taken by someone else now, and who asked. Kept in the account log.")
+
+
+class PasswordForm(AdminPasswordChangeForm):
+    """Django's set-a-password form, which also offers switching password sign-in off.
+    For an account with no connected login that would leave no way in but a password
+    reset, so it is refused there, and the page says so before anyone tries (audit U2-16)."""
+
+    NO_OTHER_WAY = (
+        "This account has no connected login: with password sign-in switched off, its only way in would be a "
+        "password reset. So it can't be switched off here. Set a new password instead."
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(user, *args, **kwargs)
+        self.no_other_way = not user.socialaccount_set.exists()
+        if self.no_other_way and "usable_password" in self.fields:
+            self.fields["usable_password"].help_text = self.NO_OTHER_WAY
+
+    def clean(self):
+        if self.no_other_way and self.data.get("usable_password") == "false":
+            # On the field: Django's page shows only the fields' own errors
+            self.add_error("usable_password", self.NO_OTHER_WAY)
+            return self.cleaned_data
+        return super().clean()
+
+
 class ChangeUsernameForm(forms.Form):
     username = forms.CharField(
         label="New Username", max_length=USERNAME_MAX_LENGTH, validators=username_validators, help_text=USERNAME_HINT
@@ -142,10 +205,18 @@ class ArgonauthUserAdmin(UserAdmin):
         (None, {"classes": ("wide",), "fields": ("username", "display_name", "email", "password1", "password2")}),
     )
     change_form_template = "admin/accounts/user/change_form.html"
+    change_password_form = PasswordForm
 
-    @admin.display(description="Two-factor sign-in")
+    @admin.display(description="Two-Factor Authentication")
     def two_factor(self, obj):
         return "On" if two_factor.is_on(obj) else "Off"
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        if "is_staff" in form.base_fields:
+            # Django's "log into this admin site" (audit U2-21): what it means here
+            form.base_fields["is_staff"].help_text = "Can open the admin and the mod queue, after two-factor authentication."
+        return form
 
     def get_readonly_fields(self, request, obj=None):
         # A rename goes through Change Username, which takes a reason, holds the old
@@ -168,15 +239,28 @@ class ArgonauthUserAdmin(UserAdmin):
         """An account with links is not deleted from here: the links would go with it,
         and with them the promise that nobody else can claim those old accounts (audit
         D-09). Each link is listed as what is in the way; unlinking one, with a reason,
-        is in the link log. The deletion itself is in the admin's own history."""
-        deleted, counts, perms_needed, protected = super().get_deleted_objects(objs, request)
+        is in the link log. The deletion itself is in the admin's own history.
+
+        The account's own rows (addresses, connected logins, sessions, its log) cannot be
+        deleted one by one from the admin, and Django would refuse the whole deletion for
+        that ("you don't have permission to delete email address", audit U3-07). They go
+        with the account, through admin_actions.delete_account, so that is not asked."""
+        deleted, counts, _perms_needed, protected = super().get_deleted_objects(objs, request)
         from links.models import Link
 
         for link in Link.objects.filter(user__in=list(objs)).select_related("user"):
             protected.append(
                 f"Link {link} of {link.user.username}: unlink it first (Their Links, then Delete, with a reason)"
             )
-        return deleted, counts, perms_needed, protected
+        return deleted, counts, set(), protected
+
+    def delete_model(self, request, obj):
+        admin_actions.delete_account(obj)
+
+    def delete_queryset(self, request, queryset):
+        with transaction.atomic():
+            for user in queryset:
+                admin_actions.delete_account(user)
 
     def get_search_results(self, request, queryset, search_term):
         # Searching through emails and links joins tables: one row per person all the same.
@@ -189,15 +273,17 @@ class ArgonauthUserAdmin(UserAdmin):
 
     def user_change_password(self, request, id, form_url=""):
         """Django's "set this person's password" form, which said nothing to anyone. Now it
-        is in the account log, with who did it, and the person is emailed."""
-        user = self.get_object(request, id)
-        before = user.password if user else None
-        response = super().user_change_password(request, id, form_url)
-        if user is not None and request.method == "POST":
-            user.refresh_from_db()
-            if user.password != before:
-                # Set, or switched off: recorded and worded as whichever it was (N-RC-03)
-                admin_actions.password_form_used(user, f"admin:{request.user.username}", request)
+        is in the account log, with who did it, and the person is emailed. One transaction
+        (audit Q-15): if the line cannot be written, the password is not changed either."""
+        with transaction.atomic():
+            user = self.get_object(request, id)
+            before = user.password if user else None
+            response = super().user_change_password(request, id, form_url)
+            if user is not None and request.method == "POST":
+                user.refresh_from_db()
+                if user.password != before:
+                    # Set, or switched off: recorded and worded as whichever it was (N-RC-03)
+                    admin_actions.password_form_used(user, f"admin:{request.user.username}", request)
         return response
 
     def get_urls(self):
@@ -230,7 +316,9 @@ class ArgonauthUserAdmin(UserAdmin):
         if user is None or not self.has_change_permission(request, user):
             raise PermissionDenied
         back = redirect("admin:accounts_user_change", user.pk)
-        why_not = f"{user.username} has been erased." if user.erased_at else (refuse(user) if refuse else None)
+        # Every sentence here starts with a fixed word: the admin capitalises the first
+        # letter of a message, which would misspell a username (audit U3-12)
+        why_not = "This account has been erased." if user.erased_at else (refuse(user) if refuse else None)
         if why_not:
             self.message_user(request, why_not, messages.WARNING)
             return back
@@ -258,9 +346,9 @@ class ArgonauthUserAdmin(UserAdmin):
         return self._action(
             request, object_id, form_class=RemoveTwoFactorForm, template="admin/accounts/user/remove_two_factor.html",
             button="Remove Two-Factor",
-            refuse=lambda user: None if two_factor.is_on(user) else f"{user.username} has no two-factor sign-in to remove.",
+            refuse=lambda user: None if two_factor.is_on(user) else "This account has no two-factor authentication to remove.",
             act=lambda user, form, by, reason: two_factor.remove(user, by, reason),
-            done=lambda user: f"Two-factor sign-in removed from {user.username}. They have been emailed.",
+            done=lambda user: f"Two-factor authentication removed from {user.username}. They have been emailed. Nobody was signed out.",
         )
 
     def replace_email(self, request, object_id):
@@ -269,7 +357,10 @@ class ArgonauthUserAdmin(UserAdmin):
             request, object_id, form_class=ReplaceEmailForm, template="admin/accounts/user/replace_email.html",
             button="Replace Email Address",
             act=lambda user, form, by, reason: admin_actions.replace_email(user, form.cleaned_data["email"], by, reason),
-            done=lambda user: f"{user.username}'s address is now {user.email}. The old and new addresses have been emailed.",
+            done=lambda user: (
+                f"Address replaced: the address of {user.username} is now {user.email}. They have been signed out "
+                "everywhere, and the old and new addresses have been emailed."
+            ),
         )
 
     def remove_login(self, request, object_id):
@@ -277,9 +368,9 @@ class ArgonauthUserAdmin(UserAdmin):
         return self._action(
             request, object_id, form_class=RemoveLoginForm, template="admin/accounts/user/remove_login.html",
             button="Remove Connected Login", form_kwargs=lambda user: {"user": user},
-            refuse=lambda user: None if user.socialaccount_set.exists() else f"{user.username} has no connected login.",
+            refuse=lambda user: None if user.socialaccount_set.exists() else "This account has no connected login.",
             act=lambda user, form, by, reason: admin_actions.remove_connected_login(user, form.cleaned_data["account"], by, reason),
-            done=lambda user: f"Connected login removed from {user.username}. They have been emailed.",
+            done=lambda user: f"Connected login removed from {user.username}. They have been signed out everywhere and emailed.",
         )
 
     def change_username(self, request, object_id):
@@ -293,26 +384,58 @@ class ArgonauthUserAdmin(UserAdmin):
 
 
 @admin.register(ReservedName)
-class ReservedNameAdmin(admin.ModelAdmin):
+class ReservedNameAdmin(LookOnly, admin.ModelAdmin):
+    """Fixed words and holds on old usernames, to look at. A hold is part of an account
+    (it keeps the person's old name from being taken to pass as them), so it is changed
+    only by Release This Name, which takes a reason and is in that account's log (audit
+    Q-16, Decision 4). Fixed words come from the settings (import_reserved_names)."""
+
     list_display = ("name", "source", "held_for", "expires_at")
     list_filter = ("source",)
-    search_fields = ("name",)
+    search_fields = ("name", "held_for__username")
+    change_form_template = "admin/accounts/reservedname/change_form.html"
+    actions = None
+
+    def get_urls(self):
+        return [
+            path("<path:object_id>/release/", self.admin_site.admin_view(self.release), name="accounts_reservedname_release"),
+        ] + super().get_urls()
+
+    def release(self, request, object_id):
+        hold = ReservedName.objects.filter(pk=object_id).select_related("held_for").first()
+        if hold is None or not request.user.has_perm("accounts.change_user"):
+            raise PermissionDenied
+        if hold.source != ReservedName.HELD or hold.held_for is None:
+            self.message_user(request, "Only a hold on an old username can be released here.", messages.WARNING)
+            return redirect("admin:accounts_reservedname_change", hold.pk)
+        form = ReleaseNameForm(request.POST or None)
+        if request.method == "POST" and form.is_valid():
+            reason = form.cleaned_data["reason"].strip()
+            user, name = hold.held_for, hold.name
+            if admin_actions.release_held_name(hold, f"admin:{request.user.username}", reason):
+                # In the admin's own history too, on the account it was held for
+                ArgonauthUserAdmin(User, self.admin_site).log_change(request, user, f"Release This Name ({name}). Reason: {reason}")
+                self.message_user(request, f"Released: anyone may now take the name {name}.", messages.SUCCESS)
+            return redirect("admin:accounts_reservedname_changelist")
+        return render(
+            request,
+            "admin/accounts/reservedname/release.html",
+            {**self.admin_site.each_context(request), "opts": self.model._meta, "original": hold, "form": form,
+             "button": "Release This Name", "title": f"Release This Name: {hold.name}"},
+        )
 
 
 @admin.register(AccountEvent)
-class AccountEventAdmin(admin.ModelAdmin):
-    """Sign-ins and changes, per account. Read-only."""
+class AccountEventAdmin(LookOnly, admin.ModelAdmin):
+    """Sign-ins and changes, per account. Read-only. Each line is shown as a sentence,
+    with its code beside it (audit U3-08), and as a list on a phone (M3-06,
+    argonauth-admin.css)."""
 
-    list_display = ("at", "user", "kind", "detail", "ip")
+    list_display = ("at", "user", "what", "detail", "ip")
     list_filter = ("kind",)
     search_fields = ("user__username", "user__email", "user__id", "detail", "ip")
     date_hierarchy = "at"
 
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
+    @admin.display(description="What Happened", ordering="kind")
+    def what(self, obj):
+        return format_html('{}<br><code class="event-kind">{}</code>', event_words.sentence(obj.kind), obj.kind)
