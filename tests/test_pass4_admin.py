@@ -333,3 +333,244 @@ def test_honest_text_stays_readable():
 
     text = "I'm Frodo. Please rename me to Frodó, as on Discord. Thanks!"
     assert harmless(text) == text
+
+
+# --- N4-K3-06: Replace Email Address's line keeps the new address ---------------------------------
+
+def test_replace_emails_line_keeps_the_new_address_and_counts_what_it_cannot_list():
+    from allauth.account.models import EmailAddress
+
+    from accounts.events import DETAIL_MAX
+    from accounts.models import AccountEvent
+
+    frodo = make_user()
+    long_local = "x" * 60
+    for n in range(40):
+        EmailAddress.objects.create(user=frodo, email=f"{n:02d}{long_local}@{'d' * 150}.example", verified=False)
+    staff_browser().post(f"/admin/accounts/user/{frodo.pk}/replace-email/", {"email": "new@example.com", "reason": "Gone"})
+    [line] = AccountEvent.objects.filter(user=frodo, kind="email_replaced_by_admin").values_list("detail", flat=True)
+    assert len(line) <= DETAIL_MAX
+    assert line.startswith("admin:root. Reason: Gone. ") and line.endswith("-> new@example.com. Signed out everywhere.")
+    assert " more -> new@example.com" in line
+
+
+# --- U4-16: a rename that closes the person's open request tells them -------------------------------
+
+def test_an_admin_rename_tells_the_person_their_open_request_was_closed():
+    from accounts import username_requests
+
+    frodo = make_user()
+    username_requests.request_change(frodo, "Peregrin", "My real name")
+    admin = staff_browser()
+    mail.outbox.clear()
+    admin.post(f"/admin/accounts/user/{frodo.pk}/change-username/", {"username": "pip_x", "reason": "Asked on Discord"})
+    [sent] = [m for m in mail.outbox if m.to == ["frodo@example.com"]]
+    assert "Your request to become Peregrin was closed" in sent.body
+
+
+def test_a_rename_with_no_open_request_says_nothing_of_one():
+    frodo = make_user()
+    admin = staff_browser()
+    mail.outbox.clear()
+    admin.post(f"/admin/accounts/user/{frodo.pk}/change-username/", {"username": "pip_x", "reason": "Asked"})
+    [sent] = [m for m in mail.outbox if m.to == ["frodo@example.com"]]
+    assert "request to become" not in sent.body
+
+
+# --- Release This Name tells the person ----------------------------------------------------------
+
+def test_release_this_name_emails_the_person_it_was_held_for():
+    from accounts.models import ReservedName
+
+    frodo = make_user()
+    admin = staff_browser()
+    admin.post(f"/admin/accounts/user/{frodo.pk}/change-username/", {"username": "frodo_new", "reason": "Asked"})
+    hold = ReservedName.objects.get(name="frodo", source=ReservedName.HELD)
+    mail.outbox.clear()
+    admin.post(f"/admin/accounts/reservedname/{hold.pk}/release/", {"reason": "They asked to free it"})
+    [sent] = [m for m in mail.outbox if m.to == ["frodo@example.com"]]
+    assert "Old Username" in sent.subject and "frodo" in sent.body and "frodo_new" in sent.body
+
+
+# --- U4-15: the admin's password page ----------------------------------------------------------------
+
+def test_the_password_page_does_not_offer_switching_off_where_it_is_refused_and_says_why_once():
+    frodo = make_user()
+    admin = staff_browser()
+    url = f"/admin/accounts/user/{frodo.pk}/password/"
+    page = admin.get(url).content.decode()
+    assert 'name="usable_password"' not in page and 'name="unset-password"' not in page
+    assert page.count("has no connected login") == 1
+    refused = admin.post(url, {"usable_password": "false", "unset-password": "1"}).content.decode()
+    assert refused.count("has no connected login") == 1 and "Please correct the error" not in refused
+    frodo.refresh_from_db()
+    assert frodo.has_usable_password()
+
+
+def test_the_password_page_still_offers_switching_off_where_there_is_a_connected_login():
+    frodo = make_user()
+    SocialAccount.objects.create(user=frodo, provider="dummy", uid="frodo-d")
+    page = staff_browser().get(f"/admin/accounts/user/{frodo.pk}/password/").content.decode()
+    assert 'name="usable_password"' in page and 'name="unset-password"' in page
+
+
+# --- U4-09: the Account Log ----------------------------------------------------------------------
+
+def test_the_account_log_names_the_admin_in_the_sentence_and_shows_the_reason_first():
+    from accounts.event_words import sentence
+
+    frodo = make_user()
+    admin = staff_browser()
+    admin.post(f"/admin/accounts/user/{frodo.pk}/replace-email/", {"email": "new@example.com", "reason": "Mailbox gone"})
+    page = admin.get(f"/admin/accounts/accountevent/?user__id__exact={frodo.pk}").content.decode()
+    assert "root replaced the email address." in page
+    assert "Reason: Mailbox gone." in page and "admin:root" not in page
+    assert sentence("two_factor_removed_by_admin", "command line: lost phone") == "An admin removed two-factor authentication."
+
+
+def test_one_accounts_log_leaves_out_the_account_column_and_dates_say_their_zone():
+    from accounts.models import AccountEvent
+
+    frodo = make_user()
+    AccountEvent.objects.create(user=frodo, kind="signed_in")
+    admin = staff_browser()
+    one = admin.get(f"/admin/accounts/accountevent/?user__id__exact={frodo.pk}").content.decode()
+    every = admin.get("/admin/accounts/accountevent/").content.decode()
+    assert "column-user" not in one and "column-user" in every
+    assert " UTC</" in one
+
+
+def test_the_account_logs_filter_lists_sentences():
+    frodo = make_user()
+    from accounts.models import AccountEvent
+
+    AccountEvent.objects.create(user=frodo, kind="login_removed_by_admin", detail="admin:root. Reason: r. X.")
+    page = staff_browser().get("/admin/accounts/accountevent/").content.decode()
+    filters = page.split('id="changelist-filter"', 1)[1]
+    assert ">An admin removed a connected login.</a>" in filters and ">login_removed_by_admin<" not in filters
+
+
+# --- U4-10: Delete ---------------------------------------------------------------------------------
+
+def test_delete_is_the_sites_own_page_asking_a_reason_and_saying_what_happens():
+    frodo = make_user()
+    page = staff_browser().get(f"/admin/accounts/user/{frodo.pk}/delete/").content.decode()
+    assert "<h1>Delete: frodo</h1>" in page and 'name="reason"' in page
+    assert "The person is not emailed." in page and "erase_account" in page
+    assert "Are you sure" not in page and "Yes, I’m sure" not in page
+
+
+def test_delete_without_a_reason_deletes_nothing():
+    frodo = make_user()
+    admin = staff_browser()
+    page = admin.post(f"/admin/accounts/user/{frodo.pk}/delete/", {"post": "yes"}).content.decode()
+    assert "Give a reason." in page and User.objects.filter(pk=frodo.pk).exists()
+    a, b = make_user("aaa"), make_user("bbb")
+    page = admin.post("/admin/accounts/user/", {"action": "delete_selected", "_selected_action": [str(a.pk), str(b.pk)],
+                                                "post": "yes"}).content.decode()
+    assert "Give a reason." in page and User.objects.filter(pk__in=[a.pk, b.pk]).count() == 2
+
+
+@pytest.mark.parametrize("bulk", [False, True])
+def test_a_deletion_keeps_who_why_and_the_id_and_takes_the_names_out_of_the_history(bulk):
+    from django.contrib.admin.models import DELETION, LogEntry
+
+    from links.models import LinkEvent
+
+    frodo = make_user()
+    admin = staff_browser()
+    admin.post(f"/admin/accounts/user/{frodo.pk}/change-username/", {"username": "frodo_b", "reason": "from frodo@example.com"})
+    LinkEvent.objects.create(action="admin", outcome="unlinked", actor="admin:root", user=frodo, proof="frodo@example.com said so")
+    assert LogEntry.objects.filter(object_id=str(frodo.pk)).exists()
+    if bulk:
+        admin.post("/admin/accounts/user/", {"action": "delete_selected", "_selected_action": [str(frodo.pk)], "post": "yes",
+                                             "reason": "Spam account"})
+    else:
+        admin.post(f"/admin/accounts/user/{frodo.pk}/delete/", {"post": "yes", "reason": "Spam account"})
+    assert not User.objects.filter(pk=frodo.pk).exists()
+    [entry] = LogEntry.objects.filter(object_id=str(frodo.pk))
+    assert entry.action_flag == DELETION and entry.user.username == "root"
+    assert entry.object_repr == str(frodo.pk) and "Spam account" in entry.change_message
+    assert not LinkEvent.objects.filter(proof__contains="frodo@example.com").exists()
+
+
+def test_deleting_ones_own_account_ends_on_the_sign_in_page():
+    admin = staff_browser()
+    root = User.objects.get(username="root")
+    response = admin.post(f"/admin/accounts/user/{root.pk}/delete/", {"post": "yes", "reason": "Leaving"})
+    assert response.status_code == 302 and response["Location"].startswith("/accounts/login/")
+    assert not User.objects.filter(pk=root.pk).exists()
+
+
+# --- N4-K3-07: erase_account --id ------------------------------------------------------------------
+
+def test_erase_account_by_id_never_matches_a_username_that_looks_like_one():
+    from django.core.management import CommandError, call_command
+
+    live = make_user("deadbeef")
+    with pytest.raises(CommandError):
+        call_command("erase_account", "deadbeef", "--id", "--yes")
+    live.refresh_from_db()
+    assert live.erased_at is None
+    call_command("erase_account", str(live.pk), "--id", "--yes")
+    live.refresh_from_db()
+    assert live.erased_at is not None
+
+
+# --- An old signing key that is only a public key --------------------------------------------------
+
+def test_an_old_signing_key_file_holding_only_a_public_key_is_refused_at_start(tmp_path):
+    from cryptography.hazmat.primitives import serialization
+
+    from oidc.keys import new_signing_key_pem
+    from tests.test_settings import PROD, load
+
+    (tmp_path / "oidc_signing_key.pem").write_text(new_signing_key_pem())
+    public = serialization.load_pem_private_key(new_signing_key_pem().encode(), None).public_key().public_bytes(
+        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()
+    (tmp_path / "oidc_signing_key.old.pem").write_text(public)
+    out = load({**PROD, "ARGONAUTH_SIGNING_KEY_FILE": str(tmp_path / "oidc_signing_key.pem")})
+    assert out.returncode != 0 and "is not a private key" in out.stderr
+
+
+# --- A-13: the private allauth symbols app/accounts relies on ---------------------------------------
+
+def _parameters(function):
+    import inspect
+
+    return list(inspect.signature(function).parameters)
+
+
+def test_the_allauth_internals_the_accounts_app_uses_still_exist_with_the_same_parameters():
+    """The sign-in path (Q-07's confirm-elsewhere, the stale pending sign-in), the adapter, the
+    second-factor forms and signout.everywhere's list of half-finished sign-ins use these."""
+    import inspect
+
+    from allauth.account.internal import stagekit, userkit
+    from allauth.account.internal.flows import email_verification, login
+    from allauth.account.models import Login
+    from allauth.account.stages import EmailVerificationStage, LoginStage, LoginStageController
+    from allauth.mfa.base.forms import AuthenticateForm, ReauthenticateForm
+    from allauth.mfa.totp.forms import ActivateTOTPForm
+    from allauth.mfa.totp.internal import auth as totp_auth
+
+    assert _parameters(email_verification.verify_email_and_resume) == ["request", "verification"]
+    assert _parameters(email_verification.handle_verification_email_rate_limit)[:2] == ["request", "email"]
+    assert _parameters(email_verification.send_verification_email_to_address)[:2] == ["request", "address"]
+    assert _parameters(login.perform_password_login) == ["request", "credentials", "login"]
+    assert _parameters(login.perform_login) == ["request", "login"]
+    assert _parameters(login.record_authentication)[:3] == ["request", "user", "method"]
+    assert _parameters(stagekit.unstash_login) == ["request", "peek"]
+    assert _parameters(stagekit.clear_login) == ["request"]
+    assert _parameters(userkit.get_user_by_username) == ["username"]
+    assert _parameters(LoginStageController.enter) == ["request", "stage_key"]
+    assert _parameters(LoginStage.exit) == ["self"] and EmailVerificationStage.key == "verify_email"
+    assert callable(totp_auth.generate_totp_secret) and totp_auth.SECRET_SESSION_KEY == "mfa.totp.secret"
+    assert "clean_code" in AuthenticateForm.__dict__ or hasattr(AuthenticateForm, "clean_code")
+    assert hasattr(ReauthenticateForm, "clean_code")
+    assert "self.secret" in inspect.getsource(ActivateTOTPForm.__init__)
+    # The session keys signout.PENDING_SIGN_INS reads, and where they hold the account
+    assert stagekit.LOGIN_SESSION_KEY == "account_login"
+    assert login._AUTHENTICATION_METHODS_USER_SESSION_KEY == "account_authentication_methods_user"
+    assert "user_pk" in inspect.getsource(Login.serialize)
+    assert {key for key, _ in signout.PENDING_SIGN_INS} >= {stagekit.LOGIN_SESSION_KEY, login._AUTHENTICATION_METHODS_USER_SESSION_KEY}
