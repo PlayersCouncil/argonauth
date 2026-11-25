@@ -585,6 +585,23 @@ SECOND_FACTOR_PLAINTEXT_ACCEPTED = env_bool("ARGONAUTH_MFA_ACCEPT_PLAINTEXT")
 if SECOND_FACTOR_PLAINTEXT_ACCEPTED and not LOCAL:
     raise ImproperlyConfigured("ARGONAUTH_MFA_ACCEPT_PLAINTEXT is for local development only")
 
+# The signing key before the current one, for a while after the signing key is changed
+# (deploy/README.md, "Changing The Signing Key"): a file beside the current key that is
+# there only during the change. While it is there it is published in the key set
+# (/.well-known/jwks.json) and still verifies what it signed, the ID tokens apps send back
+# when someone signs out among them; it never signs anything. Tokens are always signed with
+# the current key, which is given a date of issue for that (allauth signs with the latest
+# issued; a key without one counts as oldest).
+SIGNING_KEY_OLD_FILE = Path(env("ARGONAUTH_SIGNING_KEY_OLD_FILE", str(SIGNING_KEY_FILE.with_name("oidc_signing_key.old.pem"))))
+if IDP_OIDC_PRIVATE_KEY and SIGNING_KEY_OLD_FILE.is_file():
+    _old_signing_key = SIGNING_KEY_OLD_FILE.read_text()
+    if _old_signing_key.strip() == IDP_OIDC_PRIVATE_KEY.strip():
+        raise ImproperlyConfigured(f"{SIGNING_KEY_OLD_FILE} is the same key as {SIGNING_KEY_FILE}: make a new key first")
+    IDP_OIDC_PRIVATE_KEYS = [
+        {"pem": IDP_OIDC_PRIVATE_KEY, "issued_at": "2000-01-01T00:00:00+00:00"},
+        {"pem": _old_signing_key},
+    ]
+
 # Mail to ADMINS about failing pages (argonauth/errormail.py): at most one mail for each
 # kind of failure (the exception and the page it happened on) in this many seconds, and at
 # most ERROR_MAIL_MAX_PER_INTERVAL of all kinds together. The next mail of a kind says how

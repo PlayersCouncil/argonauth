@@ -538,3 +538,60 @@ def test_restore_lists_each_erased_account_once_and_ignores_lines_that_are_not_e
     assert "2 account(s) were erased after this dump" in done.stdout
     assert done.stdout.count("erase_account 22222222-2222-2222-2222-222222222222 --yes") == 1
     assert "someone" not in done.stdout and "or that this dump does not have" in done.stdout
+
+
+# --- Q-17: changing the signing key with an overlap -------------------------------------------------
+
+import json  # noqa: E402
+
+from oidc.keys import new_signing_key_pem  # noqa: E402
+
+
+def _keys_as_configured(tmp_path, old=True):
+    current, previous = new_signing_key_pem(), new_signing_key_pem()
+    (tmp_path / "oidc_signing_key.pem").write_text(current)
+    if old:
+        (tmp_path / "oidc_signing_key.old.pem").write_text(previous)
+    out = load({**PROD, "ARGONAUTH_SIGNING_KEY_FILE": str(tmp_path / "oidc_signing_key.pem")},
+               "import json, django; from django.conf import settings as s; django.setup(); "
+               "print(json.dumps(getattr(s, 'IDP_OIDC_PRIVATE_KEYS', None)))")
+    assert out.returncode == 0, out.stderr
+    return current, previous, json.loads(out.stdout)
+
+
+def test_without_an_old_signing_key_there_is_one_key(tmp_path):
+    _, _, keys = _keys_as_configured(tmp_path, old=False)
+    assert keys is None  # IDP_OIDC_PRIVATE_KEY alone, as before
+
+
+def test_the_same_key_twice_is_refused_at_start(tmp_path):
+    pem = new_signing_key_pem()
+    (tmp_path / "oidc_signing_key.pem").write_text(pem)
+    (tmp_path / "oidc_signing_key.old.pem").write_text(pem)
+    out = load({**PROD, "ARGONAUTH_SIGNING_KEY_FILE": str(tmp_path / "oidc_signing_key.pem")})
+    assert out.returncode != 0 and "same key" in out.stderr
+
+
+@pytest.mark.django_db
+def test_during_a_change_both_keys_are_published_and_only_the_new_one_signs(tmp_path, settings, client):
+    from allauth.core.internal import jwkkit
+    from allauth.core.internal.deferred import jwt
+    from allauth.idp.oidc.adapter import get_adapter
+    from allauth.idp.oidc.internal.tokens import decode_jwt_token
+    from django.urls import reverse
+
+    current, previous, keys = _keys_as_configured(tmp_path)
+    settings.IDP_OIDC_PRIVATE_KEY, settings.IDP_OIDC_PRIVATE_KEYS = current, keys
+    kid = {pem: jwkkit.load_jwk_from_pem(pem)[0]["kid"] for pem in (current, previous)}
+    published = {key["kid"] for key in client.get(reverse("idp:oidc:jwks")).json()["keys"]}
+    assert published == set(kid.values())
+    assert get_adapter().get_signing_key().pem == current
+
+    # What the old key signed still verifies (an ID token an app sends back at sign-out)
+    old_private = jwkkit.load_jwk_from_pem(previous)[1]
+    hint = jwt.encode({"iss": get_adapter().get_issuer(), "sub": "x", "aud": "gemp"}, old_private, algorithm="RS256",
+                      headers={"kid": kid[previous]})
+    assert decode_jwt_token(hint, verify_exp=False, verify_iss=True)["sub"] == "x"
+    # Once the old file is gone, nothing it signed does
+    settings.IDP_OIDC_PRIVATE_KEYS = []
+    assert decode_jwt_token(hint, verify_exp=False, verify_iss=True) is None
