@@ -9,6 +9,7 @@ so an app can only ever assert links for its own system.
 """
 import base64
 import json
+import math
 
 from django.conf import settings
 from django.http import JsonResponse
@@ -17,7 +18,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from allauth.idp.oidc.models import Client, Token
 
-from argonauth.ratelimit import address_key, allow, blocked, client_ip
+from argonauth.ratelimit import address_key, allow, blocked, client_ip, seconds_left
 from oidc import clients
 
 from . import services
@@ -40,12 +41,18 @@ def _refused(retry_after):
     return response
 
 
+def _refused_by(scope, key):
+    """Refused by the counter (scope, key): come back when it runs out, not a whole period on."""
+    return _refused(max(1, math.ceil(seconds_left(scope, key))))
+
+
 def _authenticate_client(request):
     """Returns (client, profile, None) or (None, None, error response).
 
     Checking a secret is deliberately slow, and every refusal is written to the log. An
-    app's right secret, once checked, is remembered for a while and always let through
-    (oidc/clients.py, check_secret). Anything else from an address that keeps failing to
+    app's right secret, once checked, is remembered while it is in use and always let
+    through, and is never refused for what other addresses sent (oidc/clients.py,
+    check_secret; Q-02). Anything else from an address that keeps failing to
     authenticate (a missing or mangled header included) is turned away before either: an
     app's own server makes all its calls from one address (GEMP looks a link up at every
     sign-in), so only failures are counted per address, and all calls per client."""
@@ -65,7 +72,7 @@ def _authenticate_client(request):
             candidate = None
     remembered = candidate is not None and clients.is_remembered(candidate, secret)
     if not remembered and blocked("linkapi-auth", address, *limits["auth_per_ip"]):
-        return None, None, _refused(limits["auth_per_ip"][1])
+        return None, None, _refused_by("linkapi-auth", address)
     if remembered:
         client = candidate
     elif candidate is not None:
@@ -80,7 +87,7 @@ def _authenticate_client(request):
         services.record("auth", "invalid_client", actor=candidate.pk if candidate else "", ip=ip)
         return None, None, _error(401, "invalid_client", "Client authentication failed.")
     if not allow("linkapi-client", client.pk, *limits["per_client"]):
-        return None, None, _refused(limits["per_client"][1])
+        return None, None, _refused_by("linkapi-client", client.pk)
     profile = ClientProfile.objects.filter(client=client).first()
     if not profile or not profile.system:
         services.record("auth", "client_without_system", actor=client.pk, ip=ip)
@@ -119,7 +126,7 @@ def assert_link(request):
     user = token.user
     log["user"] = user
     if not allow("linkapi-user", f"{client.pk}:{user.pk}", *settings.LINK_API_RATE_LIMITS["per_user"]):
-        return _refused(settings.LINK_API_RATE_LIMITS["per_user"][1])
+        return _refused_by("linkapi-user", f"{client.pk}:{user.pk}")
 
     try:
         if len(request.body) > MAX_BODY:

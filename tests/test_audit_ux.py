@@ -268,7 +268,8 @@ def test_an_apps_sign_out_page_names_the_app():
     # A client_id alone is a link anyone can write: the page does not claim the app did anything
     page = browser.get("/identity/o/logout", {"client_id": "redbook", "post_logout_redirect_uri": "https://rb.example/out"}).content.decode()
     assert "has signed you out" not in page and ">Stay Signed In<" in page.replace("\n", "").replace("  ", "")
-    # An ID token Red Book was given (here someone else's, so the page still asks) shows it was Red Book
+    # Nor does an ID token Red Book was given to someone else (N3-T4-04): the page still asks,
+    # and does not say Red Book signed this person out
     from .helpers import authorize, code_from, redeem
 
     other = Browser()
@@ -277,7 +278,7 @@ def test_an_apps_sign_out_page_names_the_app():
     hint = redeem(Browser(), code_from(response), verifier, client_id="redbook", secret=secret, redirect="https://rb.example/cb")
     assert hint.status_code == 200, hint.content
     page = browser.get("/identity/o/logout", {"id_token_hint": hint.json()["id_token"], "post_logout_redirect_uri": "https://rb.example/out"}).content.decode()
-    assert '<strong translate="no">Red Book</strong> has signed you out.' in page and ">Stay Signed In<" in page.replace("\n", "").replace("  ", "")
+    assert "has signed you out" not in page and ">Stay Signed In<" in page.replace("\n", "").replace("  ", "")
 
 
 # --- Smaller things -------------------------------------------------------------------------------------

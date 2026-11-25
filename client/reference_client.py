@@ -215,7 +215,14 @@ class Handler(BaseHTTPRequestHandler):
             # Only the browser that started this sign-in may finish it
             state = mine.pop("state", None)
             if not state or not secrets.compare_digest(query.get("state", [""])[0], state):
-                self.send_page("Sign-in failed", "<p>state mismatch: this browser did not start that sign-in</p>", 400)
+                # Not necessarily an attack: someone who registered on the way in and confirmed
+                # their address in another browser arrives here from that one. Offer a fresh
+                # sign-in, never a dead end (docs/INTEGRATING.md)
+                self.send_page(
+                    "Sign-in failed",
+                    '<p>state mismatch: this browser did not start that sign-in</p><p><a href="/login">Sign in again</a></p>',
+                    400,
+                )
                 return
             # Step 2: swap the one-time code for an access token, server to server
             form = urllib.parse.urlencode({

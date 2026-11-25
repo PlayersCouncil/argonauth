@@ -380,6 +380,13 @@ IDP_OIDC_RP_INITIATED_LOGOUT_ASKS_FOR_OP_LOGOUT = False
 IDP_OIDC_DCR_ENABLED = False
 IDP_OIDC_CIMD_ENABLED = False
 IDP_OIDC_INTROSPECTION_ENABLED = False
+# Stated here rather than left at allauth's defaults, so that an upgrade cannot change them
+# quietly (audit A-11). Every app is confidential: "none" (a public client redeeming codes
+# with no secret) is not offered. docs/INTEGRATING.md promises that a code works for 60
+# seconds; an ID token lasts 5 minutes.
+IDP_OIDC_AUTH_METHODS = ["client_secret_basic", "client_secret_post"]
+IDP_OIDC_AUTHORIZATION_CODE_EXPIRES_IN = 60
+IDP_OIDC_ID_TOKEN_EXPIRES_IN = 300
 # Apps read userinfo (and may call the Link API) straight after login, then
 # keep their own session and never call back. Ten minutes covers that.
 IDP_OIDC_ACCESS_TOKEN_EXPIRES_IN = 600
@@ -411,9 +418,10 @@ def _per_minute(name, default, scaled=False):
     return (count * (RATE_LIMIT_SCALE if scaled else 1), 60)
 
 
-# Client secrets checked (the slow hash) for one app: from one address, and from all
-# addresses together. A secret found right is remembered for an hour and not counted
-# again, so these limit wrong secrets in practice (oidc/clients.py, check_secret).
+# Client secrets checked (the slow hash) for one app: from one address; and wrong ones from
+# all addresses together, held only against addresses that have sent one. A secret found
+# right is remembered while in use and never counted, so these limit wrong secrets
+# (oidc/clients.py, check_secret).
 CLIENT_SECRET_CHECKS = {
     "per_address": _per_minute("ARGONAUTH_SECRET_CHECKS_PER_ADDRESS", 30, scaled=True),
     "per_client": _per_minute("ARGONAUTH_SECRET_CHECKS_PER_CLIENT", 120),
