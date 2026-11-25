@@ -1,6 +1,7 @@
 """Everything that changes the queue goes through here."""
 import logging
 import re
+import unicodedata
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -49,23 +50,57 @@ def add(kind, subject, title, data=None, note=""):
     return item
 
 
-# What a mail program would turn into a link: an address with a scheme or "www.", or a
-# name with a dot followed by a path
+# The rule for text a stranger typed that goes into a mail to the admins (audit Q-18,
+# N4-K3-04, W-19): nothing in it can be turned into a link by a mail program, and honest text
+# stays readable. In order:
+#  1. Compatibility forms are folded to the letters they stand for (NFKC: circled and fullwidth
+#     letters, the fullwidth and small full stops), and invisible formatting characters (soft
+#     hyphen, zero-width spaces and joiners, direction marks: Unicode's "Cf") are dropped.
+#     A browser or IDNA folds and drops them the same way, so a host name hidden by them is
+#     brought into view, where 2 and 3 find it. Accented letters are kept (NFKC composes them).
+#  2. An address with a scheme or "www.", or a name with a dot followed by a path, is replaced
+#     by "[link removed]".
+#  3. Every other dot or ideographic full stop with a letter or digit after it, and a letter,
+#     digit or combining mark before it, is written "[.]"; a colon between a letter or digit
+#     and a digit or slash, "[:]". So evil.example, evil.com:8080, 1.2.3.4 and
+#     admin@evil.example read as evil[.]example and the like, and a sentence's full stop
+#     followed by a space is left alone.
 _LINKISH = re.compile(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)\S*|\b[\w-]+(?:\.[\w-]+)+/\S*")
-# What is left that a mail program could still make a link of (audit Q-18): a bare name
-# such as evil.example, evil.com:8080, 1.2.3.4 or admin@evil.example. Every dot between
-# two letters or digits (and the full stops that web addresses treat as dots) becomes
-# "[.]", and a colon before a port or a path "[:]": still readable, never clickable.
-_DOT = re.compile(r"(?<=\w)[.\u3002\uff0e\uff61](?=\w)")
-_COLON = re.compile(r"(?<=\w)[:\uff1a](?=[\d/])")
+_STOP = re.compile(r"[.\u3002]")
+_COLON = re.compile(r":")
 QUOTE_LINES = 12
+
+
+def _before(text, at):
+    """The character before position `at`, passing over combining marks (Mn, Mc, Me)."""
+    at -= 1
+    while at >= 0 and unicodedata.category(text[at]).startswith("M"):
+        at -= 1
+    return text[at] if at >= 0 else ""
+
+
+def _after(text, at):
+    return text[at + 1] if at + 1 < len(text) else ""
+
+
+def _defuse(text, pattern, replacement, after_ok):
+    def one(match):
+        at = match.start()
+        before = _before(text, at)
+        if before.isalnum() and after_ok(_after(text, at)):
+            return replacement
+        return match.group(0)
+
+    return pattern.sub(one, text)
 
 
 def harmless(text):
     """`text` with every web link taken out and every other address broken up, so that
-    nothing in it can be clicked in a mail program."""
+    nothing in it can be clicked in a mail program (the rule above)."""
+    text = "".join(c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")
     text = _LINKISH.sub(_("[link removed]"), text)
-    return _COLON.sub("[:]", _DOT.sub("[.]", text))
+    text = _defuse(text, _STOP, "[.]", lambda after: after.isalnum())
+    return _defuse(text, _COLON, "[:]", lambda after: after.isdigit() or after == "/")
 
 
 def quoted(note):
