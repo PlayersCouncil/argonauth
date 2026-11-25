@@ -6,12 +6,13 @@
 
 * { box-sizing: border-box; }
 html { height: 100%; }
-/* First paint. The page's <body> carries the `hidden` attribute, which the browser's own
-   stylesheet turns into display:none. This rule is what un-hides it, so nothing is drawn
-   until this file (the last of the three) is in: no flash of bare text in Firefox.
-   (Measured: with stylesheets 250ms late, Firefox painted bare text on half of all page
-   loads; with this, on none. e2e/test_firefox_flash.py.) */
-body, body[hidden] {
+/* First paint. first-paint.js puts the `hidden` attribute on <html> before anything is
+   drawn, which the browser's own stylesheet turns into display:none. This rule is what
+   un-hides it, so nothing is drawn until this file (the last of the three) is in: no flash
+   of bare text in Firefox. (Measured: with stylesheets 250ms late, Firefox painted bare
+   text on half of all page loads; with this, on none. e2e/test_firefox_flash.py.) */
+html[hidden] { display: block; }
+body {
   min-height: 100%;
   margin: 0;
   display: flex;

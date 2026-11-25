@@ -228,12 +228,18 @@ def test_pages_in_devlang_have_the_marks_on_our_sentences():
 
 # --- First paint -------------------------------------------------------------------
 
-def test_the_body_stays_hidden_until_the_last_stylesheet_shows_it(client):
+def test_the_page_stays_hidden_until_the_last_stylesheet_shows_it(client):
+    """The hiding is first-paint.js's (on <html>), run before the stylesheets; argonauth.css,
+    the last of them, shows the page. Nothing in the page itself is hidden (audit S-17)."""
     body = client.get("/accounts/login/").content.decode()
-    assert "<body hidden " in body and '<meta name="color-scheme" content="dark">' in body
-    sheets = re.findall(r'<link rel="stylesheet" href="/static/([\w-]+)\.css">', body[:body.index("<noscript>")])
+    assert "<body hidden" not in body and "<html hidden" not in body and '<meta name="color-scheme" content="dark">' in body
+    head = body[:body.index("<noscript>")]
+    assert re.search(r'<script src="/static/first-paint\.js"></script>', head)
+    assert head.index("first-paint.js") < head.index('rel="stylesheet" href="/static/tokens.css"')
+    sheets = re.findall(r'<link rel="stylesheet" href="/static/([\w-]+)\.css">', head)
     assert sheets == ["tokens", "bars", "argonauth"]
     css = (APP / "static" / "argonauth.css").read_text()
-    assert re.search(r"body, body\[hidden\] \{[^}]*display: flex", css)
+    assert re.search(r"html\[hidden\] \{ display: block; \}", css)
+    assert 'root.setAttribute("hidden", "")' in (APP / "static" / "first-paint.js").read_text()
     for other in ("tokens.css", "bars.css"):
         assert "body" not in re.sub(r"/\*.*?\*/", "", (APP / "static" / other).read_text(), flags=re.S)
