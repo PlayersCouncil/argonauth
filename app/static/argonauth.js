@@ -18,7 +18,12 @@
   // showing them run down ("Send Again (42)"), then itself again.
   Array.prototype.forEach.call(document.querySelectorAll("button[data-countdown]"), function (button) {
     var label = button.textContent;
-    var until = Date.now() + 1000 * parseInt(button.dataset.countdown, 10);
+    var seconds = parseInt(button.dataset.countdown, 10);
+    var until = Date.now() + 1000 * seconds;
+    // As wide from the start as its widest count, so that it does not change width (and
+    // move what is beside it) every second (U2-04)
+    button.textContent = label + " (" + seconds + ")";
+    button.style.minWidth = button.getBoundingClientRect().width + "px";
     function tick() {
       var left = Math.ceil((until - Date.now()) / 1000);
       if (left > 0) {

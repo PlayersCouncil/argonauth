@@ -292,13 +292,18 @@ img.qr { background: #fff; padding: .5rem; border-radius: var(--radius); width: 
 /* ---------- tables with a button per row ---------- */
 table.rows { max-width: 48rem; }
 table.rows td { vertical-align: middle; }
+/* The buttons stay on one line and the address wraps instead, anywhere it has to: a
+   long address had made the table wider than its column, with Remove cut off (U2-04) */
 .row-actions { text-align: right; white-space: nowrap; }
 .row-actions form { display: inline-block; margin: 0 0 0 .4rem; max-width: none; }
+table.rows td:first-child { overflow-wrap: anywhere; }
+table.rows td:nth-child(2), .badge { white-space: nowrap; }
 @media (max-width: 46rem) {
   .row-actions { white-space: normal; }
   .row-actions form { display: block; margin: .25rem 0; }
   table.rows th, table.rows td { padding-left: .4rem; padding-right: .4rem; }
   table.rows td:first-child { overflow-wrap: anywhere; }
+.badge { white-space: nowrap; }
 }
 /* On a phone or a small tablet every table is a list: one block per row, each value
    under the other with its column's name in front (argonauth.js copies the headings into
