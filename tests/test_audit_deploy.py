@@ -56,6 +56,7 @@ def test_a_verification_link_made_for_another_site_with_the_same_key_is_refused(
         client.post(f"/accounts/confirm-email/{foreign}/")
         address.refresh_from_db()
         assert not address.verified
+    client.force_login(mallory)
     client.post(f"/accounts/confirm-email/{EmailConfirmationHMAC.create(address).key}/")
     address.refresh_from_db()
     assert address.verified

@@ -52,7 +52,21 @@ class TakenMeansVerified:
 
 
 class SocialSignupForm(TakenMeansVerified, AllauthSocialSignupForm):
-    pass
+    """The form after a first sign-in with a provider. Where the provider gave an email
+    address, that is the account's address and the box cannot be changed: someone who
+    could type a stranger's address here got an account that their own provider login
+    kept opening, waiting for the stranger to confirm the address onto it (re-check S-03).
+    Other addresses are added from Email Addresses once the account exists. A provider
+    that gives no address leaves the box to be filled in."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "email" in self.fields and self.initial.get("email"):
+            # A disabled field takes its value from `initial`, whatever is posted
+            self.fields["email"].disabled = True
+            self.fields["email"].help_text = _("From %(provider)s. You can add other addresses once the account exists.") % {
+                "provider": self.sociallogin.provider.name
+            }
 
 
 class ResetPasswordForm(AllauthResetPasswordForm):

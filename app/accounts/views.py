@@ -11,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import translation
+from django.utils.http import urlencode
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
@@ -254,10 +255,23 @@ def csrf_failure(request, reason=""):
 
 
 class ConfirmEmail(allauth_account.ConfirmEmailView):
-    """allauth's page for a verification link, which signed out whoever was signed in as
-    soon as the link was opened, before anything was confirmed (audit R-22). Opening the
-    link now changes nothing. The page says who is signed in and that confirming will
-    sign them out; that happens only when the button is pressed."""
+    """allauth's page for a verification link, with two differences.
+
+    Opening the link changes nothing. allauth signed out whoever was signed in as soon
+    as the link was opened, before anything was confirmed (audit R-22); the page now says
+    who is signed in and that confirming will sign them out, and that happens only when
+    the button is pressed.
+
+    Only the person the account belongs to can confirm. Anyone can register with
+    someone else's address, and the owner of the mailbox then receives a genuine link
+    that would confirm their address onto the stranger's account (re-check S-03). So the
+    button works by itself only in a browser that has shown it belongs to the account:
+    the one that registered (or gave the account's password at sign-in and was sent
+    here), or one signed in to the account. Anywhere else the page asks for the
+    account's password first, which the owner of the mailbox does not have unless the
+    account is theirs. An account with no password (made with a provider) is asked to
+    sign in first. The emailed code, typed in the registering browser, needs none of
+    this (accounts/verification.py)."""
 
     def get(self, *args, **kwargs):
         self.pressed = False
@@ -265,7 +279,40 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
 
     def post(self, *args, **kwargs):
         self.pressed = True
+        try:
+            confirmation = self.get_object()
+        except Http404:
+            return super().post(*args, **kwargs)  # allauth's own answer for a dead link
+        if not self._belongs_here(confirmation):
+            error = self._prove(confirmation.email_address.user)
+            if error:
+                self.object = confirmation
+                return self.render_to_response(self.get_context_data(proof_error=error))
         return super().post(*args, **kwargs)
+
+    def _belongs_here(self, confirmation):
+        owner = confirmation.email_address.user_id
+        user = self.request.user
+        if user.is_authenticated:
+            return user.pk == owner
+        waiting = self.request.session.get(verification.SESSION_KEY) or {}
+        return waiting.get("user") == str(owner)
+
+    def _prove(self, owner):
+        """Check the password sent with the form. Returns the sentence to show, or None if it was right."""
+        form = ConnectPasswordForm(self.request.POST)
+        if not owner.has_usable_password() or not form.is_valid():
+            return _("Enter the account's password to confirm this address.")
+        try:
+            # Counted and slowed exactly as wrong passwords at sign-in are
+            found = get_adapter(self.request).authenticate(
+                self.request, username=owner.get_username(), password=form.cleaned_data["password"]
+            )
+        except ValidationError as refused:
+            return refused.messages[0]
+        if found is None or found.pk != owner.pk:
+            return _("That isn't the password for this account.")
+        return None
 
     def logout_other_user(self, confirmation):
         if self.pressed:
@@ -276,4 +323,9 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
         user = self.request.user
         if self.object and user.is_authenticated and user.pk != self.object.email_address.user_id:
             context["signed_in_as_another"] = user.username
+        if self.object and not self._belongs_here(self.object):
+            owner = self.object.email_address.user
+            context["proof"] = "password" if owner.has_usable_password() else "sign_in"
+            context["proof_form"] = ConnectPasswordForm()
+            context["sign_in_url"] = f"{reverse('account_login')}?{urlencode({'next': self.request.path})}"
         return context

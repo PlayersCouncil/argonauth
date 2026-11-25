@@ -64,7 +64,7 @@ def test_confirming_in_the_browser_that_registered_signs_in_and_carries_on_to_th
 def test_confirming_anywhere_else_verifies_and_signs_nobody_in():
     browser, request, link = register_on_the_way_into_an_app()
     phone = Browser()
-    done = phone.post(link)
+    done = phone.post(link, {"password": PASSWORD})  # not the browser that registered: the password is asked
     assert done["Location"] == "/accounts/login/" and "_auth_user_id" not in phone.session
     # The tab that registered stops waiting, and sends the person on by way of the sign-in page
     for moved in (browser.get("/accounts/confirm-email/"), browser.post("/accounts/confirm-email/send-again/")):
@@ -122,7 +122,9 @@ def test_opening_another_accounts_verification_link_signs_nobody_out_until_confi
     assert "_auth_user_id" in sam.session  # merely looking changed nothing
     assert "signed in as <strong>sam</strong>" in page and "will sign sam out here" in page
     assert not EmailAddress.objects.get(email="frodo@example.com").verified
-    sam.post(link)
+    sam.post(link)  # sam is not that account: without its password the button does nothing
+    assert not EmailAddress.objects.get(email="frodo@example.com").verified and "_auth_user_id" in sam.session
+    sam.post(link, {"password": PASSWORD})
     assert EmailAddress.objects.get(email="frodo@example.com").verified and "_auth_user_id" not in sam.session
 
 

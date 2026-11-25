@@ -67,7 +67,7 @@ def test_registering_here_directly_gets_the_link_alone(client):
 def test_the_link_in_the_same_email_still_works_from_another_browser():
     browser, _ = on_the_way_into_an_app()
     link = re.search(r"https?://\S+/accounts/confirm-email/\S+", mail.outbox[-1].body).group(0)
-    assert Browser().post(link).status_code == 302
+    assert Browser().post(link, {"password": PASSWORD}).status_code == 302
     assert EmailAddress.objects.get(email="frodo@example.com").verified
     # ...and the waiting tab moves on, code box and all
     assert browser.post(ENTER, {"code": code_in(mail.outbox[-1])})["Location"].startswith("/accounts/login/?next=")

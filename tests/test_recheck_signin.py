@@ -213,3 +213,90 @@ def test_dropping_never_touches_an_account_that_is_more_than_an_unfinished_sign_
     assert emails.drop_older_waiting_sign_ups("pile@example.com") == 0
     assert set(kept) <= set(User.objects.values_list("pk", flat=True))
     assert not User.objects.filter(username="waiting0").exists()
+
+
+# --- Only the person who registered can confirm an address (re-check S-03) --------------------
+
+def test_a_link_opened_in_another_browser_confirms_nothing_until_the_accounts_password_is_given():
+    from allauth.account.models import EmailAddress
+
+    from tests.helpers import verification_link
+
+    sign_up(Browser())  # Mallory registers "Frodo" with the victim's address
+    link = verification_link()
+    victim = Browser(REMOTE_ADDR=ELSEWHERE)
+    page = victim.get(link).content.decode()
+    assert "enter the password of <strong>Frodo</strong>" in page and 'name="password"' in page
+    assert "If you did not create that account, close this page" in page
+    for sent in ({}, {"password": ""}, {"password": WRONG}):
+        answer = victim.post(link, sent)
+        assert answer.status_code == 200 and not EmailAddress.objects.get(email="frodo@example.com").verified
+    assert "That isn&#x27;t the password for this account." in answer.content.decode()
+    assert victim.post(link, {"password": PASSWORD}).status_code == 302
+    assert EmailAddress.objects.get(email="frodo@example.com").verified
+    assert "_auth_user_id" not in victim.session  # confirmed, but nobody is signed in by it
+
+
+def test_wrong_passwords_on_the_confirmation_page_wait_like_any_others():
+    from tests.helpers import verification_link
+
+    sign_up(Browser())
+    link = verification_link()
+    victim = Browser(REMOTE_ADDR=ELSEWHERE)
+    for _ in range(3):
+        victim.post(link, {"password": WRONG})
+    assert "Try again in 1 second" in victim.post(link, {"password": PASSWORD}).content.decode()
+
+
+def test_the_browser_that_registered_and_one_signed_in_to_the_account_just_press_confirm(client):
+    from allauth.account.models import EmailAddress
+
+    from tests.helpers import verification_link
+
+    sign_up(client)
+    link = verification_link()
+    assert 'name="password"' not in client.get(link).content.decode()
+    assert client.post(link).status_code == 302 and EmailAddress.objects.get(email="frodo@example.com").verified
+    # An address added later: signed in to the account, the button is enough
+    frodo = User.objects.get(username="Frodo")
+    added = EmailAddress.objects.create(user=frodo, email="second@example.com", verified=False, primary=False)
+    from allauth.account.models import EmailConfirmationHMAC
+
+    link = f"/accounts/confirm-email/{EmailConfirmationHMAC.create(added).key}/"
+    assert 'name="password"' in Browser().get(link).content.decode()
+    signed_in = Browser()
+    signed_in.force_login(frodo)
+    assert 'name="password"' not in signed_in.get(link).content.decode()
+    signed_in.post(link)
+    added.refresh_from_db()
+    assert added.verified
+
+
+def test_an_account_with_no_password_is_sent_to_sign_in_first():
+    from allauth.account.models import EmailAddress, EmailConfirmationHMAC
+
+    user = User.objects.create_user(username="discordian", password=None)
+    address = EmailAddress.objects.create(user=user, email="d@example.com", verified=False, primary=True)
+    link = f"/accounts/confirm-email/{EmailConfirmationHMAC.create(address).key}/"
+    browser = Browser()
+    page = browser.get(link).content.decode()
+    assert "first sign in to <strong>discordian</strong>" in page and 'name="password"' not in page
+    assert 'href="/accounts/login/?next=%2Faccounts%2Fconfirm-email%2F' in page
+    browser.post(link, {"password": ""})
+    address.refresh_from_db()
+    assert not address.verified
+
+
+def test_the_email_box_at_social_sign_up_cannot_be_changed_when_the_provider_gave_the_address():
+    from allauth.account.models import EmailAddress
+
+    from tests.helpers import dummy_login
+
+    mallory = Browser()
+    form = dummy_login(mallory, 11, "mallory@example.com", verified=False)
+    page = mallory.get(form["Location"]).content.decode()
+    box = re.search(r'<input[^>]*name="email"[^>]*>', page).group(0)
+    assert "disabled" in box and 'value="mallory@example.com"' in box
+    assert "From Dummy. You can add other addresses once the account exists." in page
+    mallory.post(form["Location"], {"username": "mallory", "display_name": "Mallory", "email": "victim@example.org"})
+    assert list(EmailAddress.objects.values_list("email", flat=True)) == ["mallory@example.com"]

@@ -12,15 +12,29 @@
                 <p class="notice">{% blocktranslate with other=signed_in_as_another %}This browser is signed in as <strong>{{ other }}</strong>, a different account. Confirming will sign {{ other }} out here.{% endblocktranslate %}</p>
             {% endif %}
             {% url 'account_confirm_email' confirmation.key as action_url %}
-            {% element form method="post" action=action_url tags="entrance" %}
-                {% slot actions %}
-                    {% csrf_token %}
-                    {{ redirect_field }}
-                    {% element button type="submit" tags="prominent" %}
-                        {% trans 'Confirm' %}
-                    {% endelement %}
-                {% endslot %}
-            {% endelement %}
+            {% if proof == "sign_in" %}
+                {# An account with no password: only its own sign-in can show whose it is #}
+                <p>{% blocktranslate %}To confirm it, first sign in to <strong>{{ user_display }}</strong>. If you did not create that account, close this page: nothing has been confirmed.{% endblocktranslate %}</p>
+                <p><a class="button prominent" href="{{ sign_in_url }}">{% trans "Sign In" %}</a></p>
+            {% else %}
+                {% if proof %}
+                    <p>{% blocktranslate %}This is not the browser that account was registered in, so enter the password of <strong>{{ user_display }}</strong> to confirm. If you did not create that account, close this page: nothing has been confirmed.{% endblocktranslate %}</p>
+                    {% if proof_error %}<p class="notice" role="alert">{{ proof_error }}</p>{% endif %}
+                {% endif %}
+                {% element form method="post" action=action_url tags="entrance" %}
+                    {% slot body %}
+                        {% csrf_token %}
+                        {{ redirect_field }}
+                        {% if proof %}{% element fields form=proof_form %}{% endelement %}{% endif %}
+                    {% endslot %}
+                    {% slot actions %}
+                        {% element button type="submit" tags="prominent" %}
+                            {% trans 'Confirm' %}
+                        {% endelement %}
+                    {% endslot %}
+                {% endelement %}
+                {% if proof %}<p><a href="{{ sign_in_url }}">{% trans "Or sign in to that account first" %}</a></p>{% endif %}
+            {% endif %}
         {% else %}
             <p>{% blocktranslate %}{{ email }} cannot be confirmed here: another account has already confirmed it.{% endblocktranslate %}</p>
         {% endif %}
