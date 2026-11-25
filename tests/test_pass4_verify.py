@@ -1,0 +1,260 @@
+"""Fourth pass, the `verify` round: mail sent after the answer (W-04), social sign-ups that
+replace a waiting one (W-20), the confirmation link opened in another browser (W-22, U4-02,
+U4-04, M4-01 to M4-03), and the waiting page and its emails (U4-08, U4-12, U4-14, U4-17,
+M4-06, M4-07)."""
+import logging
+import queue
+import re
+import threading
+import time
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from django.core import mail
+from django.core.cache import cache
+from django.test import Client as Browser
+from django.test import RequestFactory
+
+from allauth.account.models import EmailAddress
+from allauth.core import context as allauth_context
+
+from accounts.models import User
+from argonauth import mailout
+from tests.helpers import PASSWORD, authorize, dummy_login, make_client, make_user, sign_up
+
+pytestmark = pytest.mark.django_db
+
+SLOW = "tests.test_pass4_verify.SlowRelay"
+BROKEN = "tests.test_pass4_verify.BrokenRelay"
+
+
+class SlowRelay:
+    """A relay on the internet: each conversation takes SECONDS. Keeps what it was given."""
+
+    SECONDS = 0.3
+    sent = []
+
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def send_messages(self, messages):
+        time.sleep(self.SECONDS)
+        SlowRelay.sent.extend(messages)
+        return len(messages)
+
+
+class BrokenRelay:
+    """A relay that refuses every mail, except (when `admins_get_through`) the admins' own."""
+
+    admins_get_through = True
+    tried = []
+    sent = []
+
+    def __init__(self, *args, fail_silently=False, **kwargs):
+        self.fail_silently = fail_silently
+
+    def send_messages(self, messages):
+        BrokenRelay.tried.extend(messages)
+        for message in messages:
+            if not (BrokenRelay.admins_get_through and message.to == ["admin@example.org"]):
+                if self.fail_silently:
+                    return 0
+                raise ConnectionRefusedError("the relay is down")
+            BrokenRelay.sent.append(message)
+        return len(messages)
+
+
+@pytest.fixture(autouse=True)
+def _relays():
+    SlowRelay.sent, BrokenRelay.tried, BrokenRelay.sent = [], [], []
+    BrokenRelay.admins_get_through = True
+    yield
+    mailout.wait_until_sent(10)
+
+
+def timed(fn):
+    started = time.perf_counter()
+    response = fn()
+    return time.perf_counter() - started, response
+
+
+# --- W-04: no answer waits on the mail relay ----------------------------------------
+
+
+def test_forgot_password_answers_before_the_mail_is_sent(settings):
+    settings.EMAIL_BACKEND = SLOW
+    make_user("frodo")
+    seconds, response = timed(lambda: Browser().post("/accounts/password/reset/", {"email": "frodo@example.com"}))
+    assert response.status_code == 302
+    assert seconds < SlowRelay.SECONDS, seconds
+    assert SlowRelay.sent == []  # not yet: it goes after the answer
+    assert mailout.wait_until_sent(5)
+    assert [m.to for m in SlowRelay.sent] == [["frodo@example.com"]]
+
+
+def test_a_capped_mail_and_one_that_goes_take_the_same_time(settings):
+    """The third Forgot Password of the day for an unknown address sends nothing (two a day);
+    for a registered one the reset link goes every time. Both answer in the same time."""
+    settings.EMAIL_BACKEND = SLOW
+    make_user("frodo")
+    took = {}
+    for address in ("frodo@example.com", "nobody@example.com"):
+        for n in range(3):
+            cache.clear()  # three a minute per address: as if a minute apart
+            took[address], _ = timed(
+                lambda: Browser(REMOTE_ADDR=f"198.51.100.{10 + n}").post("/accounts/password/reset/", {"email": address})
+            )
+    assert mailout.wait_until_sent(10)
+    # the cap did hold: 3 reset links, 2 "no account" mails
+    assert sorted(m.to[0] for m in SlowRelay.sent) == ["frodo@example.com"] * 3 + ["nobody@example.com"] * 2
+    assert took["frodo@example.com"] < SlowRelay.SECONDS and took["nobody@example.com"] < SlowRelay.SECONDS, took
+    assert abs(took["frodo@example.com"] - took["nobody@example.com"]) < 0.1, took
+
+
+def test_registering_with_a_new_or_a_registered_address_takes_the_same_time(settings):
+    settings.EMAIL_BACKEND = SLOW
+    make_user("frodo")
+    took = {}
+    for address, tries in (("frodo@example.com", 3), ("new@example.com", 1)):
+        for n in range(tries):
+            cache.clear()
+            took[address], _ = timed(lambda: sign_up(Browser(REMOTE_ADDR=f"198.51.100.{20 + n}"), username=f"Probe{address[:3]}{n}", email=address))
+    assert took["new@example.com"] < SlowRelay.SECONDS, took
+    assert abs(took["frodo@example.com"] - took["new@example.com"]) < 0.1, took
+
+
+def _in_a_request(fn):
+    request = RequestFactory().get("/")
+    with allauth_context.request_context(request):
+        result = fn()
+    mailout._after_response(None)  # the response has gone
+    return result
+
+
+def test_a_mail_that_fails_after_the_answer_is_logged_and_reaches_the_admins(settings, caplog):
+    settings.EMAIL_BACKEND = BROKEN
+    settings.ADMINS = [("Admin", "admin@example.org")]
+    settings.DEBUG = False
+    with caplog.at_level(logging.INFO, logger="argonauth.mailout"):
+        _in_a_request(lambda: mailout.send_mail("[PC Account] Password Reset", "body", None, ["frodo@example.com"]))
+        assert mailout.wait_until_sent(5)
+    failures = [r for r in caplog.records if r.name == "argonauth.mailout" and r.levelno == logging.ERROR]
+    assert [r.getMessage() for r in failures] == ["A mail was not sent: [PC Account] Password Reset"]
+    assert "frodo@example.com" not in failures[0].getMessage()
+    # ...and the admins hear of it, as they would of a failing page
+    assert len(BrokenRelay.sent) == 1 and "A mail was not sent" in BrokenRelay.sent[0].subject
+
+
+def test_a_failing_mail_to_the_admins_is_not_mailed_about(settings, caplog):
+    settings.EMAIL_BACKEND = BROKEN
+    BrokenRelay.admins_get_through = False
+    settings.ADMINS = [("Admin", "admin@example.org")]
+    settings.DEBUG = False
+    with caplog.at_level(logging.INFO, logger="argonauth.mailout"):
+        _in_a_request(lambda: mailout.mail_admins("ERROR: Failure on accounts/login/", "body", fail_silently=True))
+        assert mailout.wait_until_sent(5)
+    assert len(BrokenRelay.tried) == 1  # once, and no mail about it
+    assert [r.levelno for r in caplog.records if r.name == "argonauth.mailout"] == [logging.WARNING]
+
+
+def test_outside_a_request_mail_is_sent_at_once_and_a_failure_is_raised(settings):
+    """Management commands and cron send before they exit, and know if it failed."""
+    settings.EMAIL_BACKEND = SLOW
+    mailout.send_mail("Subject", "body", None, ["frodo@example.com"])
+    assert len(SlowRelay.sent) == 1
+    settings.EMAIL_BACKEND = BROKEN
+    with pytest.raises(ConnectionRefusedError):
+        mailout.send_mail("Subject", "body", None, ["frodo@example.com"])
+
+
+def test_one_sending_thread_for_the_process(settings):
+    settings.EMAIL_BACKEND = SLOW
+    SlowRelay.SECONDS = 0.01
+    try:
+        for n in range(5):
+            _in_a_request(lambda: mailout.send_mail("Subject", "body", None, [f"p{n}@example.com"]))
+        assert mailout.wait_until_sent(5)
+    finally:
+        SlowRelay.SECONDS = 0.3
+    assert len(SlowRelay.sent) == 5
+    assert [t.name for t in threading.enumerate()].count("send-mail") == 1
+
+
+def test_a_full_queue_sends_in_place_rather_than_losing_the_mail(settings):
+    settings.EMAIL_BACKEND = SLOW
+    SlowRelay.SECONDS = 0
+    full = queue.Queue(maxsize=1)
+    full.put("something already waiting")
+    real_queue, real_start = mailout._queue, mailout._start
+    mailout._queue, mailout._start = full, lambda: None
+    try:
+        _in_a_request(lambda: mailout.send_mail("Subject", "body", None, ["frodo@example.com"]))
+    finally:
+        mailout._queue, mailout._start = real_queue, real_start
+        SlowRelay.SECONDS = 0.3
+    assert len(SlowRelay.sent) == 1
+
+
+def test_stopping_the_process_sends_what_is_waiting_first(settings):
+    settings.EMAIL_BACKEND = SLOW
+    _in_a_request(lambda: mailout.send_mail("Subject", "body", None, ["frodo@example.com"]))
+    mailout._drain()  # what atexit runs as gunicorn's worker stops
+    assert len(SlowRelay.sent) == 1
+
+
+def test_stopping_the_process_says_what_could_not_be_sent_in_time(settings, caplog):
+    settings.EMAIL_BACKEND = SLOW
+    settings.MAIL_DRAIN_SECONDS = 0.05
+    _in_a_request(lambda: mailout.send_mail("Subject", "body", None, ["frodo@example.com"]))
+    with caplog.at_level(logging.ERROR, logger="argonauth.mailout"):
+        mailout._drain()
+    assert "1 mail(s) were not sent: the process stopped first" in caplog.text
+
+
+def test_every_mail_of_the_site_goes_through_the_one_sender():
+    """No module sends mail by itself (W-04): every send is argonauth.mailout's."""
+    import pathlib
+
+    app = pathlib.Path(mailout.__file__).resolve().parent.parent
+    offenders = []
+    for path in app.rglob("*.py"):
+        if "migrations" in path.parts or path.name == "mailout.py":
+            continue
+        text = path.read_text()
+        if re.search(r"from django\.core\.mail import [^\n]*\b(send_mail|mail_admins|send_mass_mail)\b|\.send\(\)|super\(\)\.send_mail\(", text):
+            offenders.append(str(path.relative_to(app)))
+    assert offenders == []
+
+
+# --- W-20: social sign-ups replace a waiting one as password sign-ups do -------------------
+
+X = "someone@example.org"
+
+
+def _social_sign_up(uid, email=X, browser=None, next_url=None):
+    browser = browser or Browser(REMOTE_ADDR=f"198.51.100.{60 + uid % 100}")
+    response = dummy_login(browser, uid, email, verified=False, next_url=next_url)
+    assert response["Location"].startswith("/accounts/3rdparty/signup/")
+    answer = browser.post(response["Location"], {"username": f"Social{uid}", "display_name": "S"})
+    assert answer.status_code == 302, answer.content[:2000]
+    return browser, answer
+
+
+def test_two_newer_social_sign_ups_replace_a_waiting_sign_up_for_a_new_address():
+    first = Browser(REMOTE_ADDR="198.51.100.50")
+    sign_up(first, username="First", email=X)
+    for uid in (801, 802):
+        cache.clear()
+        _social_sign_up(uid)
+    assert first.get("/accounts/confirm-email/status/").json() == {"state": "replaced"}
+    assert "This sign-up was replaced by a newer one" in first.get("/accounts/confirm-email/").content.decode()
+    assert not User.objects.filter(username="First").exists()
+
+
+def test_a_waiting_social_sign_up_is_replaced_by_two_newer_sign_ups():
+    social, _ = _social_sign_up(811)
+    for n in range(2):
+        cache.clear()
+        sign_up(Browser(REMOTE_ADDR=f"198.51.100.{70 + n}"), username=f"Newer{n}", email=X)
+    assert social.get("/accounts/confirm-email/status/").json() == {"state": "replaced"}
+    assert not User.objects.filter(username="Social811").exists()

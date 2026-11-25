@@ -202,5 +202,9 @@ class ThrottledAdminEmailHandler(AdminEmailHandler):
         if suppressed:
             note = f"{suppressed} more failure(s) of this kind happened since the last mail about it, and were not mailed. " + note
             subject = f"{subject} (+{suppressed} not mailed)"
-        super().send_mail(subject, f"{note}\n\n{message}", *args, **kwargs)
+        # Django's own handler, through the site's one sender: after the page has answered,
+        # and a failure of this mail is never itself mailed about (argonauth/mailout.py)
+        from argonauth import mailout
+
+        mailout.mail_admins(subject, f"{note}\n\n{message}", *args, **kwargs)
 

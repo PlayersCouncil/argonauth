@@ -220,8 +220,6 @@ class AccountAdapter(DefaultAccountAdapter):
 
             context["adding"] = EmailAddress.objects.filter(user=context["user"], verified=True).exists()
         if template_prefix in self.CAUSED_BY_STRANGERS:
-            from allauth.core import context as allauth_context
-
             request = self.request or allauth_context.request
             if request is not None and not allow("mail-caused", address_key(client_ip(request)), *settings.MAIL_CAUSED_PER_ADDRESS):
                 # Said on the page, and in the log with the address: the page that follows
@@ -245,7 +243,15 @@ class AccountAdapter(DefaultAccountAdapter):
                 "browser_code_minutes": verification.CODE_LIFETIME // 60,
                 "app_ahead": verification.app_ahead(request) if request is not None else "",
             }
-        super().send_mail(template_prefix, email, context)
+        # allauth's own send_mail, except that the mail is sent after the page has answered
+        # (argonauth/mailout.py: how long a page takes must not show whether a mail went, W-04)
+        from django.contrib.sites.shortcuts import get_current_site
+
+        from argonauth import mailout
+
+        request = allauth_context.request
+        context = {"request": request, "email": email, "current_site": get_current_site(request), **context}
+        mailout.send(self.render_mail(template_prefix, email, context))
 
     # The mail was held back. The page that follows must then say nothing about one having
     # been sent (re-check Q-10): the "verify your email" page and the password-reset page say
