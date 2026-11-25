@@ -1,0 +1,1 @@
+{% load i18n %}{# allauth's "Successfully signed in as <username>": the header shows the display name, so this does too (U-39) #}{% blocktranslate with name=user.display_name|default:user.username %}You're signed in as {{ name }}.{% endblocktranslate %}

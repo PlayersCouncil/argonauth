@@ -81,7 +81,8 @@
                 {% slot body %}
                     {% if authenticators.recovery_codes %}
                         {% element p %}
-                            {% blocktranslate count unused_count=unused_count %}There is {{ unused_count }} out of {{ total_count }} recovery codes available.{% plural %}There are {{ unused_count }} out of {{ total_count }} recovery codes available.{% endblocktranslate %}
+                            {# allauth's "There are 10 out of 10 recovery codes available." (U-39) #}
+                            {% blocktranslate count unused_count=unused_count %}{{ unused_count }} of your {{ total_count }} recovery codes is still unused.{% plural %}{{ unused_count }} of your {{ total_count }} recovery codes are still unused.{% endblocktranslate %}
                         {% endelement %}
                     {% else %}
                         {% element p %}

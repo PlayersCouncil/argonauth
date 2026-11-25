@@ -1,0 +1,3 @@
+{% load i18n account %}{# allauth's "Note: You are already logged in as ..." (U-39) #}
+{% user_display user as user_display %}
+<p class="notice">{% blocktranslate with name=user.display_name|default:user_display %}You're already signed in as {{ name }}.{% endblocktranslate %}</p>

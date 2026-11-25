@@ -332,7 +332,7 @@ def test_registering_into_an_app_leaves_no_notices_to_turn_up_later():
     assert done.status_code == 302
     assert [str(m) for m in get_messages(done.wsgi_request)] == []
     page = browser.get("/").content.decode()
-    assert "Successfully signed in" not in page and "You have confirmed" not in page
+    assert "signed in as" not in page and "You have confirmed" not in page
     # ...and Back to the waiting page finds nothing to wait for
     assert browser.get("/accounts/confirm-email/")["Location"] == "/"
 
