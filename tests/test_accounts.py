@@ -122,13 +122,14 @@ def test_profile_changes_display_name_and_language_but_never_the_id_or_username(
 
 
 def test_emails_are_signed_by_argonauth_not_by_a_hostname(client, settings):
+    settings.DEFAULT_FROM_EMAIL = "Player's Council Accounts <accounts@example.org>"  # ARGONAUTH_EMAIL_FROM
     sign_up(client)
     body = mail.outbox[0].body
     assert "Hello from" not in body and "Thank you for using" not in body
     assert "Your Player's Council Account" in body
     assert body.rstrip().endswith("Your Player's Council Account\n" + settings.SITE_URL)
     assert mail.outbox[0].subject.startswith("[PC Account] ")
-    assert mail.outbox[0].from_email == "Player's Council Accounts <accounts@lotrtcgpc.net>"
+    assert mail.outbox[0].from_email == "Player's Council Accounts <accounts@example.org>"
 
 
 @pytest.mark.parametrize("language", ["pl", "pt-br", "en"])

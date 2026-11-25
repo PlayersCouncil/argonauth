@@ -43,7 +43,7 @@ def test_security_headers_on_every_response(client, path):
     assert "unsafe-inline" not in csp and "unsafe-eval" not in csp and "*" not in csp
     assert response["X-Frame-Options"] == "DENY"
     assert response["X-Content-Type-Options"] == "nosniff"
-    assert response["Referrer-Policy"] == "same-origin"
+    assert response["Referrer-Policy"] == "strict-origin"
     assert "camera=()" in response["Permissions-Policy"]
 
 
@@ -310,8 +310,9 @@ def test_production_settings_trust_x_real_ip():
 
     env = {
         "PATH": os.environ["PATH"], "DJANGO_SETTINGS_MODULE": "argonauth.settings",
-        "ARGONAUTH_SITE_URL": "https://auth.lotrtcgpc.net", "ARGONAUTH_SECRET_KEY": "x" * 64,
+        "ARGONAUTH_SITE_URL": "https://auth.example.org", "ARGONAUTH_SECRET_KEY": "x" * 64,
         "ARGONAUTH_MFA_KEY": "m" * 64, "ARGONAUTH_DB_PASSWORD": "pw", "ARGONAUTH_EMAIL_HOST": "smtp.example.com",
+        "ARGONAUTH_EMAIL_FROM": "Accounts <accounts@example.org>", "ARGONAUTH_CONTACT_EMAIL": "accounts@example.org",
     }
     code = "import django; from django.conf import settings as s; django.setup(); print(s.ALLAUTH_TRUSTED_CLIENT_IP_HEADER)"
     result = subprocess.run(

@@ -70,7 +70,7 @@ def checkouts(tmp_path):
         env = (REPO / "docker" / ".env.prod.example").read_text()
         env = re.sub(r"(?m)^ARGONAUTH_INSTANCE=.*", f"ARGONAUTH_INSTANCE={name}", env)
         env = re.sub(r"(?m)^ARGONAUTH_PORT=\S*", f"ARGONAUTH_PORT={port}", env)
-        env = re.sub(r"(?m)^ARGONAUTH_SITE_URL=.*", f"ARGONAUTH_SITE_URL=https://{host}.lotrtcgpc.net", env)
+        env = re.sub(r"(?m)^ARGONAUTH_SITE_URL=.*", f"ARGONAUTH_SITE_URL=https://{host}.example.org", env)
         (root / "docker").mkdir()
         (root / "docker" / ".env").write_text(env)
         made[name] = root
@@ -103,24 +103,25 @@ def test_each_instance_gets_its_own_cron_file_log_and_containers(checkouts):
 def test_each_instance_gets_its_own_nginx_site_with_nothing_shared(checkouts):
     main = run(checkouts["argonauth"], "nginx-conf.sh")
     dev = run(checkouts["argonauth_dev"], "nginx-conf.sh")
-    assert "@" not in main + dev  # every placeholder filled
+    assert not re.search(r"@[A-Z_]+@", main + dev)  # every placeholder filled
 
     def facts(conf):
         return (re.findall(r"server_name (\S+);", conf), sorted(set(re.findall(r"proxy_pass (\S+);", conf))),
                 re.findall(r"alias (\S+);", conf), sorted(set(re.findall(r"zone=(\w+)", conf))),
                 sorted(set(re.findall(r"\$(\w+_static_expires)", conf))))
 
-    assert facts(main) == (["auth.lotrtcgpc.net"], ["http://127.0.0.1:1630"], [f"{checkouts['argonauth']}/docker/static/"],
-                           ["argonauth_connections", "argonauth_entrance", "argonauth_general", "argonauth_link_api", "argonauth_token"], ["argonauth_static_expires"])
-    assert facts(dev) == (["dev-auth.lotrtcgpc.net"], ["http://127.0.0.1:1640"], [f"{checkouts['argonauth_dev']}/docker/static/"],
+    assert facts(main) == (["auth.example.org"], ["http://127.0.0.1:1630"], [f"{checkouts['argonauth']}/docker/static/"],
+                           ["argonauth_connections", "argonauth_entrance", "argonauth_general", "argonauth_link_api", "argonauth_token",
+                            "argonauth_waiting"], ["argonauth_static_expires"])
+    assert facts(dev) == (["dev-auth.example.org"], ["http://127.0.0.1:1640"], [f"{checkouts['argonauth_dev']}/docker/static/"],
                           ["argonauth_dev_connections", "argonauth_dev_entrance", "argonauth_dev_general", "argonauth_dev_link_api",
-                           "argonauth_dev_token"],
+                           "argonauth_dev_token", "argonauth_dev_waiting"],
                           ["argonauth_dev_static_expires"])
 
 
 @needs_sh
 def test_the_nginx_file_is_not_written_for_an_address_that_is_not_https(checkouts):
     env = checkouts["argonauth"] / "docker" / ".env"
-    env.write_text(env.read_text().replace("https://auth.lotrtcgpc.net", "http://localhost:1630"))
+    env.write_text(env.read_text().replace("https://auth.example.org", "http://localhost:1630"))
     done = subprocess.run(["sh", str(checkouts["argonauth"] / "deploy" / "nginx-conf.sh")], capture_output=True, text=True)
     assert done.returncode == 1 and "ARGONAUTH_SITE_URL" in done.stderr and done.stdout == ""

@@ -165,3 +165,203 @@ def test_a_rehearsal_into_a_scratch_container_does_not_print_the_live_steps(drop
     assert done.returncode == 0, done.stderr
     assert "exec -i argonauth_restore_test" in fed
     assert "erase_account" not in done.stdout and "reencrypt_second_factors" not in done.stdout
+
+
+# --- W-13, W-14: nginx, run for real --------------------------------------------------------------
+
+def _render(root, snippet="snippets/ssl-test.conf"):
+    shutil.copytree(REPO / "deploy", root / "deploy")
+    (root / "docker").mkdir()
+    (root / "docker" / ".env").write_text("ARGONAUTH_PORT=1630\nARGONAUTH_SITE_URL=https://auth.example.org\n"
+                                          + (f"ARGONAUTH_NGINX_SSL_SNIPPET={snippet}\n" if snippet is not None else ""))
+    return subprocess.run(["sh", str(root / "deploy" / "nginx-conf.sh")], capture_output=True, text=True)
+
+
+@needs_sh
+def test_the_nginx_file_names_the_certificate_snippet_from_docker_env_and_has_no_default(tmp_path):
+    """Decision 14: the snippet is this droplet's own; a checkout that does not name one gets a
+    message saying what to set, not a site file that includes somebody else's."""
+    made = _render(tmp_path / "a")
+    assert made.returncode == 0 and "include snippets/ssl-test.conf;" in made.stdout, made.stderr
+    missing = _render(tmp_path / "b", snippet=None)
+    assert missing.returncode == 1 and missing.stdout == "" and "ARGONAUTH_NGINX_SSL_SNIPPET" in missing.stderr
+    odd = _render(tmp_path / "c", snippet="x.conf; include /etc/passwd")
+    assert odd.returncode == 1 and odd.stdout == ""
+
+
+class _Nginx:
+    """The rendered site file in a real nginx (plain listener in place of the certificate snippet),
+    with BOTH its log files moved into the test's folder, so that what the site file sends to the
+    error log is seen whichever level it sets. The http-level error log is at nginx's default
+    level, as on the droplet."""
+
+    def __init__(self, tmp_path, upstream):
+        import socket
+
+        def free():
+            with socket.socket() as probe:
+                probe.bind(("127.0.0.1", 0))
+                return probe.getsockname()[1]
+
+        self.port = free()
+        self.dir = tmp_path
+        made = _render(tmp_path / "argonauth")
+        assert made.returncode == 0, made.stderr
+        self.access, self.error = tmp_path / "access.log", tmp_path / "error.log"
+        site = (made.stdout.replace("127.0.0.1:1630", f"127.0.0.1:{upstream}")
+                .replace("/var/log/nginx/access.log", str(self.access)).replace("/var/log/nginx/error.log", str(self.error)))
+        (tmp_path / "snippets").mkdir()
+        (tmp_path / "snippets" / "ssl-test.conf").write_text(f"listen 127.0.0.1:{self.port};\n")
+        (tmp_path / "snippets" / "proxy.conf").write_text("proxy_http_version 1.1;\nproxy_set_header Host $host;\n")
+        (tmp_path / "site.conf").write_text(site)
+        temp = " ".join(f"{kind}_temp_path {tmp_path}/t;" for kind in ("client_body", "proxy", "fastcgi", "uwsgi", "scgi"))
+        (tmp_path / "nginx.conf").write_text(
+            f"pid {tmp_path}/nginx.pid; error_log {self.error}; worker_processes 1;\nevents {{ worker_connections 64; }}\n"
+            f"http {{ access_log {self.access}; {temp}\n  map $http_upgrade $connection_upgrade {{ default upgrade; '' close; }}\n"
+            f"  include {tmp_path}/site.conf; }}\n")
+        self.cmd = ["nginx", "-p", str(tmp_path), "-e", str(self.error), "-c", str(tmp_path / "nginx.conf")]
+
+    def __enter__(self):
+        subprocess.run([*self.cmd, "-t"], check=True, capture_output=True)
+        subprocess.run(self.cmd, check=True, capture_output=True)
+        return self
+
+    def __exit__(self, *exc):
+        subprocess.run([*self.cmd, "-s", "stop"], capture_output=True)
+
+    def send(self, raw):
+        import socket
+
+        with socket.create_connection(("127.0.0.1", self.port), timeout=10) as conn:
+            conn.sendall(raw.encode("latin-1"))
+            answer = b""
+            while chunk := conn.recv(65536):
+                answer += chunk
+        return int(answer.split(b" ", 2)[1])
+
+    def get(self, target, headers="", method="GET"):
+        body = "Content-Length: 0\r\n" if method == "POST" else ""
+        return self.send(f"{method} {target} HTTP/1.1\r\nHost: auth.example.org\r\n{headers}{body}Connection: close\r\n\r\n")
+
+    def logs(self):
+        import time
+
+        time.sleep(0.3)
+        return tuple(p.read_text(errors="replace") if p.exists() else "" for p in (self.access, self.error))
+
+
+@pytest.fixture
+def app_upstream():
+    import http.server
+    import threading
+
+    class App(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.send_header("Content-Length", "2")
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        do_POST = do_GET
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), App)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server.server_address[1]
+    server.shutdown()
+
+
+SECRETS = ["/accounts/password/reset/key/1-SEKRIT0123/", "/accounts/confirm-email/MQ:SEKRIT:key/",
+           "/accounts/login/?next=%2Faccounts%2Fconfirm-email%2FSEKRIT%2F", "/accounts/login/?next=/accounts/confirm-email/SEKRIT/",
+           "/identity/o/logout?id_token_hint=SEKRIT.token"]
+
+
+def _dead_port():
+    import socket
+
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+@needs_sh
+@needs_nginx
+def test_with_the_app_down_no_secret_link_reaches_the_error_log_and_a_post_still_reaches_the_app(tmp_path, app_upstream):
+    """W-13: a restart (nothing upstream) writes "connect() failed ... request: <the line>" at error level.
+    Every way a secret rides in a request line: the reset and confirmation links, a link in `next=`, the
+    sign-out address with its ID token. A POST carrying a link in its query keeps its method to the app."""
+    with _Nginx(tmp_path / "down", upstream=_dead_port()) as nginx:
+        for target in SECRETS:
+            assert nginx.get(target) == 502
+        assert nginx.get("/privacy/") == 502  # an ordinary page still has its error line
+        access, error = nginx.logs()
+    assert "SEKRIT" not in access + error, error
+    assert "connect() failed" in error and '"GET /privacy/ HTTP/1.1"' in error
+    assert access.count("(a secret link)") == 4 and "/identity/o/logout (query not logged)" in access
+    with _Nginx(tmp_path / "up", upstream=app_upstream) as nginx:
+        assert nginx.get("/accounts/login/?next=/accounts/confirm-email/SEKRIT/", method="POST") == 200
+
+
+@needs_sh
+@needs_nginx
+def test_a_secret_link_refused_by_a_limit_is_not_in_the_error_log(tmp_path, app_upstream):
+    with _Nginx(tmp_path, upstream=app_upstream) as nginx:
+        statuses = [nginx.get(target) for _ in range(5) for target in SECRETS[:4]]
+        assert 429 in statuses
+        access, error = nginx.logs()
+    assert "SEKRIT" not in access + error, error
+
+
+@needs_sh
+@needs_nginx
+def test_a_request_nginx_refuses_before_choosing_a_location_is_logged_without_its_secret(tmp_path, app_upstream):
+    """K5: a request line too long, a header too big (a cookie over 8 KB), a bad header line: nginx
+    answers 414 or 400 from the server's own log line, which used to hold the request line."""
+    with _Nginx(tmp_path, upstream=app_upstream) as nginx:
+        assert nginx.get(SECRETS[0] + "a" * 9000) == 414
+        assert nginx.get(SECRETS[1], headers="Cookie: " + "c" * 9000 + "\r\n") == 400
+        assert nginx.get(SECRETS[0], headers="Bad Header\x01: y\r\n") == 400
+        access, error = nginx.logs()
+    assert "SEKRIT" not in access + error, access
+    assert access.count("(a secret link)") == 3
+
+
+@needs_sh
+@needs_nginx
+def test_a_secret_referer_is_not_logged_and_browsers_are_told_to_send_only_the_sites_name(tmp_path, app_upstream):
+    """W-13, N4-K5-02."""
+    with _Nginx(tmp_path, upstream=app_upstream) as nginx:
+        raw = (f"GET /privacy/ HTTP/1.1\r\nHost: auth.example.org\r\nReferer: https://auth.example.org{SECRETS[1]}\r\n"
+               "Connection: close\r\n\r\n")
+        import socket
+
+        with socket.create_connection(("127.0.0.1", nginx.port), timeout=10) as conn:
+            conn.sendall(raw.encode())
+            answer = b""
+            while chunk := conn.recv(65536):
+                answer += chunk
+        nginx.get("/privacy/", headers="Referer: https://gemp.example.org/\r\n")
+        access, _ = nginx.logs()
+    assert b"\r\nReferrer-Policy: strict-origin\r\n" in answer
+    assert "SEKRIT" not in access and '"(a secret link)"' in access and '"https://gemp.example.org/"' in access
+
+
+@needs_sh
+@needs_nginx
+def test_waiting_browsers_polling_never_shut_their_address_out_of_signing_in(tmp_path, app_upstream):
+    """W-14: ten browsers behind one address, each asking every two seconds, as a quick burst of a
+    minute's worth from each of three: none refused, and the address still signs in."""
+    with _Nginx(tmp_path, upstream=app_upstream) as nginx:
+        polls = [nginx.get("/accounts/confirm-email/status/") for _ in range(30)]
+        assert polls.count(200) == 30, polls
+        for _ in range(15):
+            assert nginx.get("/accounts/login/") == 200
+        access, _ = nginx.logs()
+    assert '"GET /accounts/confirm-email/status/ HTTP/1.1" 200' in access  # its own ordinary line
+
+
+@pytest.mark.django_db
+def test_the_app_sends_only_its_name_as_the_referer(client):
+    assert client.get("/accounts/login/")["Referrer-Policy"] == "strict-origin"
