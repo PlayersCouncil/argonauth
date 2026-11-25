@@ -128,11 +128,12 @@ def already_decided(item):
     last = item.events.exclude(action__in=(REQUESTED, NOTE)).select_related("user").order_by("-at", "-pk").first()
     if last is None:
         return _("That can't be done to this item any more. Nothing was changed, and no email was sent.")
-    labels = {d.key: d.done or d.label for d in kinds.get(item.kind).decisions}
-    labels.update({ADDRESSED: _("marked it addressed"), WITHDRAWN: _("withdrew it")})
-    return _("That can't be done to this item any more: %(name)s %(what)s first. Nothing was changed, and no email was sent.") % {
-        "name": last.user.username if last.user else _("someone"),
-        "what": labels.get(last.action, last.action),
+    # The same whole sentences the item's log uses ("{who} declined this")
+    sentences = {d.key: d.done or "{who}: " + str(d.label) for d in kinds.get(item.kind).decisions}
+    sentences.update({ADDRESSED: _("{who} marked this addressed"), WITHDRAWN: _("{who} withdrew the request")})
+    who = last.user.username if last.user else _("someone")
+    return _("That can't be done to this item any more: %(what)s first. Nothing was changed, and no email was sent.") % {
+        "what": str(sentences.get(last.action, "{who}: " + last.action)).replace("{who}", who),
     }
 
 

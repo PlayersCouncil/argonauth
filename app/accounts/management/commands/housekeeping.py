@@ -22,7 +22,7 @@ LINK_LOG_NOISE_KEPT = timedelta(days=90)
 # Lines of an account's log that record what an admin did to the account, kept for as long
 # as the account (the rest go after ACCOUNT_LOG_KEPT, a setting). An admin action's kind
 # ends in "_by_admin"; enabling, disabling and renaming are only ever done by an admin.
-ADMIN_ACTION_KINDS = ("enabled", "disabled", "username_changed")
+ADMIN_ACTION_KINDS = ("enabled", "disabled", "username_changed", "username_request_approved")
 
 
 ADMIN_ACTIONS = Q(kind__endswith="_by_admin") | Q(kind__in=ADMIN_ACTION_KINDS)

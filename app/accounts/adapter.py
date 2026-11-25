@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy as _lazy
 from django.utils.translation import ngettext
 
 from allauth.account.internal.userkit import get_user_by_username
@@ -34,6 +35,13 @@ def accounts_signing_in(credentials):
 
 
 class AccountAdapter(DefaultAccountAdapter):
+    error_messages = {
+        **DefaultAccountAdapter.error_messages,
+        # allauth's "Too many failed login attempts. Try again later.", where it is shown
+        # without passing through validation_error below (wrong emailed codes)
+        "too_many_login_attempts": _lazy("Too many tries. Wait a few minutes and try again."),
+    }
+
     def validation_error(self, code, *args):
         if code == "too_many_login_attempts":
             # Raised by allauth for too many wrong second-factor codes. Its own sentence

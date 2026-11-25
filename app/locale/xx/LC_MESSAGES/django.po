@@ -23,12 +23,31 @@ msgstr[0] "##%(n)d second##"
 msgstr[1] "##%(n)d seconds##"
 
 #, python-format
+msgid "Too many tries. Wait %(time)s and try again."
+msgstr "##Too many tries. Wait %(time)s and try again.##"
+
+#, python-format
 msgid ""
-"Too many wrong passwords. Wait %(time)s and try again, or use \"Forgot your "
+"Too many wrong passwords have come from your network. Try again in %(time)s."
+msgstr ""
+"##Too many wrong passwords have come from your network. Try again in "
+"%(time)s.##"
+
+#, python-format
+msgid ""
+"Too many wrong passwords. Try again in %(time)s, or use \"Forgot your "
 "password?\"."
 msgstr ""
-"##Too many wrong passwords. Wait %(time)s and try again, or use \"Forgot "
-"your password?\".##"
+"##Too many wrong passwords. Try again in %(time)s, or use \"Forgot your "
+"password?\".##"
+
+#, python-format
+msgid ""
+"No email was sent: too many have been asked for from your network today. Try "
+"again tomorrow or from another connection, or write to %(contact)s."
+msgstr ""
+"##No email was sent: too many have been asked for from your network today. "
+"Try again tomorrow or from another connection, or write to %(contact)s.##"
 
 msgid ""
 "You can't sign in until your email address is confirmed, so we've sent you "
@@ -62,11 +81,45 @@ msgstr "##Groups And Permissions##"
 msgid "Dates"
 msgstr "##Dates##"
 
+#, python-format
+msgid ""
+"That address is verified on another account (%(name)s). An address belongs "
+"to the account that verified it."
+msgstr ""
+"##That address is verified on another account (%(name)s). An address belongs "
+"to the account that verified it.##"
+
+msgid "another account"
+msgstr "##another account##"
+
+msgid "That is already their only address, and it is verified."
+msgstr "##That is already their only address, and it is verified.##"
+
+msgid "That login is no longer connected to this account."
+msgstr "##That login is no longer connected to this account.##"
+
+msgid ""
+"This is their only way to sign in: they have no password and no other "
+"connected login. Give them a password first (Set password, under Password on "
+"their page), then remove it."
+msgstr ""
+"##This is their only way to sign in: they have no password and no other "
+"connected login. Give them a password first (Set password, under Password on "
+"their page), then remove it.##"
+
+msgid "That is their username already."
+msgstr "##That is their username already.##"
+
 msgid "Username Or Email"
 msgstr "##Username Or Email##"
 
 msgid "You sign in with this."
 msgstr "##You sign in with this.##"
+
+#, python-format
+msgid "From %(provider)s. You can add other addresses once the account exists."
+msgstr ""
+"##From %(provider)s. You can add other addresses once the account exists.##"
 
 msgid "That's your current password. Choose a different one."
 msgstr "##That's your current password. Choose a different one.##"
@@ -119,10 +172,11 @@ msgid "What other players see. It doesn't have to be unique."
 msgstr "##What other players see. It doesn't have to be unique.##"
 
 msgid ""
-"You sign in with this. To change it, ask an admin with the button beside it."
+"You sign in with this. To change it, ask an admin with Request Username "
+"Change."
 msgstr ""
-"##You sign in with this. To change it, ask an admin with the button beside "
-"it.##"
+"##You sign in with this. To change it, ask an admin with Request Username "
+"Change.##"
 
 msgid ""
 "For this site and for emails from it. Other Council sites are told your "
@@ -211,8 +265,9 @@ msgstr "##%(current)s asks to become %(requested)s##"
 msgid "Approve"
 msgstr "##Approve##"
 
-msgid "approved this"
-msgstr "##approved this##"
+#, python-brace-format
+msgid "{who} approved this"
+msgstr "##{who} approved this##"
 
 msgid ""
 "Change this account's username now? Apps are told the new name the next time "
@@ -224,8 +279,9 @@ msgstr ""
 msgid "Decline"
 msgstr "##Decline##"
 
-msgid "declined this"
-msgstr "##declined this##"
+#, python-brace-format
+msgid "{who} declined this"
+msgstr "##{who} declined this##"
 
 msgid ""
 "Decline this request? The person is emailed now, with your note as the "
@@ -300,6 +356,9 @@ msgstr "##Your email address is verified. Sign in to carry on.##"
 msgid "Verification email sent again to %(email)s."
 msgstr "##Verification email sent again to %(email)s.##"
 
+msgid "Enter the account's password to confirm this address."
+msgstr "##Enter the account's password to confirm this address.##"
+
 msgid ""
 "Staff accounts must switch on two-factor authentication before using the "
 "admin."
@@ -325,24 +384,56 @@ msgstr "##Open##"
 msgid "Addressed"
 msgstr "##Addressed##"
 
+msgid "[link removed]"
+msgstr "##[link removed]##"
+
+msgid "[more in the mod queue]"
+msgstr "##[more in the mod queue]##"
+
 #, python-format
 msgid "Mod Queue: %(title)s"
 msgstr "##Mod Queue: %(title)s##"
 
-msgid "asked"
-msgstr "##asked##"
+msgid ""
+"That can't be done to this item any more. Nothing was changed, and no email "
+"was sent."
+msgstr ""
+"##That can't be done to this item any more. Nothing was changed, and no "
+"email was sent.##"
 
-msgid "marked this addressed"
-msgstr "##marked this addressed##"
+#, python-brace-format
+msgid "{who} marked this addressed"
+msgstr "##{who} marked this addressed##"
 
-msgid "reopened this"
-msgstr "##reopened this##"
+#, python-brace-format
+msgid "{who} withdrew the request"
+msgstr "##{who} withdrew the request##"
 
-msgid "added a note"
-msgstr "##added a note##"
+msgid "someone"
+msgstr "##someone##"
 
-msgid "withdrew the request"
-msgstr "##withdrew the request##"
+#, python-format
+msgid ""
+"That can't be done to this item any more: %(what)s first. Nothing was "
+"changed, and no email was sent."
+msgstr ""
+"##That can't be done to this item any more: %(what)s first. Nothing was "
+"changed, and no email was sent.##"
+
+#, python-brace-format
+msgid "{who} asked"
+msgstr "##{who} asked##"
+
+#, python-brace-format
+msgid "{who} reopened this"
+msgstr "##{who} reopened this##"
+
+#, python-brace-format
+msgid "{who} added a note"
+msgstr "##{who} added a note##"
+
+msgid "System"
+msgstr "##System##"
 
 msgid "All"
 msgstr "##All##"
@@ -468,6 +559,32 @@ msgid "Other Ways To Confirm"
 msgstr "##Other Ways To Confirm##"
 
 #, python-format
+msgid ""
+"We've emailed a code to <strong translate=\"no\">%(email)s</strong>. Enter "
+"it here to continue. It works for %(minutes)s minute."
+msgid_plural ""
+"We've emailed a code to <strong translate=\"no\">%(email)s</strong>. Enter "
+"it here to continue. It works for %(minutes)s minutes."
+msgstr[0] ""
+"##We've emailed a code to <strong translate=\"no\">%(email)s</strong>. Enter "
+"it here to continue. It works for %(minutes)s minute.##"
+msgstr[1] ""
+"##We've emailed a code to <strong translate=\"no\">%(email)s</strong>. Enter "
+"it here to continue. It works for %(minutes)s minutes.##"
+
+msgid "Continue"
+msgstr "##Continue##"
+
+msgid "Send A New Code"
+msgstr "##Send A New Code##"
+
+msgid "Cancel"
+msgstr "##Cancel##"
+
+msgid "Nothing arrived? Look in your spam folder, or send a new code."
+msgstr "##Nothing arrived? Look in your spam folder, or send a new code.##"
+
+#, python-format
 msgid "Connect %(provider)s"
 msgstr "##Connect %(provider)s##"
 
@@ -495,6 +612,9 @@ msgstr "##Connect With My Password##"
 
 msgid "Forgot your password?"
 msgstr "##Forgot your password?##"
+
+msgid "The code we emailed you, above, needs no password."
+msgstr "##The code we emailed you, above, needs no password.##"
 
 msgid "The code by email, below, needs no password."
 msgstr "##The code by email, below, needs no password.##"
@@ -591,6 +711,13 @@ msgstr ""
 
 msgid "If you've forgotten your password, choose a new one here:"
 msgstr "##If you've forgotten your password, choose a new one here:##"
+
+msgid ""
+"If a page is asking you for a code from this email, there isn't one: you "
+"already have an account, so sign in instead."
+msgstr ""
+"##If a page is asking you for a code from this email, there isn't one: you "
+"already have an account, so sign in instead.##"
 
 msgid "If it wasn't you, ignore this email. Nothing has changed."
 msgstr "##If it wasn't you, ignore this email. Nothing has changed.##"
@@ -695,8 +822,113 @@ msgstr ""
 msgid "The email address %(deleted_email)s was removed from it."
 msgstr "##The email address %(deleted_email)s was removed from it.##"
 
+#, python-format
+msgid ""
+"An admin has replaced the email address on your PC account (%(name)s). It "
+"was %(old)s; it is now %(new)s.\n"
+"\n"
+"Sign-in codes, password resets and notices about your account now go to "
+"%(new)s only.\n"
+"\n"
+"If you asked for this, there is nothing more to do.\n"
+"\n"
+"If you did not ask for this, write to %(contact_email)s straight away."
+msgstr ""
+"##An admin has replaced the email address on your PC account (%(name)s). It "
+"was %(old)s; it is now %(new)s.\n"
+"\n"
+"Sign-in codes, password resets and notices about your account now go to "
+"%(new)s only.\n"
+"\n"
+"If you asked for this, there is nothing more to do.\n"
+"\n"
+"If you did not ask for this, write to %(contact_email)s straight away.##"
+
+msgid "Your sign-in code:"
+msgstr "##Your sign-in code:##"
+
+msgid "If you did not try to sign in, ignore this email."
+msgstr "##If you did not try to sign in, ignore this email.##"
+
+#, python-format
+msgid ""
+"Someone signed in to your PC account (%(name)s) is about to change how it "
+"signs in, and we need to check it's you first."
+msgstr ""
+"##Someone signed in to your PC account (%(name)s) is about to change how it "
+"signs in, and we need to check it's you first.##"
+
+msgid "If that was you, enter this code on the page you have open:"
+msgstr "##If that was you, enter this code on the page you have open:##"
+
+#, python-format
+msgid "It works for %(minutes)s minute."
+msgid_plural "It works for %(minutes)s minutes."
+msgstr[0] "##It works for %(minutes)s minute.##"
+msgstr[1] "##It works for %(minutes)s minutes.##"
+
+#, python-format
+msgid ""
+"If this wasn't you, someone else is signed in to your account. Don't give "
+"them the code. Sign out every other browser on the Sessions page, and write "
+"to %(address)s to tell us:"
+msgstr ""
+"##If this wasn't you, someone else is signed in to your account. Don't give "
+"them the code. Sign out every other browser on the Sessions page, and write "
+"to %(address)s to tell us:##"
+
+msgid "Where the request came from:"
+msgstr "##Where the request came from:##"
+
+msgid "Your Code To Confirm It's You"
+msgstr "##Your Code To Confirm It's You##"
+
+msgid "Your Sign-In Code"
+msgstr "##Your Sign-In Code##"
+
+#, python-format
+msgid ""
+"An admin has removed the %(provider)s login from your PC account (%(name)s). "
+"It can no longer be used to sign in.\n"
+"\n"
+"You can still sign in with your password, or with any other login you have "
+"connected.\n"
+"\n"
+"If you did not ask for this, write to %(contact_email)s straight away."
+msgstr ""
+"##An admin has removed the %(provider)s login from your PC account "
+"(%(name)s). It can no longer be used to sign in.\n"
+"\n"
+"You can still sign in with your password, or with any other login you have "
+"connected.\n"
+"\n"
+"If you did not ask for this, write to %(contact_email)s straight away.##"
+
 msgid "Its password was changed."
 msgstr "##Its password was changed.##"
+
+#, python-format
+msgid ""
+"An admin has switched off password sign-in on your PC account (%(name)s). "
+"Your password no longer works."
+msgstr ""
+"##An admin has switched off password sign-in on your PC account (%(name)s). "
+"Your password no longer works.##"
+
+msgid "You can still sign in with a login you have connected."
+msgstr "##You can still sign in with a login you have connected.##"
+
+msgid ""
+"To use a password again, choose a new one with \"Forgot your password?\" on "
+"the sign-in page."
+msgstr ""
+"##To use a password again, choose a new one with \"Forgot your password?\" "
+"on the sign-in page.##"
+
+#, python-format
+msgid "If you did not ask for this, write to %(contact_email)s straight away."
+msgstr ""
+"##If you did not ask for this, write to %(contact_email)s straight away.##"
 
 msgid ""
 "Someone, maybe you, asked to reset the password of your PC account. To "
@@ -728,36 +960,36 @@ msgid ""
 "If you asked for this, use \"Forgot your password?\" on the sign-in page to "
 "choose one only you know.\n"
 "\n"
-"If you did not ask for this, tell a Council admin straight away."
+"If you did not ask for this, write to %(address)s straight away."
 msgstr ""
 "##An admin has set a new password on your PC account (%(name)s).\n"
 "\n"
 "If you asked for this, use \"Forgot your password?\" on the sign-in page to "
 "choose one only you know.\n"
 "\n"
-"If you did not ask for this, tell a Council admin straight away.##"
+"If you did not ask for this, write to %(address)s straight away.##"
 
 msgid "A password was set on it."
 msgstr "##A password was set on it.##"
 
 #, python-format
 msgid ""
-"An admin has removed two-factor sign-in from your PC account (%(name)s), so "
-"you can sign in with your password alone.\n"
+"An admin has removed two-factor authentication from your PC account "
+"(%(name)s), so you can sign in with your password alone.\n"
 "\n"
 "Once you are in, set it up again under Two-Factor Authentication, and keep "
 "the new recovery codes somewhere you won't lose them.\n"
 "\n"
-"If you did not ask for this, change your password and tell a Council admin "
+"If you did not ask for this, change your password and write to %(address)s "
 "straight away."
 msgstr ""
-"##An admin has removed two-factor sign-in from your PC account (%(name)s), "
-"so you can sign in with your password alone.\n"
+"##An admin has removed two-factor authentication from your PC account "
+"(%(name)s), so you can sign in with your password alone.\n"
 "\n"
 "Once you are in, set it up again under Two-Factor Authentication, and keep "
 "the new recovery codes somewhere you won't lose them.\n"
 "\n"
-"If you did not ask for this, change your password and tell a Council admin "
+"If you did not ask for this, change your password and write to %(address)s "
 "straight away.##"
 
 #, python-format
@@ -772,6 +1004,24 @@ msgstr ""
 
 msgid "If you'd like an account, you can register here:"
 msgstr "##If you'd like an account, you can register here:##"
+
+#, python-format
+msgid ""
+"An admin has changed your PC account username: it is now %(name)s (it was "
+"%(previous)s).\n"
+"\n"
+"Sign in with the new name or with your email address. Your password is "
+"unchanged.\n"
+"\n"
+"If you did not ask for this, write to %(contact_email)s straight away."
+msgstr ""
+"##An admin has changed your PC account username: it is now %(name)s (it was "
+"%(previous)s).\n"
+"\n"
+"Sign in with the new name or with your email address. Your password is "
+"unchanged.\n"
+"\n"
+"If you did not ask for this, write to %(contact_email)s straight away.##"
 
 #, python-format
 msgid ""
@@ -820,8 +1070,32 @@ msgstr ""
 "##This browser is signed in as <strong>%(other)s</strong>, a different "
 "account. Confirming will sign %(other)s out here.##"
 
+#, python-format
+msgid ""
+"To confirm it, first sign in to <strong>%(user_display)s</strong>. If you "
+"did not create that account, close this page: nothing has been confirmed."
+msgstr ""
+"##To confirm it, first sign in to <strong>%(user_display)s</strong>. If you "
+"did not create that account, close this page: nothing has been confirmed.##"
+
+msgid "Sign In"
+msgstr "##Sign In##"
+
+#, python-format
+msgid ""
+"This is not the browser that account was registered in, so enter the "
+"password of <strong>%(user_display)s</strong> to confirm. If you did not "
+"create that account, close this page: nothing has been confirmed."
+msgstr ""
+"##This is not the browser that account was registered in, so enter the "
+"password of <strong>%(user_display)s</strong> to confirm. If you did not "
+"create that account, close this page: nothing has been confirmed.##"
+
 msgid "Confirm"
 msgstr "##Confirm##"
+
+msgid "Or sign in to that account first"
+msgstr "##Or sign in to that account first##"
 
 #, python-format
 msgid ""
@@ -839,9 +1113,6 @@ msgid ""
 msgstr ""
 "##If you have confirmed this address, there is nothing more to do: sign in. "
 "If not, sign in and you will be sent a new link.##"
-
-msgid "Sign In"
-msgstr "##Sign In##"
 
 #, python-format
 msgid "Sign in to carry on to <strong translate=\"no\">%(app)s</strong>."
@@ -869,6 +1140,13 @@ msgstr ""
 
 msgid "Stay Signed In"
 msgstr "##Stay Signed In##"
+
+#, python-format
+msgid "We've emailed a code to %(recipient)s."
+msgstr "##We've emailed a code to %(recipient)s.##"
+
+msgid "Change Password"
+msgstr "##Change Password##"
 
 msgid "Password Reset"
 msgstr "##Password Reset##"
@@ -909,9 +1187,6 @@ msgstr ""
 msgid "This Link Has Already Been Used Or Has Expired"
 msgstr "##This Link Has Already Been Used Or Has Expired##"
 
-msgid "Change Password"
-msgstr "##Change Password##"
-
 msgid ""
 "Each password reset link works only once, and only for a limited time. Ask "
 "for a new one."
@@ -921,9 +1196,6 @@ msgstr ""
 
 msgid "Send A New Link"
 msgstr "##Send A New Link##"
-
-msgid "Cancel"
-msgstr "##Cancel##"
 
 msgid "Password Changed"
 msgstr "##Password Changed##"
@@ -935,15 +1207,15 @@ msgstr ""
 "##Your new password is set. Anywhere else you were signed in has been signed "
 "out.##"
 
+msgid "Set Password"
+msgstr "##Set Password##"
+
 msgid ""
 "Enter your password again to continue. We ask for it before any change to "
 "how you sign in."
 msgstr ""
 "##Enter your password again to continue. We ask for it before any change to "
 "how you sign in.##"
-
-msgid "Continue"
-msgstr "##Continue##"
 
 msgid ""
 "Your account has no password yet. To set one, we first email you a code, to "
@@ -998,6 +1270,13 @@ msgstr ""
 
 msgid "Verify"
 msgstr "##Verify##"
+
+msgid ""
+"Too many wrong codes have been entered for this address today, so no code "
+"will work until tomorrow. The link in the email still works."
+msgstr ""
+"##Too many wrong codes have been entered for this address today, so no code "
+"will work until tomorrow. The link in the email still works.##"
 
 msgid "Nothing after a minute or so?"
 msgstr "##Nothing after a minute or so?##"
@@ -1161,14 +1440,14 @@ msgid "Sign out of your Player's Council account in this browser?"
 msgstr "##Sign out of your Player's Council account in this browser?##"
 
 msgid ""
-"Any other of the sites you are signed in to keeps you signed in until you "
-"sign out there too."
+"The other sites you are signed in to keep you signed in until you sign out "
+"there too."
 msgstr ""
-"##Any other of the sites you are signed in to keeps you signed in until you "
-"sign out there too.##"
+"##The other sites you are signed in to keep you signed in until you sign out "
+"there too.##"
 
-msgid "These legacy PC accounts have all been claimed by you."
-msgstr "##These legacy PC accounts have all been claimed by you.##"
+msgid "These legacy PC accounts have been claimed by you."
+msgstr "##These legacy PC accounts have been claimed by you.##"
 
 msgid ""
 "You haven't linked any old accounts yet. If you already play on GEMP, or had "
@@ -1211,24 +1490,54 @@ msgid "Lost your phone? Enter one of your recovery codes in the same box."
 msgstr "##Lost your phone? Enter one of your recovery codes in the same box.##"
 
 msgid ""
+"New recovery codes were generated for two-factor authentication. The old "
+"ones no longer work."
+msgstr ""
+"##New recovery codes were generated for two-factor authentication. The old "
+"ones no longer work.##"
+
+msgid "New Recovery Codes Were Generated"
+msgstr "##New Recovery Codes Were Generated##"
+
+msgid ""
+"Two-factor authentication was turned on: signing in now also asks for a code "
+"from an authenticator app."
+msgstr ""
+"##Two-factor authentication was turned on: signing in now also asks for a "
+"code from an authenticator app.##"
+
+msgid "Two-Factor Authentication Was Turned On"
+msgstr "##Two-Factor Authentication Was Turned On##"
+
+msgid ""
+"Two-factor authentication was turned off: signing in no longer asks for a "
+"code from an authenticator app, and its recovery codes no longer work."
+msgstr ""
+"##Two-factor authentication was turned off: signing in no longer asks for a "
+"code from an authenticator app, and its recovery codes no longer work.##"
+
+msgid "Two-Factor Authentication Was Turned Off"
+msgstr "##Two-Factor Authentication Was Turned Off##"
+
+msgid ""
 "Two-Factor Authentication is an optional additional layer of security on top "
 "of the use of your password.  You can link an authenticator app of your "
 "choice here; when set you will be prompted to provide its code whenever you "
-"log in, in addition to your password."
+"sign in, in addition to your password."
 msgstr ""
 "##Two-Factor Authentication is an optional additional layer of security on "
 "top of the use of your password.  You can link an authenticator app of your "
 "choice here; when set you will be prompted to provide its code whenever you "
-"log in, in addition to your password.##"
+"sign in, in addition to your password.##"
 
 msgid "Authenticator App"
 msgstr "##Authenticator App##"
 
-msgid "Authentication using an authenticator app is active."
-msgstr "##Authentication using an authenticator app is active.##"
+msgid "On: signing in asks for a code from your authenticator app."
+msgstr "##On: signing in asks for a code from your authenticator app.##"
 
-msgid "An authenticator app is not active."
-msgstr "##An authenticator app is not active.##"
+msgid "Off: no authenticator app is set up."
+msgstr "##Off: no authenticator app is set up.##"
 
 msgid "Deactivate"
 msgstr "##Deactivate##"
@@ -1281,6 +1590,13 @@ msgstr "##Download##"
 msgid "Generate"
 msgstr "##Generate##"
 
+msgid ""
+"Enter the six-digit code from your authenticator app to continue. A recovery "
+"code works here too."
+msgstr ""
+"##Enter the six-digit code from your authenticator app to continue. A "
+"recovery code works here too.##"
+
 #, python-format
 msgid "Recovery codes for the Player's Council account \"%(name)s\""
 msgstr "##Recovery codes for the Player's Council account \"%(name)s\"##"
@@ -1291,6 +1607,22 @@ msgid ""
 msgstr ""
 "##Each code signs you in once, in place of the code from your authenticator "
 "app. Keep them somewhere other than your phone.##"
+
+msgid "Generate New Recovery Codes"
+msgstr "##Generate New Recovery Codes##"
+
+msgid ""
+"You will get a new set of recovery codes, and the ones you have now will "
+"stop working. Save the new ones straight away."
+msgstr ""
+"##You will get a new set of recovery codes, and the ones you have now will "
+"stop working. Save the new ones straight away.##"
+
+msgid "You will get a new set of recovery codes. Save them straight away."
+msgstr "##You will get a new set of recovery codes. Save them straight away.##"
+
+msgid "Generate New Codes"
+msgstr "##Generate New Codes##"
 
 msgid ""
 "<strong>Save these now</strong>, somewhere other than your phone. If you "
@@ -1307,30 +1639,33 @@ msgstr "##Unused Codes##"
 msgid "Copied"
 msgstr "##Copied##"
 
+msgid "Selected: Copy It Yourself"
+msgstr "##Selected: Copy It Yourself##"
+
 msgid "Copy Codes"
 msgstr "##Copy Codes##"
 
 msgid "Download Codes"
 msgstr "##Download Codes##"
 
-msgid "Generate New Codes"
-msgstr "##Generate New Codes##"
-
 msgid "Activate Authenticator App"
 msgstr "##Activate Authenticator App##"
 
 msgid ""
-"Scan this code with your authenticator app, then enter the six-digit code "
-"the app shows."
+"Add this account to your authenticator app in one of these ways, then enter "
+"the six-digit code the app shows."
 msgstr ""
-"##Scan this code with your authenticator app, then enter the six-digit code "
-"the app shows.##"
+"##Add this account to your authenticator app in one of these ways, then "
+"enter the six-digit code the app shows.##"
 
 msgid "Is the app on this device?"
 msgstr "##Is the app on this device?##"
 
 msgid "Open It In The App"
 msgstr "##Open It In The App##"
+
+msgid "QR code for your authenticator app"
+msgstr "##QR code for your authenticator app##"
 
 msgid "Or Type This Key Into The App"
 msgstr "##Or Type This Key Into The App##"
@@ -1345,14 +1680,31 @@ msgstr ""
 "##Anyone with this key can make your codes. There is no need to keep it once "
 "the app is set up.##"
 
+msgid "Code From The App"
+msgstr "##Code From The App##"
+
+msgid "Deactivate Authenticator App"
+msgstr "##Deactivate Authenticator App##"
+
+msgid ""
+"Signing in will no longer ask for a code from your authenticator app, and "
+"your recovery codes will stop working."
+msgstr ""
+"##Signing in will no longer ask for a code from your authenticator app, and "
+"your recovery codes will stop working.##"
+
 msgid "A new item is waiting in the PC Account mod queue:"
 msgstr "##A new item is waiting in the PC Account mod queue:##"
 
-msgid "They wrote:"
-msgstr "##They wrote:##"
-
 msgid "See it and act on it here:"
 msgstr "##See it and act on it here:##"
+
+msgid ""
+"They wrote (quoted, with any links taken out; the only real link in this "
+"email is the one above):"
+msgstr ""
+"##They wrote (quoted, with any links taken out; the only real link in this "
+"email is the one above):##"
 
 msgid "Search"
 msgstr "##Search##"
@@ -1366,11 +1718,12 @@ msgstr "##Find##"
 msgid "Showing one item. See the whole queue."
 msgstr "##Showing one item. See the whole queue.##"
 
-msgid "Note"
-msgstr "##Note##"
+msgid "Note (Optional)"
+msgstr "##Note (Optional)##"
 
-msgid "Note (Optional; Kept With The Item)"
-msgstr "##Note (Optional; Kept With The Item)##"
+msgid "Kept with the item. With Approve or Decline, the person is sent it too."
+msgstr ""
+"##Kept with the item. With Approve or Decline, the person is sent it too.##"
 
 msgid "Mark Addressed"
 msgstr "##Mark Addressed##"
@@ -1415,21 +1768,20 @@ msgstr "##What We Keep##"
 msgid ""
 "We keep your username, display name(s), your email addresses, language "
 "preference and password. If you sign in via a third party account such as "
-"Discord, Facebook, or Google, the ID and email address that service gives us "
-"for you are stored, along with the various other account-related details it "
-"sends with them (for example your username, avatar and language setting on "
-"that service). We do not ask for your real name, birthday, or picture "
-"(though you are free to use your real name as your display name if you "
-"decide to do so)."
+"Discord or Google, the ID and email address that service gives us for you "
+"are stored, along with the various other account-related details it sends "
+"with them (for example your username, avatar and language setting on that "
+"service). We do not ask for your real name, birthday, or picture (though you "
+"are free to use your real name as your display name if you decide to do so)."
 msgstr ""
 "##We keep your username, display name(s), your email addresses, language "
 "preference and password. If you sign in via a third party account such as "
-"Discord, Facebook, or Google, the ID and email address that service gives us "
-"for you are stored, along with the various other account-related details it "
-"sends with them (for example your username, avatar and language setting on "
-"that service). We do not ask for your real name, birthday, or picture "
-"(though you are free to use your real name as your display name if you "
-"decide to do so).##"
+"Discord or Google, the ID and email address that service gives us for you "
+"are stored, along with the various other account-related details it sends "
+"with them (for example your username, avatar and language setting on that "
+"service). We do not ask for your real name, birthday, or picture (though you "
+"are free to use your real name as your display name if you decide to do so)."
+"##"
 
 msgid ""
 "We also keep a list of all older accounts you have linked: GEMP, the wiki, "
@@ -1472,7 +1824,7 @@ msgid ""
 "address on your account. An admin will erase your email addresses, names and "
 "sign-in methods. Your account ID and its links are kept, with nothing "
 "personal attached, so that nobody else can later claim your old accounts.  "
-"Publicly published information, such as posts on Redbook or replays on GEMP, "
+"Publicly published information, such as posts on RedBook or replays on GEMP, "
 "are part of the community's heritage and will not be removed."
 msgstr ""
 "##If you wish to have your account deactivated or removed, email <a "
@@ -1480,8 +1832,28 @@ msgstr ""
 "address on your account. An admin will erase your email addresses, names and "
 "sign-in methods. Your account ID and its links are kept, with nothing "
 "personal attached, so that nobody else can later claim your old accounts.  "
-"Publicly published information, such as posts on Redbook or replays on GEMP, "
+"Publicly published information, such as posts on RedBook or replays on GEMP, "
 "are part of the community's heritage and will not be removed.##"
+
+msgid ""
+"Nightly backups of all of this are kept for 30 days, so once your account is "
+"erased, it is gone from them within 30 days as they age out."
+msgstr ""
+"##Nightly backups of all of this are kept for 30 days, so once your account "
+"is erased, it is gone from them within 30 days as they age out.##"
+
+msgid "That Sign-In Didn't Work"
+msgstr "##That Sign-In Didn't Work##"
+
+msgid ""
+"Something went wrong while signing in with Discord or Google, so nothing has "
+"changed. Try again in a moment."
+msgstr ""
+"##Something went wrong while signing in with Discord or Google, so nothing "
+"has changed. Try again in a moment.##"
+
+msgid "Back To Connected Logins"
+msgstr "##Back To Connected Logins##"
 
 msgid ""
 "You can use the below accounts to sign in to this PC account.  They are used "
@@ -1527,6 +1899,15 @@ msgstr ""
 msgid "%(provider)s Login Removed"
 msgstr "##%(provider)s Login Removed##"
 
+msgid "Sign-In Cancelled"
+msgstr "##Sign-In Cancelled##"
+
+msgid ""
+"You went back without finishing with Discord or Google. Nothing has changed."
+msgstr ""
+"##You went back without finishing with Discord or Google. Nothing has "
+"changed.##"
+
 #, python-format
 msgid "%(provider)s is connected. You can now use it to sign in."
 msgstr "##%(provider)s is connected. You can now use it to sign in.##"
@@ -1549,6 +1930,9 @@ msgid ""
 msgstr ""
 "##You'll sign in with %(provider_name)s from now on. Pick the names you'll "
 "go by here; both can be changed later.##"
+
+msgid "Every other browser has been signed out."
+msgstr "##Every other browser has been signed out.##"
 
 msgid "Every browser signed in to your PC account."
 msgstr "##Every browser signed in to your PC account.##"
@@ -5648,9 +6032,6 @@ msgstr ""
 msgid "Your password is now changed."
 msgstr "##Your password is now changed.##"
 
-msgid "Set Password"
-msgstr "##Set Password##"
-
 msgid "Change Phone"
 msgstr "##Change Phone##"
 
@@ -5700,6 +6081,9 @@ msgstr "##Sign Up Closed##"
 
 msgid "We are sorry, but the sign up is currently closed."
 msgstr "##We are sorry, but the sign up is currently closed.##"
+
+msgid "Note"
+msgstr "##Note##"
 
 #, python-format
 msgid "You are already logged in as %(user_display)s."
@@ -5849,6 +6233,12 @@ msgstr "##A security key has been removed.##"
 msgid "Security Key Removed"
 msgstr "##Security Key Removed##"
 
+msgid "Authentication using an authenticator app is active."
+msgstr "##Authentication using an authenticator app is active.##"
+
+msgid "An authenticator app is not active."
+msgstr "##An authenticator app is not active.##"
+
 msgid "A new set of recovery codes has been generated."
 msgstr "##A new set of recovery codes has been generated.##"
 
@@ -5904,9 +6294,6 @@ msgid ""
 msgstr ""
 "##You can store this secret and use it to reinstall your authenticator app "
 "at a later time.##"
-
-msgid "Deactivate Authenticator App"
-msgstr "##Deactivate Authenticator App##"
 
 msgid ""
 "You are about to deactivate authenticator app based authentication. Are you "

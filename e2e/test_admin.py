@@ -189,7 +189,7 @@ def test_admin_removes_a_lost_two_factor_with_a_reason(page: Page, base_url, mem
     expect(admin_page.locator("#change-history")).to_contain_text("Removed two-factor sign-in. Reason: Browser test")
 
     # The person is told, signs in with the password alone, and can set it up again
-    _, text = mail.latest(member.email, subject="Two-Factor Sign-In Was Removed From Your Account")
+    _, text = mail.latest(member.email, subject="Two-Factor Authentication Was Removed From Your Account")
     assert member.username in text
     sign_in(page, base_url, member.username, member.password)
     expect(page.locator("h1")).to_have_text("Profile")

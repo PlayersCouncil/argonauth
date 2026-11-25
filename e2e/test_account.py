@@ -109,7 +109,7 @@ def test_two_factor_set_up_sign_in_recovery_code_and_removal(page: Page, base_ur
     expect(page.locator("h1")).to_contain_text("Recovery Codes")
     codes = page.locator("#recovery_codes").input_value().split()
     assert len(codes) == 10
-    mail.latest(member.email, "Authenticator App Activated")
+    mail.latest(member.email, "Two-Factor Authentication Was Turned On")
 
     # Signing in now takes the second step
     sign_out(page, base_url)
@@ -141,7 +141,7 @@ def test_two_factor_set_up_sign_in_recovery_code_and_removal(page: Page, base_ur
     page.get_by_role("link", name="Deactivate").click()
     reenter_password(page)
     submit(page)
-    mail.latest(member.email, "Authenticator App Deactivated")
+    mail.latest(member.email, "Two-Factor Authentication Was Turned Off")
     sign_out(page, base_url)
     sign_in(page, base_url, member.username, member.password)
     expect(page.locator("h1")).to_have_text("Profile")
