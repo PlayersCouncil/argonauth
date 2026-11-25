@@ -19,6 +19,13 @@ log = logging.getLogger(__name__)
 
 # Event actions the queue itself writes; a kind's decisions add their own keys
 REQUESTED, ADDRESSED, REOPENED, NOTE, WITHDRAWN = "requested", "addressed", "reopened", "note", "withdrawn"
+# Closed by the system because what was asked for was overtaken (a username request,
+# once an admin has renamed the person another way)
+SUPERSEDED = "superseded"
+
+
+def superseded_sentence():
+    return _("{who} closed this: it was overtaken by another change, so it no longer applies")
 
 
 def item_url(item):
@@ -45,15 +52,28 @@ def add(kind, subject, title, data=None, note=""):
 # What a mail program would turn into a link: an address with a scheme or "www.", or a
 # name with a dot followed by a path
 _LINKISH = re.compile(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)\S*|\b[\w-]+(?:\.[\w-]+)+/\S*")
+# What is left that a mail program could still make a link of (audit Q-18): a bare name
+# such as evil.example, evil.com:8080, 1.2.3.4 or admin@evil.example. Every dot between
+# two letters or digits (and the full stops that web addresses treat as dots) becomes
+# "[.]", and a colon before a port or a path "[:]": still readable, never clickable.
+_DOT = re.compile(r"(?<=\w)[.\u3002\uff0e\uff61](?=\w)")
+_COLON = re.compile(r"(?<=\w)[:\uff1a](?=[\d/])")
 QUOTE_LINES = 12
+
+
+def harmless(text):
+    """`text` with every web link taken out and every other address broken up, so that
+    nothing in it can be clicked in a mail program."""
+    text = _LINKISH.sub(_("[link removed]"), text)
+    return _COLON.sub("[:]", _DOT.sub("[.]", text))
 
 
 def quoted(note):
     """The person's own words for a mail to the admins, so that they cannot pass for the
-    mail's own (audit R-34): links removed, runs of empty lines made one, at most
+    mail's own (audit R-34): made harmless (above), runs of empty lines made one, at most
     QUOTE_LINES lines, and every line marked as quoted."""
     lines, blank = [], False
-    for line in _LINKISH.sub(_("[link removed]"), note).splitlines():
+    for line in harmless(note).splitlines():
         line = line.rstrip()
         if not line.strip():
             if blank or not lines:
@@ -130,7 +150,10 @@ def already_decided(item):
         return _("That can't be done to this item any more. Nothing was changed, and no email was sent.")
     # The same whole sentences the item's log uses ("{who} declined this")
     sentences = {d.key: d.done or "{who}: " + str(d.label) for d in kinds.get(item.kind).decisions}
-    sentences.update({ADDRESSED: _("{who} marked this addressed"), WITHDRAWN: _("{who} withdrew the request")})
+    sentences.update({
+        ADDRESSED: _("{who} marked this addressed"), WITHDRAWN: _("{who} withdrew the request"),
+        SUPERSEDED: superseded_sentence(),
+    })
     who = last.user.username if last.user else _("someone")
     return _("That can't be done to this item any more: %(what)s first. Nothing was changed, and no email was sent.") % {
         "what": str(sentences.get(last.action, "{who}: " + last.action)).replace("{who}", who),

@@ -40,6 +40,7 @@ def _action_labels():
         queue.REOPENED: _("{who} reopened this"),
         queue.NOTE: _("{who} added a note"),
         queue.WITHDRAWN: _("{who} withdrew the request"),
+        queue.SUPERSEDED: queue.superseded_sentence(),
     }
     for kind in kinds.KINDS.values():
         for decision in kind.decisions:
