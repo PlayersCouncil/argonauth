@@ -257,3 +257,49 @@ def test_the_app_is_named_for_the_persons_own_token():
         request = RequestFactory().get("/identity/o/logout", {"id_token_hint": hint})
         request.user = user
         assert asking_app(request) == named
+
+
+# --- The app's access log blanks secret-bearing paths however they are spelled -----------------
+
+@pytest.mark.parametrize("line,logged", [
+    ("GET /identity/o/%6cogout?id_token_hint=eyJ.x.y HTTP/1.1", "GET /identity/o/%6cogout?- HTTP/1.1"),
+    ("GET /identity/o/%6C%6F%67%6F%75%74?id_token_hint=eyJ HTTP/1.1", "GET /identity/o/%6C%6F%67%6F%75%74?- HTTP/1.1"),
+    ("GET //identity//o/./logout?id_token_hint=eyJ HTTP/1.1", "GET //identity//o/./logout?- HTTP/1.1"),
+    ("GET /identity/o/logout/?id_token_hint=eyJ HTTP/1.1", "GET /identity/o/logout/?- HTTP/1.1"),
+    ("GET /accounts/%63onfirm-email/MQ:1abc:xyz/ HTTP/1.1", "GET /accounts/confirm-email/-/ HTTP/1.1"),
+    ("GET /accounts/password/reset/key%2F5a-d3adb33f/ HTTP/1.1", "GET /accounts/password/reset/key/-/ HTTP/1.1"),
+    ("GET /accounts/password/reset/key/5a-d3adb33f%0a/ HTTP/1.1", "GET /accounts/password/reset/key/-/ HTTP/1.1"),
+    ("GET /accounts/login/?next=%2Faccounts%2Fconfirm-email%2FMQ%3Akey%2F HTTP/1.1", "GET /accounts/login/?- HTTP/1.1"),
+    ("https://pc.example/identity/o/%6cogout?id_token_hint=eyJ", "https://pc.example/identity/o/%6cogout?-"),
+    # unchanged
+    ("GET /accounts/login/?next=/identity/o/authorize%3Fclient_id%3Dgemp HTTP/1.1",
+     "GET /accounts/login/?next=/identity/o/authorize%3Fclient_id%3Dgemp HTTP/1.1"),
+    ("GET /identity/o/logout HTTP/1.1", "GET /identity/o/logout HTTP/1.1"),
+    ("GET /accounts/confirm-email/ HTTP/1.1", "GET /accounts/confirm-email/ HTTP/1.1"),
+])
+def test_secret_bearing_paths_are_blanked_however_they_are_spelled(line, logged):
+    from argonauth.gunicorn_conf import without_secrets
+
+    assert without_secrets(line) == logged
+    assert "eyJ" not in without_secrets(line) and "d3adb33f" not in without_secrets(line)
+
+
+@pytest.mark.parametrize("raw,path_info,query", [
+    ("/identity/o/%6cogout?id_token_hint=eyJ", "/identity/o/logout", "id_token_hint=eyJ"),
+    ("//identity/o/logout?id_token_hint=eyJ", "//identity/o/logout", "id_token_hint=eyJ"),
+    ("/accounts/login/?next=%2Faccounts%2Fconfirm-email%2FMQ%3Akey%2F", "/accounts/login/", "next=%2Faccounts%2Fconfirm-email%2FMQ%3Akey%2F"),
+])
+def test_no_atom_of_the_log_line_carries_the_secret(raw, path_info, query):
+    import datetime
+    from types import SimpleNamespace
+
+    from gunicorn.config import Config
+
+    from argonauth import gunicorn_conf
+
+    request = SimpleNamespace(method="GET", uri=raw, path=raw.split("?")[0], query=query, version=(1, 1), headers=[])
+    response = SimpleNamespace(status="200 OK", sent=10, headers=[], response_length=10)
+    environ = {"PATH_INFO": path_info, "QUERY_STRING": query, "REQUEST_METHOD": "GET", "RAW_URI": raw, "SERVER_PROTOCOL": "HTTP/1.1"}
+    atoms = gunicorn_conf.AccessLogger(Config()).atoms(response, request, environ, datetime.timedelta(seconds=0.1))
+    for name in "rUqf":
+        assert "eyJ" not in atoms[name] and "MQ" not in atoms[name], (name, atoms[name])
