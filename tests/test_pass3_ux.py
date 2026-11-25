@@ -1,0 +1,146 @@
+"""The third fix round's user-experience leftovers (U3 and M3 write-ups).
+
+The behaviours that live in argonauth.js are tested in a real browser (Playwright with
+Chrome, against Django's live server). Those tests are skipped where Playwright or Chrome
+is not installed; everything else runs everywhere.
+"""
+import os
+
+import pytest
+
+from tests.helpers import PASSWORD, make_user
+
+DESKTOP = {"viewport": {"width": 1280, "height": 800}}
+PHONE_320 = {"viewport": {"width": 320, "height": 568}, "has_touch": True, "is_mobile": True}
+PHONE_390 = {"viewport": {"width": 390, "height": 844}, "has_touch": True, "is_mobile": True}
+
+
+# --- A real browser --------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def chrome():
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        pytest.skip("Playwright is not installed")
+    # Playwright's own loop runs in this thread; Django's database calls in the test then
+    # look as if they came from async code, which they do not
+    os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
+    with sync_playwright() as p:
+        try:
+            browser = p.chromium.launch(channel="chrome")
+        except Exception as e:  # noqa: BLE001
+            pytest.skip(f"Chrome cannot be started here: {e}")
+        yield browser
+        browser.close()
+
+
+@pytest.fixture
+def site(live_server, chrome):
+    """Open pages of the live server in a fresh browser context of a given size."""
+    contexts = []
+
+    def open_page(path, device=DESKTOP, signed_in_as=None):
+        context = chrome.new_context(**device)
+        contexts.append(context)
+        page = context.new_page()
+        if signed_in_as:
+            page.goto(live_server.url + "/accounts/login/")
+            page.fill("#id_login", signed_in_as)
+            page.fill("#id_password", PASSWORD)
+            page.locator("main button[type=submit]").first.click()
+            page.wait_for_load_state()
+        page.goto(live_server.url + path)
+        return page
+
+    open_page.url = live_server.url
+    yield open_page
+    for context in contexts:
+        context.close()
+
+
+def press(page, selector, device):
+    if device.get("has_touch"):
+        page.tap(selector)
+    else:
+        page.click(selector)
+
+
+# --- U3-06: Show leaves the cursor where it was ---------------------------------------
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("device", [DESKTOP, PHONE_390], ids=["desktop", "phone"])
+def test_show_and_hide_leave_the_cursor_where_it_was(site, device):
+    page = site("/accounts/login/", device)
+    press(page, "#id_password", device)
+    page.keyboard.type("secret12")
+    page.evaluate("document.getElementById('id_password').setSelectionRange(3, 3)")
+    press(page, ".with-reveal button", device)
+    page.wait_for_timeout(50)
+    assert page.evaluate("document.getElementById('id_password').type") == "text"
+    assert page.evaluate("document.activeElement.id") == "id_password"
+    assert page.evaluate("document.getElementById('id_password').selectionStart") == 3
+    page.keyboard.type("X")
+    assert page.input_value("#id_password") == "secXret12"
+    press(page, ".with-reveal button", device)  # Hide
+    page.wait_for_timeout(50)
+    page.keyboard.type("Y")
+    assert page.input_value("#id_password") == "secXYret12"
+    assert page.evaluate("document.getElementById('id_password').type") == "password"
+
+
+# --- M3-03: an error on an account page stays in view ------------------------------------
+
+def _in_view(page):
+    return page.evaluate("""() => {
+        const r = document.activeElement.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= window.innerHeight;
+    }""")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("device", [PHONE_320, PHONE_390, DESKTOP], ids=["320", "390", "1280"])
+def test_the_wrong_box_on_an_account_page_keeps_the_cursor_and_stays_in_view(site, device):
+    make_user("frodo")
+    page = site("/accounts/email/", device, signed_in_as="frodo")
+    # Arrived at from the section list, as a person would on a phone
+    page.locator(".side a[href='/accounts/password/change/']").click()
+    page.wait_for_load_state()
+    page.fill("#id_oldpassword", PASSWORD)
+    page.fill("#id_password1", "a long enough passphrase 42")
+    page.fill("#id_password2", "a long enough passphrase 43")
+    page.locator("main form button[type=submit]").first.click()
+    page.wait_for_load_state()
+    page.wait_for_timeout(200)
+    assert page.evaluate("document.activeElement.id") == "id_password2"
+    assert _in_view(page)
+
+
+# --- U-18: the sign-in page's first box has the cursor on a computer ------------------------
+
+@pytest.mark.django_db(transaction=True)
+def test_sign_in_starts_in_the_first_box_on_a_computer(site):
+    page = site("/accounts/login/", DESKTOP)
+    page.wait_for_timeout(100)
+    assert page.evaluate("document.activeElement.id") == "id_login"
+    page.keyboard.type("frodo")
+    assert page.input_value("#id_login") == "frodo"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_sign_in_does_not_open_the_keyboard_on_a_touch_screen(site):
+    page = site("/accounts/login/", PHONE_390)
+    page.wait_for_timeout(100)
+    assert page.evaluate("document.activeElement === document.body")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_after_a_wrong_password_the_message_has_the_cursor_not_the_first_box(site):
+    make_user("frodo")
+    page = site("/accounts/login/", DESKTOP)
+    page.fill("#id_login", "frodo")
+    page.fill("#id_password", "not the password")
+    page.locator("main button[type=submit]").first.click()
+    page.wait_for_load_state()
+    page.wait_for_timeout(100)
+    assert page.evaluate("document.activeElement.id") != "id_login"

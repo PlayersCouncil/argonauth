@@ -69,25 +69,36 @@
     input.parentNode.insertBefore(wrap, input);
     wrap.appendChild(input);
     wrap.appendChild(button);
-    // Pressing it leaves the cursor where it was: on a phone, moving it to the button
-    // closed the keyboard in the middle of typing a password (M2-06)
-    var typing = false;
-    button.addEventListener("pointerdown", function (event) {
+    // Pressing it leaves the cursor in the box, at the place it was: on a phone, moving it
+    // to the button closed the keyboard in the middle of typing a password (M2-06), and a
+    // cursor sent back to the start made the rest of the password go in front (U3-06).
+    // The place is noted as the press starts, while the box still has it. Only mousedown
+    // keeps the focus where it is with a mouse; pointerdown does it for touch.
+    var typing = null;
+    function keepCursor(event) {
       if (document.activeElement === input) {
-        typing = true;
+        if (!typing) {
+          typing = { start: input.selectionStart, end: input.selectionEnd };
+        }
         event.preventDefault();
       }
-    });
+    }
+    button.addEventListener("pointerdown", keepCursor);
+    button.addEventListener("mousedown", keepCursor);
     button.addEventListener("click", function () {
       var showing = input.type === "text";
-      var start = input.selectionStart, end = input.selectionEnd;
+      var at = typing;
+      typing = null;
       input.type = showing ? "password" : "text";
       button.textContent = showing ? words.show : words.hide;
       button.setAttribute("aria-pressed", showing ? "false" : "true");
-      if (typing) {
-        typing = false;
+      if (at) {
         input.focus();
-        try { input.setSelectionRange(start, end); } catch (e) { /* not a text box */ }
+        var put = function () {
+          try { input.setSelectionRange(at.start, at.end); } catch (e) { /* not a text box */ }
+        };
+        put();
+        setTimeout(put, 0); // some browsers move the cursor once more after a change of type
       }
     });
     // Never sent, or left on screen after sending, in the clear
@@ -138,6 +149,17 @@
     wrong.scrollIntoView({ block: "center" });
   }
 
+  // Sign-in's first box takes the cursor on a computer, so that typing can start at once
+  // and the first Tab does not land on the header (U-18). Not on a touch screen, where it
+  // would open the keyboard over the page; not after an error, which has the cursor
+  // already; and not if the person has already put the cursor somewhere.
+  var firstBox = document.querySelector("main input#id_login");
+  var nothingFocused = !document.activeElement || document.activeElement === document.body;
+  if (firstBox && !whole && !wrong && nothingFocused &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    firstBox.focus({ preventScroll: true });
+  }
+
   // On a phone the section list sits above the page and fills much of a small screen:
   // after choosing a section from it, the new page's heading is brought up to the top, so
   // that what changed is in view (M2-02). Only when the heading would start low down.
@@ -161,9 +183,11 @@
   }
 
   // The section list on a phone wraps; on anything in between that still scrolls it,
-  // the current section is brought into view.
+  // the current section is brought into view. Never when the page came back with
+  // something wrong: that scroll would carry the box just given the cursor back out of
+  // sight on a small screen (M3-03). The error always wins.
   var current = document.querySelector(".side a[aria-current]");
-  if (current && current.scrollIntoView && fromMenu !== "scrolled") {
+  if (current && current.scrollIntoView && fromMenu !== "scrolled" && !whole && !wrong) {
     current.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
