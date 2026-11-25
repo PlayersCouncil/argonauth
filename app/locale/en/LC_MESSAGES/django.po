@@ -60,8 +60,9 @@ msgstr "Two-factor authentication is on."
 msgid "Authenticator app deactivated."
 msgstr "Two-factor authentication is off."
 
+# (also shown when two-factor authentication is first switched on, with no old codes)
 msgid "A new set of recovery codes has been generated."
-msgstr "You have new recovery codes. The old ones no longer work."
+msgstr "You have a new set of recovery codes."
 
 # --- Django's, in the admin (audit U2-21) ------------------------------------------
 # The admin's labels are put in Title Case by its stylesheet (argonauth-admin.css);
