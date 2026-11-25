@@ -54,14 +54,18 @@ def create_link(*, user, system, external_id, external_name, proof, linked_by, b
     return Result(CREATED, link)
 
 
-def links_visible_to(client, user):
-    """The `links` claim for this client: only the systems it is set up to see."""
+def visible_links(client, user):
+    """The account's links that this client is set up to see: the one rule for what an
+    app is shown, at sign-in (userinfo) and when it asks by `sub` (the Link API)."""
     profile = ClientProfile.objects.filter(client=client).first()
     if not profile or not profile.visible_systems:
         return []
-    claims = []
-    for link in Link.objects.filter(user=user, system__in=profile.visible_systems.keys()):
-        if profile.visible_systems[link.system] == VISIBLE_PRIMARY and not link.is_primary:
-            continue
-        claims.append(link.as_claim())
-    return claims
+    return [
+        link for link in Link.objects.filter(user=user, system__in=profile.visible_systems.keys())
+        if link.is_primary or profile.visible_systems[link.system] != VISIBLE_PRIMARY
+    ]
+
+
+def links_visible_to(client, user):
+    """The `links` claim for this client: only the systems it is set up to see."""
+    return [link.as_claim() for link in visible_links(client, user)]

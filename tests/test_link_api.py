@@ -185,7 +185,12 @@ def test_malformed_bodies_are_400(frodo, raw):
 
 
 def test_get_is_not_an_assertion(frodo):
-    assert App().get(URL, HTTP_AUTHORIZATION=basic()).status_code == 405
+    """GET at the same address asks for an account's links, and needs to say whose."""
+    response = App().get(URL, HTTP_AUTHORIZATION=basic())
+    assert response.status_code == 400 and response.json()["error"] == "bad_request"
+    for method in ("put", "delete", "patch"):
+        assert getattr(App(), method)(URL, HTTP_AUTHORIZATION=basic()).status_code == 405
+    assert not Link.objects.exists()
 
 
 def test_lookup_says_whether_and_to_whom_an_account_is_linked(frodo):
@@ -238,3 +243,96 @@ def test_secret_guessing_is_rate_limited_per_address(frodo, settings):
     settings.LINK_API_RATE_LIMITS = {**settings.LINK_API_RATE_LIMITS, "auth_per_ip": (2, 60)}
     statuses = [App().get(f"{URL}/1", HTTP_AUTHORIZATION=basic(secret="guess")).status_code for _ in range(4)]
     assert statuses == [401, 401, 429, 429]
+
+
+# --- An account's links, asked by sub (mellon-plan 12) ---------------------------
+
+def by_sub(sub, client_id="gemp", secret="s3cret"):
+    return App().get(URL, {"sub": str(sub)}, HTTP_AUTHORIZATION=basic(client_id, secret))
+
+
+def _link(user, system, external_id, name, proof="password"):
+    return create_link(user=user, system=system, external_id=external_id, external_name=name, proof=proof, linked_by="test").link
+
+
+def test_an_app_can_ask_which_of_its_accounts_a_pc_account_has(frodo):
+    """What an app told "this account's links changed" needs: the links as they are now,
+    without waiting for the person to sign in."""
+    user, _ = frodo
+    first, second = _link(user, "gemp", "12345", "Frodo"), _link(user, "gemp", "777", "Underhill", "session")
+    _link(user, "wiki", "9", "Frodo")  # not Gemp's to see
+    _link(make_user("sam", "Samwise"), "gemp", "555", "Sam")  # not this account's
+    response = by_sub(user.pk)
+    assert response.status_code == 200
+    assert response.json() == {
+        "sub": str(user.pk), "active": True,
+        "links": [
+            {"system": "gemp", "id": "12345", "name": "Frodo", "proof": "password", "primary": True, "linked_at": first.linked_at.isoformat()},
+            {"system": "gemp", "id": "777", "name": "Underhill", "proof": "session", "primary": False, "linked_at": second.linked_at.isoformat()},
+        ],
+    }
+    event = LinkEvent.objects.first()
+    assert (event.action, event.outcome, event.actor, event.user) == ("lookup", "account", "gemp", user)
+
+
+def test_the_answer_is_what_userinfo_would_say_for_that_client(frodo):
+    """One rule for what an app is shown, whichever way it asks."""
+    from oidc.adapter import ArgonauthOIDCAdapter
+
+    user, _ = frodo
+    redbook = make_client("redbook", system="", visible={"tlhh": "all", "cc": "all", "gemp": "primary"})
+    _link(user, "gemp", "12345", "Frodo")
+    _link(user, "gemp", "777", "Underhill")  # not primary: Red Book is not shown it
+    create_link(user=user, system="tlhh", external_id="42", external_name="FrodoOfTheShire", proof="email", linked_by="admin", by_admin=True)
+    for client_id, client in (("redbook", redbook), ("gemp", make_client())):
+        told = by_sub(user.pk, client_id).json()["links"]
+        userinfo = ArgonauthOIDCAdapter().get_claims("userinfo", user, client, ("openid", "links"))["links"]
+        assert userinfo and len(told) == len(userinfo)
+        for mine, theirs in zip(told, userinfo):
+            assert {**theirs, "primary": theirs.get("primary", False)} == {k: v for k, v in mine.items() if k != "linked_at"}
+    assert [(link["system"], link["id"]) for link in by_sub(user.pk, "redbook").json()["links"]] == [("gemp", "12345"), ("tlhh", "42")]
+
+
+def test_a_client_that_speaks_for_no_system_is_answered_but_still_cannot_assert_or_look_up_by_id(frodo):
+    user, _ = frodo
+    make_client("redbook", system="", visible={"tlhh": "all"})
+    assert by_sub(user.pk, "redbook").json() == {"sub": str(user.pk), "active": True, "links": []}
+    assert App().get(f"{URL}/12345", HTTP_AUTHORIZATION=basic("redbook")).status_code == 403
+    # ...and one that may see nothing is told nothing
+    make_client("blind", system="", visible={})
+    _link(user, "gemp", "12345", "Frodo")
+    assert by_sub(user.pk, "blind").json()["links"] == []
+
+
+def test_an_account_that_is_off_erased_or_unknown_is_not_active(frodo):
+    import uuid
+
+    from accounts import erasure
+
+    user, _ = frodo
+    _link(user, "gemp", "12345", "Frodo")
+    user.is_active = False
+    user.save()
+    answer = by_sub(user.pk).json()
+    assert answer["active"] is False and [link["id"] for link in answer["links"]] == ["12345"]
+    erasure.erase(user)  # the shell keeps its links, so nobody else can claim them
+    answer = by_sub(user.pk).json()
+    assert answer["active"] is False and [link["id"] for link in answer["links"]] == ["12345"]
+    nobody = uuid.uuid4()
+    assert by_sub(nobody).json() == {"sub": str(nobody), "active": False, "links": []}
+    assert LinkEvent.objects.first().outcome == "no_account"
+
+
+@pytest.mark.parametrize("sub", ["", "frodo", "12345", "760f5b53", "' OR 1=1 --", "x" * 5000])
+def test_something_that_is_not_a_sub_is_a_bad_request(frodo, sub):
+    response = by_sub(sub)
+    assert response.status_code == 400 and response.json()["error"] == "bad_request"
+
+
+def test_asking_by_sub_needs_the_apps_secret_and_counts_against_its_calls(frodo, settings):
+    user, _ = frodo
+    assert by_sub(user.pk, secret="wrong").status_code == 401
+    assert App().get(URL, {"sub": str(user.pk)}).status_code == 401
+    settings.LINK_API_RATE_LIMITS = {**settings.LINK_API_RATE_LIMITS, "per_client": (2, 60)}
+    assert [by_sub(user.pk).status_code for _ in range(3)] == [200, 200, 429]
+    assert App().get(f"{URL}/12345", HTTP_AUTHORIZATION=basic()).status_code == 429  # one count for all look-ups

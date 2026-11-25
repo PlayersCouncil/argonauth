@@ -1,5 +1,6 @@
 """The Link API (mellon-plan 02): how Gemp, the wiki and the forum tell
-Argonauth "this person proved they own this account".
+Argonauth "this person proved they own this account", and how any app's server
+asks which old accounts a PC account has.
 
 Two credentials on every assertion:
   Authorization: Basic <client id:secret>   which app is speaking
@@ -10,6 +11,7 @@ so an app can only ever assert links for its own system.
 import base64
 import json
 import math
+import uuid
 
 from django.conf import settings
 from django.http import JsonResponse
@@ -46,8 +48,10 @@ def _refused_by(scope, key):
     return _refused(max(1, math.ceil(seconds_left(scope, key))))
 
 
-def _authenticate_client(request):
-    """Returns (client, profile, None) or (None, None, error response).
+def _authenticate_client(request, needs_system=True):
+    """Returns (client, profile, None) or (None, None, error response). `needs_system`:
+    the call is about the one system the client speaks for (asserting a link, looking one
+    up by that system's ID), so a client that speaks for none is refused.
 
     Checking a secret is deliberately slow, and every refusal is written to the log. An
     app's right secret, once checked, is remembered while it is in use and always let
@@ -89,7 +93,7 @@ def _authenticate_client(request):
     if not allow("linkapi-client", client.pk, *limits["per_client"]):
         return None, None, _refused_by("linkapi-client", client.pk)
     profile = ClientProfile.objects.filter(client=client).first()
-    if not profile or not profile.system:
+    if needs_system and (not profile or not profile.system):
         services.record("auth", "client_without_system", actor=client.pk, ip=ip)
         return None, None, _error(403, "no_system", "This client is not registered to manage links.")
     return client, profile, None
@@ -111,6 +115,39 @@ def _link_json(link):
 
 
 @csrf_exempt
+def links(request):
+    """One address, two calls: GET asks for an account's links, POST asserts one."""
+    return account_links(request) if request.method == "GET" else assert_link(request)
+
+
+@require_GET
+def account_links(request):
+    """Which old accounts this PC account has, as far as the asking client may see: what
+    userinfo's `links` would say at a sign-in, without the person having to be there.
+    For an app told that an account's links changed (accounts/notices.py). A client that
+    speaks for no system is answered too: what it may see is not what it may assert."""
+    client, _, error = _authenticate_client(request, needs_system=False)
+    if error:
+        return error
+    try:
+        sub = str(uuid.UUID(request.GET["sub"]))
+    except (KeyError, ValueError):
+        return _error(400, "bad_request", "Ask with ?sub=<the account's sub>, as it is in the ID token.")
+    from accounts.models import User
+
+    user = User.objects.filter(pk=sub).first()
+    found = services.visible_links(client, user) if user else []
+    services.record("lookup", "account" if user else "no_account", actor=client.pk, user=user, ip=client_ip(request))
+    return JsonResponse({
+        "sub": sub,
+        # False for an account that is switched off or erased, and for one that does not exist
+        "active": bool(user and user.is_active),
+        "links": [
+            {**link.as_claim(), "primary": link.is_primary, "linked_at": link.linked_at.isoformat()} for link in found
+        ],
+    })
+
+
 @require_POST
 def assert_link(request):
     client, profile, error = _authenticate_client(request)

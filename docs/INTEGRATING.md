@@ -274,7 +274,7 @@ if it is wrong. `<sub>` is the account's `sub`, as in the ID token.
 | `POST /accounts/<sub>/erased` | None | The account was erased or deleted | End every session; blank what you hold of their email and name as your own rules require |
 | `POST /accounts/<sub>/signed-out` | None | An admin signed the account out of everything (someone else may have been in it) | End every session of theirs |
 | `POST /accounts/<sub>/password` | None | Its password was changed or reset | End every session of theirs but, if you can tell, the one that browser is using; ending all is fine |
-| `POST /accounts/<sub>/links` | None | A link to one of its old accounts was made, removed or changed | Look its links up again (userinfo at the next sign-in, or the Link API) |
+| `POST /accounts/<sub>/links` | None | A link to one of its old accounts was made, removed or changed | Ask for its links as they are now (`GET /api/v1/links?sub=<sub>`, in The Link API below) and write them over your copy |
 
 The claims are the ones userinfo gives for `openid profile email`, all of them and not
 only what changed:
@@ -305,7 +305,8 @@ anyone does.
 ## The Link API
 
 For Gemp, the wiki and the forum: telling Argonauth "this person just proved they own this
-account of mine". Red Book does not use it.
+account of mine". For every app, Red Book included: asking which old accounts a PC account
+has (An Account's Links, By `sub`, below).
 
 **Gemp: report every account you create for a signed-in Argonauth person**, with proof
 `created` (Ketura, 2026-11-20). Gemp alone creates Gemp accounts, with its own checks;
@@ -366,9 +367,30 @@ It answers only for your own system. Not-linked is a `200`, not a `404`. `active
 once the PC account has been switched off or erased: nobody can sign in to it, so if you
 still hold a session for it, end it.
 
+**An account's links, by `sub`** (when you are told its links changed, or whenever you
+want them as they are now). Client credentials only; the person need not be there:
+
+    GET http://localhost:1630/api/v1/links?sub=760f5b53-...
+    Authorization: Basic base64(client_id:client_secret)
+
+    200 {"sub": "760f5b53-...", "active": true,
+         "links": [{"system": "gemp", "id": "12345", "name": "Frodo", "proof": "password",
+                    "primary": true, "linked_at": "..."}]}
+
+- `links` is what userinfo's `links` would be for your client at a sign-in: the systems your
+  client is registered to see (`--visible`), and for a system it sees as `primary`, the
+  primary link only. Each entry is userinfo's, with `primary` always present (true or
+  false) and `linked_at` added. Write the answer over your copy for that `sub`.
+- A client that asserts links for no system (Red Book's) is answered too: `403 no_system`
+  belongs to asserting a link and to the look-up by ID.
+- `active` is false for an account that is switched off or erased, and for a `sub`
+  Argonauth does not know. An erased account keeps its links, so they are still listed.
+- A `sub` Argonauth does not know, or one with no links you may see: `200` with
+  `"links": []`. No `sub`, or something that is not one: `400 bad_request`.
+
 Limits, each answered with `429 rate_limited` and `Retry-After` in seconds:
 
-- 1,000 calls a minute per client, lookups and assertions together
+- 1,000 calls a minute per client, look-ups of both kinds and assertions together
   (`ARGONAUTH_LINK_API_CALLS_PER_CLIENT`), and 20 assertions an hour per person per client.
 - Your secret is checked as at the token endpoint, with the same counts and the same rule:
   a right one is remembered while in use and never counted; a check from an address that
