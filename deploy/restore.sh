@@ -118,10 +118,12 @@ if [ -r "$ERASURES" ]; then
     if [ -n "$AGAIN" ]; then
         echo
         echo "restore: $(printf '%s\n' "$AGAIN" | wc -l | tr -d ' ') account(s) were erased after this dump was made and are back."
-        echo "restore: Start the app, then erase each again (one at a time, in the foreground):"
+        echo "restore: Erase each again BEFORE starting the app, so that nobody can sign in to one"
+        echo "restore: meanwhile (one at a time, in the foreground):"
         echo
+        echo "    cd $ROOT/docker"
         for account in $AGAIN; do
-            echo "    docker exec $APP python manage.py erase_account $account --yes"
+            echo "    docker compose run --rm argonauth python manage.py erase_account $account --yes"
         done
         echo
         echo "restore: (An account that the dump already had erased, or that this dump does not have at all,"
@@ -137,8 +139,8 @@ fi
 echo
 echo "restore: If ARGONAUTH_MFA_KEY has been changed since this dump was made, two-factor sign-in"
 echo "restore: cannot read the restored rows. Before starting the app, put the key that was in force"
-echo "restore: then into ARGONAUTH_MFA_KEY_OLD in docker/.env; once it is up, run"
-echo "restore:     docker exec $APP python manage.py reencrypt_second_factors"
-echo "restore: and then empty ARGONAUTH_MFA_KEY_OLD again (deploy/README.md, \"Restoring\")."
+echo "restore: then into ARGONAUTH_MFA_KEY_OLD in docker/.env, run"
+echo "restore:     cd $ROOT/docker && docker compose run --rm argonauth python manage.py reencrypt_second_factors"
+echo "restore: (it must say 0 unreadable), and empty ARGONAUTH_MFA_KEY_OLD again (deploy/README.md, \"Restoring\")."
 echo
-echo "restore: Start the app:  docker compose up -d"
+echo "restore: Then start the app:  cd $ROOT/docker && docker compose up -d"

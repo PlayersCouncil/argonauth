@@ -268,6 +268,7 @@ A restore replaces the database:
     cd /srv/argonauth/docker
     docker compose stop argonauth
     ../deploy/restore.sh /srv/argonauth/backups/argonauth-<time>.sql.gz
+    # the erasures it lists, and the second-factor key if it changed (below), then:
     docker compose up -d
 
 The script first decrypts the dump (with `ARGONAUTH_BACKUP_PASSPHRASE_FILE`) into a
@@ -287,9 +288,11 @@ for the word `restore` before it starts. What comes back:
   dump, `restore.sh` lists the erasures made since it, each with the command that makes it
   again, for example:
 
-      docker exec argonauth python manage.py erase_account 3f2a9c1b-... --yes
+      cd /srv/argonauth/docker
+      docker compose run --rm argonauth python manage.py erase_account 3f2a9c1b-... --yes
 
-  Run them once the app is up, before announcing that the site is back. If the dump's
+  Run them before starting the app (`docker compose run` works with the app stopped), so
+  that nobody can sign in to an erased account in between. If the dump's
   file name has been changed, the script cannot tell its date and lists every erasure on
   record; an account that the dump already had erased, or that the dump does not have at
   all, is refused by that command with a message, and nothing changes.
@@ -314,12 +317,13 @@ accounts@lotrtcgpc.net, and is not let in (the log has a warning naming the acco
 1. Before starting the app, put the key that was in force when the dump was made into
    `ARGONAUTH_MFA_KEY_OLD` in `docker/.env` (it is why retired keys are kept: "Changing The
    Secret Keys").
-2. `docker compose up -d`, then move every row onto the current key:
+2. Move every row onto the current key, still with the app stopped:
 
-       docker exec argonauth python manage.py reencrypt_second_factors
+       cd /srv/argonauth/docker
+       docker compose run --rm argonauth python manage.py reencrypt_second_factors
 
    It must say `0 unreadable`.
-3. Empty `ARGONAUTH_MFA_KEY_OLD` again, and `docker compose up -d`.
+3. Empty `ARGONAUTH_MFA_KEY_OLD` again, and start the app: `docker compose up -d`.
 
 `restore.sh` prints this reminder at the end. If the retired key is lost, the rows cannot
 be read by anyone: remove two-factor from those accounts (`remove_two_factor`; each person

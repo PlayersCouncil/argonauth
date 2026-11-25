@@ -122,7 +122,7 @@ def test_real_nginx_writes_no_secret_to_its_access_log(tmp_path):
         f"  map $http_upgrade $connection_upgrade {{ default upgrade; '' close; }}\n"
         f"  include {tmp_path}/site.conf; }}\n"
     )
-    nginx = ["nginx", "-p", str(tmp_path), "-c", str(tmp_path / "nginx.conf")]
+    nginx = ["nginx", "-p", str(tmp_path), "-e", str(tmp_path / "error.log"), "-c", str(tmp_path / "nginx.conf")]
     subprocess.run([*nginx, "-t"], check=True, capture_output=True)
     subprocess.run(nginx, check=True, capture_output=True)
     try:
@@ -379,7 +379,7 @@ def test_a_good_dump_is_restored_and_the_second_factor_key_is_mentioned(restore_
     assert done.returncode == 0, done.stderr
     assert "restore: done; nobody is signed in." in done.stdout
     assert DUMP_SQL.decode() in fed and "DELETE FROM `argonauth`.`django_session`;" in fed
-    assert "ARGONAUTH_MFA_KEY_OLD" in done.stdout and "docker exec argonauth python manage.py reencrypt_second_factors" in done.stdout
+    assert "ARGONAUTH_MFA_KEY_OLD" in done.stdout and "docker compose run --rm argonauth python manage.py reencrypt_second_factors" in done.stdout
     assert not list((root / "backups").glob(".restore.*"))
 
 
@@ -537,6 +537,7 @@ def test_restore_lists_each_erased_account_once_and_ignores_lines_that_are_not_e
     assert done.returncode == 0, done.stderr
     assert "2 account(s) were erased after this dump" in done.stdout
     assert done.stdout.count("erase_account 22222222-2222-2222-2222-222222222222 --yes") == 1
+    assert "BEFORE starting the app" in done.stdout
     assert "someone" not in done.stdout and "or that this dump does not have" in done.stdout
 
 
@@ -617,3 +618,8 @@ def test_the_privacy_page_says_two_years_because_that_is_the_default():
 
     out = load(PROD, "import django; from django.conf import settings as s; django.setup(); print(s.ACCOUNT_LOG_KEPT.days)")
     assert out.stdout.strip() == str(timedelta(days=2 * 365).days)
+
+
+def test_a_second_factor_key_of_spaces_is_refused():
+    refused = load({**PROD, "ARGONAUTH_MFA_KEY": " " * 60})
+    assert refused.returncode != 0 and "ARGONAUTH_MFA_KEY" in refused.stderr

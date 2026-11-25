@@ -397,7 +397,7 @@ def test_a_restore_warns_asks_and_lists_the_erasures_to_make_again(checkout):
     assert done.returncode == 0, done.stderr
     assert "2 account(s) were erased after this dump" in done.stdout
     for account in ("22222222-2222-2222-2222-222222222222", "33333333-3333-3333-3333-333333333333"):
-        assert f"docker exec argonauth python manage.py erase_account {account} --yes" in done.stdout
+        assert f"docker compose run --rm argonauth python manage.py erase_account {account} --yes" in done.stdout
     assert "11111111" not in done.stdout
 
 

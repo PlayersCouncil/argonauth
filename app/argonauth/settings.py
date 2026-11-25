@@ -570,7 +570,7 @@ if env("ARGONAUTH_MFA_KEY") is None and LOCAL:
     SECOND_FACTOR_KEY = _hashlib.sha256(f"argonauth.local-mfa-key\0{SECRET_KEY}".encode()).hexdigest()
 else:
     SECOND_FACTOR_KEY = env_required("ARGONAUTH_MFA_KEY")
-    if not LOCAL and len(SECOND_FACTOR_KEY) < 50:
+    if not LOCAL and len(SECOND_FACTOR_KEY.strip()) < 50:  # sixty spaces are not a key
         raise ImproperlyConfigured("ARGONAUTH_MFA_KEY must be at least 50 characters")
     if not LOCAL and SECOND_FACTOR_KEY == SECRET_KEY:
         raise ImproperlyConfigured("ARGONAUTH_MFA_KEY must not be the same as ARGONAUTH_SECRET_KEY")
