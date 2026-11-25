@@ -361,20 +361,41 @@ def test_names_with_single_ordinary_spaces_still_pass(name):
     plain_text(name)
 
 
-def test_sign_up_and_the_profile_say_how_to_space_a_name(client):
+def test_spacing_is_put_right_for_the_person_wherever_a_name_is_typed(client):
+    """Ketura, 2026-11-25: two spaces together, or a space from another keyboard, are a
+    slip of the thumb. They are made one ordinary space, not refused."""
     from accounts.models import User
 
     from .helpers import sign_up
 
-    page = sign_up(Browser(), username="merry", email="merry@example.com", display_name="Merry　Brandybuck")
-    assert not User.objects.filter(username="merry").exists()
-    assert "Put one ordinary space between words." in page.content.decode()
+    page = sign_up(Browser(), username="merry", email="merry@example.com", display_name="  Merry　 Brandybuck ")
+    assert page.status_code == 302
+    assert User.objects.get(username="merry").display_name == "Merry Brandybuck"
     user = make_user()
     client.force_login(user)
-    client.post("/", {"display_name": "\U0001D159", "language": "en"})
-    client.post("/", {"display_name": "Frodo  Baggins", "language": "en"})
+    client.post("/", {"display_name": "Frodo   Baggins of\u00a0Bag End", "language": "en"})
     user.refresh_from_db()
-    assert user.display_name == "Frodo Baggins"
+    assert user.display_name == "Frodo Baggins of Bag End"
+    # A name of nothing but spaces is still no name, and a blank-rendering character is still refused
+    page = client.post("/", {"display_name": " \u3000 ", "language": "en"}).content.decode()
+    assert "This field is required." in page
+    page = client.post("/", {"display_name": "\U0001D159", "language": "en"}).content.decode()
+    assert "cannot be shown" in page
+    user.refresh_from_db()
+    assert user.display_name == "Frodo Baggins of Bag End"
+    # ...and one saved some other way
+    user.display_name = "Frodo \u2003 Baggins"
+    user.save()
+    assert User.objects.get(pk=user.pk).display_name == "Frodo Baggins"
+
+
+def test_the_admins_user_page_puts_spacing_right_too(rf):
+    from django.contrib import admin
+
+    from accounts.models import User
+
+    box = admin.site._registry[User].formfield_for_dbfield(User._meta.get_field("display_name"), rf.get("/"))
+    assert box.clean("Frodo  \u00a0Baggins ") == "Frodo Baggins"
 
 
 # --- A-11, A-13: what the provider takes from allauth, checked so that an upgrade fails here -----

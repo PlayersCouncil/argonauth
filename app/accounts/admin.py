@@ -186,6 +186,13 @@ def _described(form):
 
 @admin.register(User)
 class ArgonauthUserAdmin(UserAdmin):
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == "display_name":
+            from .forms import DisplayNameField
+
+            kwargs["form_class"] = DisplayNameField  # the spacing put right, as everywhere else
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
+
     list_display = ("username", "display_name", "email", "is_active", "is_staff", "date_joined")
     search_fields = ("username", "display_name", "email", "emailaddress__email", "id", "links__external_name")
     # "email" is a copy of the account's primary address, kept by allauth: changing it

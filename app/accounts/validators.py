@@ -42,7 +42,9 @@ def plain_text(value):
     characters, the direction overrides that make "Gandso" read as "osdnaG", characters
     that render blank, and piles of accents on one letter (audit R-27). And at least one
     character that can be seen. Words are parted by one ordinary space: no runs of spaces and
-    no other kind of space (no-break, em, ideographic), which stretch a name out of shape."""
+    no other kind of space (no-break, em, ideographic), which stretch a name out of shape.
+    (A person typing a name never meets that last rule: `tidy_spaces` below has already
+    put the spacing right for them.)"""
     marks = 0
     visible = False
     if "  " in value:
@@ -65,6 +67,16 @@ def plain_text(value):
 
 
 display_name_validators = [plain_text]
+
+
+def tidy_spaces(value):
+    """A name as typed, with its spacing put right: every kind of space (no-break, em, the
+    ideographic space a Japanese keyboard types) becomes an ordinary one, runs of them
+    become one, and none is left at either end. Done for the person wherever a display
+    name is typed (accounts/forms.py, DisplayNameField) and whenever one is saved, so that
+    `plain_text` above only ever refuses odd spacing that arrived some other way."""
+    spaced = "".join(" " if unicodedata.category(character) == "Zs" else character for character in str(value))
+    return " ".join(part for part in spaced.split(" ") if part)
 
 
 # Said under every box a username is typed into, before a mistake is made, not after

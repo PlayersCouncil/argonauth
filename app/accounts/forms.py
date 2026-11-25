@@ -5,13 +5,22 @@ from django.utils.translation import gettext_lazy as _
 
 from .models import User
 from .reserved import check_username_available
-from .validators import USERNAME_HINT, USERNAME_MAX_LENGTH, display_name_validators, username_validators
+from .validators import USERNAME_HINT, USERNAME_MAX_LENGTH, display_name_validators, tidy_spaces, username_validators
+
+
+class DisplayNameField(forms.CharField):
+    """The box a display name is typed into, wherever there is one (sign-up, Profile, the
+    admin). The spacing is put right before anything is checked: two spaces together, or a
+    space from another keyboard, are a slip of the thumb, not something to refuse."""
+
+    def to_python(self, value):
+        return tidy_spaces(super().to_python(value))
 
 
 class SignupExtras(forms.Form):
     """Extra fields on every sign-up form (password and social alike)."""
 
-    display_name = forms.CharField(
+    display_name = DisplayNameField(
         max_length=40,
         validators=display_name_validators,
         label=_("Display Name"),
@@ -27,6 +36,7 @@ class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ["display_name", "username", "language"]
+        field_classes = {"display_name": DisplayNameField}
         help_texts = {
             "display_name": _("What other players see. It doesn't have to be unique."),
             "username": _("You sign in with this. To change it, ask an admin with Request Username Change."),

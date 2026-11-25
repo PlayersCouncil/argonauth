@@ -5,7 +5,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from .validators import USERNAME_MAX_LENGTH, display_name_validators, username_validators
+from .validators import USERNAME_MAX_LENGTH, display_name_validators, tidy_spaces, username_validators
 
 
 def language_choices():
@@ -43,6 +43,11 @@ class User(AbstractUser):
     last_name = None
 
     REQUIRED_FIELDS = ["email", "display_name"]
+
+    def save(self, *args, **kwargs):
+        # However the name arrived (a command, the seed, a script), its spacing is put right
+        self.display_name = tidy_spaces(self.display_name)
+        super().save(*args, **kwargs)
 
     def get_full_name(self):
         return self.display_name
