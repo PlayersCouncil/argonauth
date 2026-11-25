@@ -260,3 +260,16 @@ def test_admin_action_emails_give_the_contact_address():
     assert "two-factor authentication" in removed.body and "sign-in" not in removed.subject.lower()
     for message in (removed, password):
         assert settings.CONTACT_EMAIL in message.body and "tell a Council admin" not in message.body
+
+
+# --- U-34: PC Accounts does not say "all" ---------------------------------------------------
+
+def test_pc_accounts_does_not_say_every_old_account_is_claimed(client):
+    from links.models import Link
+
+    user = make_user()
+    client.force_login(user)
+    Link.objects.create(user=user, system="gemp", external_id="12", external_name="Frodo", proof="password")
+    words = text(main(client.get("/linked/").content.decode()))
+    assert "These legacy PC accounts have been claimed by you." in words
+    assert "all been claimed" not in words

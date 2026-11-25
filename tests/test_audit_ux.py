@@ -224,7 +224,7 @@ def test_pc_accounts_does_not_tell_someone_with_nothing_that_they_claimed_it_all
     assert "linked any old accounts yet" in client.get("/linked/").content.decode()
     Link.objects.create(user=user, system="gemp", external_id="12", external_name="Frodo", proof="password")
     page = client.get("/linked/").content.decode()
-    assert "have all been claimed by you" in page and "linked any old accounts yet" not in page
+    assert "have been claimed by you" in page and "linked any old accounts yet" not in page
 
 
 # --- U-06, U-37: which app, and what signing out covers ----------------------------------------------
