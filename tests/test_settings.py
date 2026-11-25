@@ -12,6 +12,7 @@ APP = Path(__file__).resolve().parent.parent / "app"
 PROD = {
     "ARGONAUTH_SITE_URL": "https://auth.lotrtcgpc.net",
     "ARGONAUTH_SECRET_KEY": "x" * 64,
+    "ARGONAUTH_MFA_KEY": "m" * 64,
     "ARGONAUTH_DB_PASSWORD": "pw",
     "ARGONAUTH_EMAIL_HOST": "smtp.example.com",
 }

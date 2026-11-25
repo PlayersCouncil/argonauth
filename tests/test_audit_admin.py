@@ -83,7 +83,7 @@ def test_authenticator_secrets_and_recovery_seeds_are_encrypted_in_the_database(
     TOTP.activate(frodo, SECRET)
     RecoveryCodes.activate(frodo)
     stored = {row.type: json.dumps(row.data) for row in Authenticator.objects.filter(user=frodo)}
-    assert SECRET not in stored["totp"] and "enc1:" in stored["totp"] and "enc1:" in stored["recovery_codes"]
+    assert SECRET not in stored["totp"] and "enc2:" in stored["totp"] and "enc2:" in stored["recovery_codes"]
     totp = Authenticator.objects.get(user=frodo, type="totp").wrap()
     assert totp.instance.data["secret"] != SECRET
 
@@ -92,14 +92,14 @@ def test_authenticator_secrets_and_recovery_seeds_are_encrypted_in_the_database(
     adapter = get_adapter()
     assert adapter.decrypt(Authenticator.objects.get(user=frodo, type="totp").data["secret"]) == SECRET
     assert adapter.decrypt("PLAINFROMBEFORE") == "PLAINFROMBEFORE"
-    # After the secret key is changed, the old one (ARGONAUTH_SECRET_KEY_OLD) still reads it...
+    # After the second-factor key is changed, the old one (ARGONAUTH_MFA_KEY_OLD) still reads it...
     sealed = adapter.encrypt(SECRET)
-    settings.SECRET_KEY_FALLBACKS = [settings.SECRET_KEY]
-    settings.SECRET_KEY = "a different key altogether"
+    settings.SECOND_FACTOR_KEY_FALLBACKS = [settings.SECOND_FACTOR_KEY]
+    settings.SECOND_FACTOR_KEY = "a different key altogether"
     assert adapter.decrypt(sealed) == SECRET
     # ...and without it, the failure says what to look at
-    settings.SECRET_KEY_FALLBACKS = []
-    with pytest.raises(ValueError, match="ARGONAUTH_SECRET_KEY"):
+    settings.SECOND_FACTOR_KEY_FALLBACKS = []
+    with pytest.raises(ValueError, match="ARGONAUTH_MFA_KEY"):
         adapter.decrypt(sealed)
 
 
