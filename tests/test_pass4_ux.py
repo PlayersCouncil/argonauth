@@ -102,3 +102,84 @@ def test_the_admins_help_for_active_and_superuser_is_plain():
     assert "Untick to switch the account off: they can no longer sign in." in page
     assert "Can do everything in the admin, without being given each permission." in page
     assert "Designates" not in page and "Last login" not in page and "Last sign-in" in page
+
+
+# --- M3-04 / M4: after a wrong password the cursor is in the password box ----------------
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("device", [PHONE_390, DESKTOP], ids=["phone", "desktop"])
+def test_after_a_wrong_password_the_cursor_is_in_the_password_box_described_by_the_message(site, device):
+    make_user("frodo")
+    page = site("/accounts/login/", device)
+    page.fill("#id_login", "frodo")
+    page.fill("#id_password", "not the password")
+    page.locator("main button[type=submit]").first.click()
+    page.wait_for_load_state()
+    page.wait_for_timeout(150)
+    # On a phone, the cursor left in the box keeps the keyboard up for the next try
+    assert page.evaluate("document.activeElement.id") == "id_password"
+    # ...and a screen reader, arriving in the box, is read the message with it
+    described = page.evaluate("""() => (document.activeElement.getAttribute('aria-describedby') || '')
+        .split(' ').map(id => document.getElementById(id)).filter(Boolean).map(el => el.textContent).join(' ')""")
+    assert "That username or password is not correct." in described
+    message = page.locator("main .errorlist.nonfield").bounding_box()
+    box = page.locator("#id_password").bounding_box()
+    height = page.viewport_size["height"]
+    assert 0 <= message["y"] and box["y"] + box["height"] <= height  # both in view
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_message_on_a_form_with_two_password_boxes_still_takes_the_focus_itself(site, settings):
+    # Register's "That was quick!" is not about "the" password: the message keeps the focus,
+    # for a screen reader to read it (U-12)
+    settings.SIGNUP_MIN_SECONDS = 30
+    page = site("/accounts/signup/", DESKTOP)
+    page.fill("#id_username", "sam")
+    page.fill("#id_email", "sam@example.com")
+    page.fill("#id_display_name", "Sam")
+    page.fill("#id_password1", "a long enough passphrase 42")
+    page.fill("#id_password2", "a long enough passphrase 42")
+    page.locator("main form button[type=submit]").first.click()  # well inside two seconds
+    page.wait_for_load_state()
+    page.wait_for_timeout(150)
+    assert "That was quick!" in page.locator("main .errorlist.nonfield").inner_text()
+    assert page.evaluate("document.activeElement.matches('.errorlist.nonfield')")
+
+
+# --- M2-02: the section list on a phone ----------------------------------------------------
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("device", [PHONE_320, PHONE_390], ids=["320", "390"])
+def test_on_a_phone_the_sections_fold_behind_one_button_that_names_the_one_shown(site, device):
+    make_user("frodo")
+    page = site("/accounts/email/", device, signed_in_as="frodo")
+    page.wait_for_timeout(100)
+    height = page.viewport_size["height"]
+    toggle = page.locator("nav.side .side-toggle")
+    assert toggle.is_visible() and toggle.get_attribute("aria-expanded") == "false"
+    assert "Email Addresses" in toggle.inner_text()
+    assert page.locator("nav.side a").first.is_hidden()
+    # The page's heading starts within the first fifth of the screen at 320x568 (it was at
+    # 215 px, under 34% of header and sections)
+    heading = page.locator("main h1").bounding_box()
+    assert heading["y"] < 0.25 * height, heading
+    # Pressed, every section is there, inside the screen, the current one marked
+    toggle.tap()
+    assert toggle.get_attribute("aria-expanded") == "true"
+    for link in page.locator("nav.side a").all():
+        box = link.bounding_box()
+        assert box and box["x"] >= 0 and box["x"] + box["width"] <= page.viewport_size["width"] + 0.5
+        assert box["height"] >= 44 - 0.5
+    assert page.locator("nav.side a[aria-current=page]").inner_text() == "Email Addresses"
+    page.locator("nav.side a[href='/accounts/sessions/']").tap()
+    page.wait_for_load_state()
+    assert "Sessions" in page.locator("nav.side .side-toggle").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_computer_the_section_list_is_open_and_has_no_button(site):
+    make_user("frodo")
+    page = site("/accounts/email/", DESKTOP, signed_in_as="frodo")
+    assert page.locator("nav.side .side-toggle").is_hidden()
+    assert all(link.is_visible() for link in page.locator("nav.side a").all())

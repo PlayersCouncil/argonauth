@@ -1,11 +1,12 @@
 {% extends "allauth/layouts/base.html" %}
 {% load i18n %}
-{# Everything a signed-in person manages: one side list, one content column. #}
+{# Everything a signed-in person manages: one side list, one content column. On a phone the
+   list is folded behind one button that names the section shown (argonauth.js, M2-02). #}
 {% block shell %}
     <div class="manage">
-        <nav class="side" aria-label="{% trans 'Your Account' %}">
+        <nav class="side" aria-label="{% trans 'Your Account' %}" data-sections="{% trans 'Sections' %}">
             {% with here=request.resolver_match.url_name %}
-                <ul>
+                <ul id="side-sections">
                     <li><a href="{% url 'profile' %}" {% if here == "profile" or here == "username_request" %}aria-current="page"{% endif %}>{% trans "Profile" %}</a></li>
                     <li><a href="{% url 'linked_accounts' %}" {% if here == "linked_accounts" %}aria-current="page"{% endif %}>{% trans "PC Accounts" %}</a></li>
                     <li><a href="{% url 'account_email' %}" {% if here == "account_email" %}aria-current="page"{% endif %}>{% trans "Email Addresses" %}</a></li>

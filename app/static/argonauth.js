@@ -216,10 +216,25 @@
   var wrong = document.querySelector("main .field.has-error input, main .field.has-error select, main .field.has-error textarea");
   var whole = document.querySelector("main .errorlist.nonfield");
   if (whole) {
-    // Given the focus too, so that a screen reader reads it and a keyboard starts from it
-    // rather than from the top of the page (U-12)
+    // In a form with one password box (sign-in, Confirm It's You, and the like) the
+    // message is about that password, and the password is what is typed next: the box
+    // gets the cursor, described by the message so that a screen reader reads both. With
+    // the cursor on the message instead, a phone's keyboard closed after every wrong
+    // password and the box had to be tapped again (M3-04, M4). Anywhere else the message
+    // itself is given the focus, so that a screen reader reads it and a keyboard starts
+    // from it rather than from the top of the page (U-12).
+    var form = whole.closest("form");
+    var boxes = form ? form.querySelectorAll("input[type=password]") : [];
     whole.setAttribute("tabindex", "-1");
-    whole.focus({ preventScroll: true });
+    if (boxes.length === 1) {
+      var box = boxes[0];
+      whole.id = whole.id || (box.id || "password") + "_form_error";
+      var describedBy = box.getAttribute("aria-describedby");
+      box.setAttribute("aria-describedby", describedBy ? whole.id + " " + describedBy : whole.id);
+      box.focus({ preventScroll: true });
+    } else {
+      whole.focus({ preventScroll: true });
+    }
     whole.scrollIntoView({ block: "center" });
   } else if (wrong) {
     wrong.focus();
@@ -236,6 +251,41 @@
       window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
     firstBox.focus({ preventScroll: true });
   }
+
+  // On a phone the section list is folded behind one button that names the section shown
+  // ("☰ Profile"); pressing it unfolds every section, as before (argonauth.css, .side.folded).
+  // Unfolded, the seven sections took three rows, and with the header a third of a small
+  // phone's first screen before the page's own heading (M2-02: 34% at 320x568). Wider
+  // than a phone the button is not shown and the list is always open.
+  (function () {
+    var nav = document.querySelector("nav.side");
+    var list = nav && nav.querySelector("ul");
+    var here = nav && nav.querySelector("a[aria-current]");
+    if (!list) {
+      return;
+    }
+    var toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "side-toggle";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-controls", list.id);
+    var icon = document.createElement("span");
+    icon.className = "side-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = "☰";
+    var named = document.createElement("span");
+    named.className = "visually-hidden";
+    named.textContent = (nav.dataset.sections || "") + ": ";
+    toggle.appendChild(icon);
+    toggle.appendChild(named);
+    toggle.appendChild(document.createTextNode(here ? here.textContent : (nav.dataset.sections || "")));
+    nav.insertBefore(toggle, list);
+    nav.classList.add("folded");
+    toggle.addEventListener("click", function () {
+      var open = nav.classList.toggle("folded") === false;
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  })();
 
   // On a phone the section list sits above the page and fills much of a small screen:
   // after choosing a section from it, the new page's heading is brought up to the top, so
