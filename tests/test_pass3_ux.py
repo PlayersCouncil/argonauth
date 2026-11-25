@@ -284,3 +284,19 @@ def test_the_recovery_codes_count_is_plain_words(client):
     for path in ("/accounts/2fa/", "/accounts/2fa/recovery-codes/"):
         page = client.get(path).content.decode()
         assert "10 of your 10 recovery codes are still unused." in page and "out of" not in page, path
+
+
+# --- M2-07 and the tap-target gaps: help text and Show on a touch screen -----------------
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_touch_screen_help_is_readable_and_show_and_forgot_stand_apart_from_the_box(site):
+    page = site("/accounts/login/", PHONE_390)
+    gaps = page.evaluate("""() => {
+        const r = s => document.querySelector(s).getBoundingClientRect();
+        const box = r('#id_password');
+        return [r('.with-reveal button').left - box.right, r('.field .help a').top - box.bottom];
+    }""")
+    assert all(gap >= 8 for gap in gaps), gaps
+    page.goto(site.url + "/accounts/signup/")
+    sizes = page.evaluate("[...document.querySelectorAll('main .field .help')].map(e => parseFloat(getComputedStyle(e).fontSize))")
+    assert sizes and min(sizes) >= 15

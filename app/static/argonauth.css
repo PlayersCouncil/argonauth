@@ -314,6 +314,10 @@ a.button { display: inline-flex; align-items: center; justify-content: center; }
   .way-back a, .help a, .aside a, .system-action a:not(.button) { display: inline-block; padding: .75rem 0; }
   .way-back { margin-top: 1rem; }
   .help a { margin-bottom: -.75rem; }
+  /* Help under a box is read on a small screen at arm's length: a size up from the small
+     text elsewhere (M2-07). Its link starts a finger's gap (8px) below the box, so that
+     a tap meant for one does not land on the other */
+  .field .help { font-size: .9375rem; margin-top: .5rem; }
   main p a:not(.button), main li a:not(.button), main td a:not(.button), main dd a:not(.button) { padding-block: .75rem; }
 }
 
@@ -351,6 +355,8 @@ table.rows td:nth-child(2), .badge { white-space: nowrap; }
 .with-reveal { display: flex; gap: .4rem; align-items: stretch; }
 .with-reveal input { flex: 1 1 auto; min-width: 0; }
 .with-reveal button { flex: none; min-width: 4.2rem; padding-left: .6rem; padding-right: .6rem; }
+/* On a touch screen, Show stands a finger's gap (8px) from its box */
+@media (pointer: coarse) { .with-reveal { gap: .5rem; } }
 .button.small, button.small { padding: .3rem .7rem; font-size: var(--t-small); }
 button:disabled, .button[disabled] { opacity: .6; cursor: not-allowed; }
 button:disabled:hover { color: var(--gold); background: transparent; border-color: var(--line-strong); }
