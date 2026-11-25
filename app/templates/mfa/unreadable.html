@@ -1,0 +1,9 @@
+{% extends "allauth/layouts/base.html" %}
+{% load i18n %}
+{% comment %} A second factor that no configured key can read (accounts/two_factor.py, UnreadableSecondFactorMiddleware). The sentence comes from there. {% endcomment %}
+{% block head_title %}{% trans "Two-Factor Authentication" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Two-Factor Authentication" %}</h1>
+    <p>{{ sentence }}</p>
+    {% include "accounts/_way_on.html" %}
+{% endblock content %}

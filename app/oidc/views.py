@@ -387,18 +387,17 @@ def logout(request):
 TOKEN_CHALLENGE = 'Basic realm="PC Account", charset="UTF-8"'
 
 
-def too_many_secret_checks(retry_after):
+def too_many_secret_checks(retry_after, busy=False):
     """The token endpoint's answer when this address has sent this app too many wrong secrets
-    to check another now. RFC 6749 5.2 has no error code for "not now": `invalid_request` is
-    the one that does not claim the secret, the code or the scope is wrong, and status 429
-    with Retry-After (RFC 6585) says what to do. docs/INTEGRATING.md, "Limits"."""
-    response = JsonResponse(
-        {
-            "error": "invalid_request",
-            "error_description": f"Too many wrong client secrets from this address. Try again in {retry_after} seconds.",
-        },
-        status=429,
-    )
+    to check another now, or (`busy`) when every slot for checking app secrets is taken (W-15).
+    RFC 6749 5.2 has no error code for "not now": `invalid_request` is the one that does not
+    claim the secret, the code or the scope is wrong, and status 429 with Retry-After (RFC
+    6585) says what to do. docs/INTEGRATING.md, "Limits"."""
+    if busy:
+        description = f"Too many client secrets are being checked at the moment. Try again in {retry_after} seconds."
+    else:
+        description = f"Too many wrong client secrets from this address. Try again in {retry_after} seconds."
+    response = JsonResponse({"error": "invalid_request", "error_description": description}, status=429)
     response["Retry-After"] = str(retry_after)
     return response
 
@@ -452,7 +451,7 @@ class TokenView(allauth_views.TokenView):
             return None
         checked = clients.check_secret(client, secret, address_key(client_ip(request)))
         if checked.retry_after:
-            return too_many_secret_checks(checked.retry_after)
+            return too_many_secret_checks(checked.retry_after, busy=checked.busy)
         right = checked.right
         client.check_secret = lambda offered: right and offered == secret
         return None

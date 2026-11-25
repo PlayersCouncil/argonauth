@@ -126,6 +126,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "accounts.middleware.SignedOutElsewhereMiddleware",
     "argonauth.middleware.StaffTwoFactorMiddleware",
+    "accounts.two_factor.UnreadableSecondFactorMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     # Keeps the "Where you're signed in" list current
@@ -457,6 +458,15 @@ CLIENT_SECRET_CHECKS = {
     "per_address": _per_minute("ARGONAUTH_SECRET_CHECKS_PER_ADDRESS", 30, scaled=True),
     "per_client": _per_minute("ARGONAUTH_SECRET_CHECKS_PER_CLIENT", 120),
 }
+# How many of the process's threads may be hashing app secrets at once, and how long (in
+# seconds) a check waits for one of them before the app is told to try again in a second.
+# A remembered right secret needs no slot (oidc/clients.py, check_secret). With gunicorn's
+# four threads, two slots leave two threads for every other page whatever strangers send.
+# The wait is short because a thread waiting for a slot is a thread no page can use.
+CLIENT_SECRET_HASHING_SLOTS = int(env("ARGONAUTH_SECRET_HASHING_SLOTS", "2"))
+if CLIENT_SECRET_HASHING_SLOTS < 1:
+    raise ImproperlyConfigured("ARGONAUTH_SECRET_HASHING_SLOTS must be a whole number above 0")
+CLIENT_SECRET_SLOT_WAIT = 0.5
 LINK_API_RATE_LIMITS = {
     # Calls from one address that fail to authenticate, whatever is wrong with them
     "auth_per_ip": _per_minute("ARGONAUTH_LINK_API_FAILURES_PER_ADDRESS", 60, scaled=True),
@@ -710,6 +720,8 @@ LOGGING = {
         "django": {"handlers": ["mail_admins"], "level": "INFO", "propagate": True},
         # A site that refuses to be told of account changes, or cannot be reached for a week
         "accounts.notices": {"handlers": ["mail_admins"], "level": "INFO", "propagate": True},
+        # A stored second factor that no configured key reads (accounts/two_factor.py)
+        "accounts.second_factor": {"handlers": ["mail_admins"], "level": "INFO", "propagate": True},
     },
     "root": {"handlers": ["console"], "level": "INFO"},
 }

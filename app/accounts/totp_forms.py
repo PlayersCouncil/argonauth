@@ -13,8 +13,6 @@ an hour has passed (a new one is then made). It waits sealed under the second-fa
 
 Wired in by MFA_FORMS in argonauth/settings.py.
 """
-import logging
-
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext
@@ -26,8 +24,6 @@ from allauth.mfa.totp.forms import ActivateTOTPForm as AllauthActivateTOTPForm
 from allauth.mfa.totp.internal import auth
 
 from accounts import mfa_adapter
-
-log = logging.getLogger(__name__)
 
 
 class ActivateTOTPForm(AllauthActivateTOTPForm):
@@ -50,13 +46,15 @@ class ActivateTOTPForm(AllauthActivateTOTPForm):
 
 class _UnreadableIsTold:
     """A second factor that cannot be read is a refusal the person is told about, never a
-    server error, and never a way in. The admins see it in the log, with the account."""
+    server error, and never a way in. The admins are mailed about it, with the account."""
 
     def clean_code(self):
         try:
             return super().clean_code()
         except mfa_adapter.UnreadableSecondFactor as error:
-            log.warning("two-factor sign-in of account %s cannot be read: %s", self.user.pk, error)
+            from accounts.two_factor import report_unreadable
+
+            report_unreadable(self.user, error)  # to the admins, once a day per account (W-18)
             raise ValidationError(
                 gettext(
                     "Your two-factor sign-in can't be checked at the moment: it can't be read here. "

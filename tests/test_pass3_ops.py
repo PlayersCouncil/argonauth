@@ -455,8 +455,9 @@ def test_a_second_factor_no_key_reads_is_told_and_lets_nobody_in(settings, caplo
     body = response.content.decode()
     assert response.status_code == 200 and browser.session.get("_auth_user_id") is None
     assert "be read here" in body and django_settings.CONTACT_EMAIL in body
-    assert [r for r in caplog.records if r.levelname == "WARNING" and str(frodo.pk) in r.getMessage()]
-    assert not [r for r in caplog.records if r.levelname == "ERROR"]
+    # Reported to the admins (an ERROR on the logger that mails them, W-18), and nothing else failed
+    errors = [r for r in caplog.records if r.levelname == "ERROR"]
+    assert [r.name for r in errors] == ["accounts.second_factor"] and str(frodo.pk) in errors[0].getMessage()
 
 
 @pytest.mark.django_db

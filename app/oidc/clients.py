@@ -2,6 +2,7 @@
 `manage.py client` (and `seed_dev` locally) call these; the admin cannot."""
 import math
 import secrets
+import threading
 import time
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -55,6 +56,13 @@ def lookup(client_id):
 # threads, so at most four hashes are ever in flight (app/argonauth/hashers.py).
 # Counting per client and address also means one app on a server with a stale secret uses
 # up only its own allowance there, never another app's (S-10).
+#  - and whatever the counts allow, at most settings.CLIENT_SECRET_HASHING_SLOTS of the
+#    process's threads hash app secrets at once (W-15, N4-K4-01). Many new addresses, one
+#    first check each, could otherwise have every thread hashing at once, and ordinary pages
+#    waited behind them for seconds. A check that cannot get a slot within
+#    CLIENT_SECRET_SLOT_WAIT seconds is not made, is not counted, and is answered "try again
+#    in a second" (429 with Retry-After), which a real app retries. A remembered right secret
+#    is let through before any of this, so an app in use never needs a slot.
 RIGHT_FOR = 30 * 24 * 60 * 60  # seconds after its last use that a right secret is remembered
 _RENEW_AFTER = 10 * 60  # seconds: the memory is written again at most this often by use
 
@@ -63,6 +71,32 @@ _RENEW_AFTER = 10 * 60  # seconds: the memory is written again at most this ofte
 class SecretCheck:
     right: bool
     retry_after: int = 0  # more than 0: not checked at all; too many checks, try again then
+    busy: bool = False  # not checked because every hashing slot was taken (with retry_after)
+
+
+_slots_lock = threading.Lock()
+_slots = None  # (how many, the semaphore), made on first use from the settings
+
+
+def _hashing_slots():
+    global _slots
+    wanted = settings.CLIENT_SECRET_HASHING_SLOTS
+    with _slots_lock:
+        if _slots is None or _slots[0] != wanted:
+            _slots = (wanted, threading.BoundedSemaphore(wanted))
+        return _slots[1]
+
+
+def _hash_in_a_slot(client, secret):
+    """client.check_secret(secret) in one of the hashing slots, or None if none came free
+    in time (nothing was hashed)."""
+    slots = _hashing_slots()
+    if not slots.acquire(timeout=settings.CLIENT_SECRET_SLOT_WAIT):
+        return None
+    try:
+        return client.check_secret(secret)
+    finally:
+        slots.release()
 
 
 def _remembered(client, secret):
@@ -109,7 +143,14 @@ def check_secret(client, secret, address):
     suspect = used(*wrong_here) > 0
     if suspect and not allow(*everywhere, per_client, client_period):
         return SecretCheck(False, retry_after=_retry_after(*everywhere))
-    if client.check_secret(secret):
+    right = _hash_in_a_slot(client, secret)
+    if right is None:
+        # Not checked: none of it counts, and the app is told to come back in a second
+        give_back(*this_address)
+        if suspect:
+            give_back(*everywhere)
+        return SecretCheck(False, retry_after=1, busy=True)
+    if right:
         give_back(*this_address)
         if suspect:
             give_back(*everywhere)
