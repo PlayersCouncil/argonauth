@@ -1,0 +1,29 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls i18n %}
+{% comment %} The site's own Delete page for one account (audit U4-10), in place of Django's. {% endcomment %}
+{% block breadcrumbs %}
+    <div class="breadcrumbs">
+        <a href="{% url 'admin:index' %}">Home</a>
+        &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+        &rsaquo; <a href="{% url opts|admin_urlname:'change' object.pk|admin_urlquote %}">{{ object }}</a>
+        &rsaquo; Delete
+    </div>
+{% endblock %}
+{% block content_title %}<h1>{% if protected or perms_lacking %}Cannot Delete {{ object.username }}{% else %}Delete: {{ object.username }}{% endif %}</h1>{% endblock %}
+{% block content %}
+    {% if protected or perms_lacking %}
+        <p>This account can't be deleted:</p>
+        <ul>{{ protected|unordered_list }}{{ perms_lacking|unordered_list }}</ul>
+    {% else %}
+        {% include "admin/accounts/user/_delete_explain.html" %}
+        <form method="post" class="admin-action">
+            {% csrf_token %}
+            <input type="hidden" name="post" value="yes">
+            {% include "admin/accounts/user/_delete_reason.html" %}
+            <div class="submit-row">
+                <input type="submit" class="default" value="Delete">
+                <a href="{% url opts|admin_urlname:'change' object.pk|admin_urlquote %}" class="button cancel-button">{% translate "Cancel" %}</a>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

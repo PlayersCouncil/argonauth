@@ -255,7 +255,7 @@ def test_an_account_with_no_links_is_deleted_with_its_sessions_and_in_the_admins
     admin = staff_browser()
     page = admin.get(f"/admin/accounts/user/{made.pk}/delete/").content.decode()
     assert "permission" not in page
-    admin.post(f"/admin/accounts/user/{made.pk}/delete/", {"post": "yes"})
+    admin.post(f"/admin/accounts/user/{made.pk}/delete/", {"post": "yes", "reason": "Asked to"})
     assert not User.objects.filter(pk=made.pk).exists()
     assert not _signed_in(elsewhere)
     assert not Item.objects.exists()
@@ -265,7 +265,7 @@ def test_an_account_with_no_links_is_deleted_with_its_sessions_and_in_the_admins
 
 def test_several_accounts_with_no_links_are_deleted_from_the_list():
     a, b = make_user("aaa"), make_user("bbb")
-    staff_browser().post("/admin/accounts/user/", {"action": "delete_selected", "_selected_action": [str(a.pk), str(b.pk)], "post": "yes"})
+    staff_browser().post("/admin/accounts/user/", {"action": "delete_selected", "_selected_action": [str(a.pk), str(b.pk)], "post": "yes", "reason": "Asked to"})
     assert not User.objects.filter(username__in=["aaa", "bbb"]).exists()
 
 
@@ -340,7 +340,7 @@ def test_the_account_log_is_in_sentences_with_the_codes_beside_them():
     AccountEvent.objects.create(user=frodo, kind="login_removed_by_admin", detail="admin:root. Reason: r. Dummy (x).")
     AccountEvent.objects.create(user=frodo, kind="something_new", detail="")
     page = staff_browser().get(f"/admin/accounts/accountevent/?user__id__exact={frodo.pk}").content.decode()
-    assert "An admin removed a connected login." in page and "login_removed_by_admin" in page
+    assert "root removed a connected login." in page and "login_removed_by_admin" in page  # the admin named (U4-09)
     assert sentence("something_new") == "something_new" and "something_new" in page
 
 

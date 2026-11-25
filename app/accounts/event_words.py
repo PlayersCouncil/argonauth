@@ -4,8 +4,12 @@ code. The codes stay visible beside the sentences, since the README and the Remo
 Two-Factor page refer to them by name.
 
 Sentences only, for admins reading about someone else's account: the line's detail (who,
-why, from what to what) is shown beside it.
+why, from what to what) is shown beside it. A line an admin's action wrote starts with
+"admin:<username>": that admin is named in the sentence, and the detail is shown without
+that prefix, starting with the reason where there is one (audit U4-09).
 """
+import re
+
 from django.utils.translation import gettext_lazy as _
 
 SENTENCES = {
@@ -32,7 +36,7 @@ SENTENCES = {
     "language_changed": _("The language changed."),
     "enabled": _("The account was switched on."),
     "disabled": _("The account was switched off."),
-    # An admin's actions: the detail names the admin and the reason
+    # An admin's actions, where the line does not say which admin (a command, say)
     "created_by_admin": _("An admin made this account."),
     "changed_by_admin": _("An admin changed the account's page."),
     "password_set_by_admin": _("An admin set a new password."),
@@ -47,7 +51,40 @@ SENTENCES = {
     "held_name_released_by_admin": _("An admin released the hold on an old username."),
 }
 
+# The same, naming the admin
+BY_ADMIN = {
+    "created_by_admin": _("%(admin)s made this account."),
+    "changed_by_admin": _("%(admin)s changed the account's page."),
+    "password_set_by_admin": _("%(admin)s set a new password."),
+    "password_disabled_by_admin": _("%(admin)s switched off password sign-in."),
+    "email_replaced_by_admin": _("%(admin)s replaced the email address."),
+    "login_removed_by_admin": _("%(admin)s removed a connected login."),
+    "username_changed_by_admin": _("%(admin)s changed the username."),
+    "username_request_approved": _("%(admin)s approved a username request."),
+    "two_factor_removed_by_admin": _("%(admin)s removed two-factor authentication."),
+    "link_added_by_admin": _("%(admin)s linked an old account."),
+    "link_removed_by_admin": _("%(admin)s unlinked an old account."),
+    "held_name_released_by_admin": _("%(admin)s released the hold on an old username."),
+}
 
-def sentence(kind):
-    """The plain sentence for a kind of line, or the kind itself if it has none."""
+# "admin:<username>", then ". ", ": " or the end of the line (accounts/admin_actions.py _line,
+# two_factor.remove, links/admin.py): usernames are letters, digits, "_" and "-"
+_BY = re.compile(r"^admin:(?P<admin>[\w-]+)(?:[.:] ?|$)")
+
+
+def admin_of(kind, detail):
+    """(the admin's username, the rest of the detail) for a line an admin's action wrote,
+    or (None, detail)."""
+    match = _BY.match(detail or "") if kind in BY_ADMIN else None
+    if match is None:
+        return None, detail
+    return match["admin"], detail[match.end():]
+
+
+def sentence(kind, detail=""):
+    """The plain sentence for a line, naming the admin where the line does; or the kind
+    itself if it has none."""
+    admin, _rest = admin_of(kind, detail)
+    if admin is not None:
+        return BY_ADMIN[kind] % {"admin": admin}
     return SENTENCES.get(kind, kind)

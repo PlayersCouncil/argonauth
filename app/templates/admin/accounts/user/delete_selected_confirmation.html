@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls i18n l10n %}
+{% comment %} The site's own page for deleting several accounts at once (audit U4-10), in place of Django's. {% endcomment %}
+{% block breadcrumbs %}
+    <div class="breadcrumbs">
+        <a href="{% url 'admin:index' %}">Home</a>
+        &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+        &rsaquo; Delete Selected Accounts
+    </div>
+{% endblock %}
+{% block content_title %}<h1>{% if protected or perms_lacking %}Cannot Delete These Accounts{% else %}Delete Selected Accounts{% endif %}</h1>{% endblock %}
+{% block content %}
+    {% if protected or perms_lacking %}
+        <p>These accounts can't be deleted:</p>
+        <ul>{{ protected|unordered_list }}{{ perms_lacking|unordered_list }}</ul>
+    {% else %}
+        <p>The accounts: {% for obj in queryset %}<strong>{{ obj.username }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+        {% include "admin/accounts/user/_delete_explain.html" %}
+        <form method="post" class="admin-action">
+            {% csrf_token %}
+            {% for obj in queryset %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk|unlocalize }}">{% endfor %}
+            <input type="hidden" name="action" value="delete_selected">
+            <input type="hidden" name="post" value="yes">
+            {% include "admin/accounts/user/_delete_reason.html" %}
+            <div class="submit-row">
+                <input type="submit" class="default" value="Delete">
+                <a href="{% url opts|admin_urlname:'changelist' %}" class="button cancel-button">{% translate "Cancel" %}</a>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

@@ -6,6 +6,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import AdminPasswordChangeForm
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.http import QueryDict
 from django.shortcuts import redirect, render
 from django.urls import path
 from django.utils.html import format_html
@@ -154,14 +155,15 @@ class PasswordForm(AdminPasswordChangeForm):
     def __init__(self, user, *args, **kwargs):
         super().__init__(user, *args, **kwargs)
         self.no_other_way = not user.socialaccount_set.exists()
-        if self.no_other_way and "usable_password" in self.fields:
-            self.fields["usable_password"].help_text = self.NO_OTHER_WAY
+        if self.no_other_way:
+            # Not offered at all where it is refused; the page says why, once (audit U4-15,
+            # templates/admin/accounts/user/change_password.html)
+            self.fields.pop("usable_password", None)
 
     def clean(self):
         if self.no_other_way and self.data.get("usable_password") == "false":
-            # On the field: Django's page shows only the fields' own errors
-            self.add_error("usable_password", self.NO_OTHER_WAY)
-            return self.cleaned_data
+            # A hand-made post: refused, and said once, above the form
+            raise ValidationError(self.NO_OTHER_WAY)
         return super().clean()
 
 
@@ -182,6 +184,31 @@ def _described(form):
             new = ", ".join(sorted(str(o) for o in (new or []))) or "none"
         parts.append(f"{name}: {old} -> {new}")
     return "; ".join(parts)
+
+
+DELETE_REASON_MAX = 200
+
+
+def _delete_reason(request):
+    return request.POST.get("reason", "").strip()[:DELETE_REASON_MAX]
+
+
+def _delete_selected(modeladmin, request, queryset):
+    """Django's "Delete selected" with the site's page and a required reason (audit U4-10),
+    and, when the admin's own account is among them, the answer an own-account action gets."""
+    from django.contrib.admin.actions import delete_selected
+
+    if request.POST.get("post") and not _delete_reason(request):
+        request.POST = request.POST.copy()
+        del request.POST["post"]  # shown again, asking for the reason
+        request.reason_missing = True
+    own = request.POST.get("post") and queryset.filter(pk=request.user.pk).exists()
+    response = delete_selected(modeladmin, request, queryset)
+    if response is None and own and not _still_signed_in(request):
+        return _signed_out_by_own_action(request, "Deleted the selected accounts, yours among them.")
+    if response is not None and hasattr(response, "context_data"):
+        response.context_data.update(reason_missing=getattr(request, "reason_missing", False), reason_max=DELETE_REASON_MAX)
+    return response
 
 
 def _still_signed_in(request):
@@ -235,6 +262,7 @@ class ArgonauthUserAdmin(UserAdmin):
     )
     change_form_template = "admin/accounts/user/change_form.html"
     change_password_form = PasswordForm
+    change_user_password_template = "admin/accounts/user/change_password.html"
 
     @admin.display(description="Two-Factor Authentication")
     def two_factor(self, obj):
@@ -283,6 +311,45 @@ class ArgonauthUserAdmin(UserAdmin):
             )
         return deleted, counts, set(), protected
 
+    # Delete, one account or several (audit U4-10): the site's own page, saying what goes and
+    # who is told, with a reason that is required and kept in the admin's history
+    delete_confirmation_template = "admin/accounts/user/delete_confirmation.html"
+    delete_selected_confirmation_template = "admin/accounts/user/delete_selected_confirmation.html"
+
+    def delete_view(self, request, object_id, extra_context=None):
+        extra_context = {**(extra_context or {}), "reason_max": DELETE_REASON_MAX}
+        if request.method == "POST" and not _delete_reason(request):
+            # Shown again, asking for the reason. The admin treats any non-empty POST as
+            # "confirmed", so the POST data has to go, not just the method (as links/admin.py).
+            request.method = "GET"
+            request.POST = QueryDict()
+            extra_context["reason_missing"] = True
+        return super().delete_view(request, object_id, extra_context)
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if "delete_selected" in actions:
+            _function, name, description = actions["delete_selected"]
+            actions["delete_selected"] = (_delete_selected, name, description)
+        return actions
+
+    def log_deletions(self, request, queryset):
+        """Django's history keeps each deletion: who, when, and the reason. It names the account
+        by its ID only: Delete takes the account's names out of the history as erasure does
+        (admin_actions.delete_account), and its own line must not put them back (W-21)."""
+        from django.contrib.admin.models import DELETION, LogEntry
+        from django.contrib.contenttypes.models import ContentType
+
+        content_type = ContentType.objects.get_for_model(self.model)
+        reason = _delete_reason(request)
+        return [
+            LogEntry.objects.create(
+                user_id=request.user.pk, content_type=content_type, object_id=str(obj.pk), object_repr=str(obj.pk),
+                action_flag=DELETION, change_message=f"Delete. Reason: {reason}",
+            )
+            for obj in queryset
+        ]
+
     def delete_model(self, request, obj):
         admin_actions.delete_account(obj)
 
@@ -290,6 +357,13 @@ class ArgonauthUserAdmin(UserAdmin):
         with transaction.atomic():
             for user in queryset:
                 admin_actions.delete_account(user)
+
+    def response_delete(self, request, obj_display, obj_id):
+        done = f"Deleted: {obj_display}. They have been signed out everywhere, and the sites they used are told."
+        if str(obj_id) == str(request.user.pk):
+            return _signed_out_by_own_action(request, done)
+        self.message_user(request, done, messages.SUCCESS)
+        return redirect("admin:accounts_user_changelist")
 
     def get_search_results(self, request, queryset, search_term):
         # Searching through emails and links joins tables: one row per person all the same.
@@ -456,17 +530,48 @@ class ReservedNameAdmin(LookOnly, admin.ModelAdmin):
         )
 
 
+class _WhatHappenedFilter(admin.SimpleListFilter):
+    """The Account Log's filter by kind of line, listed by the sentences, not the codes (U4-09)."""
+
+    title = _("What Happened")
+    parameter_name = "kind"
+
+    def lookups(self, request, model_admin):
+        kinds = AccountEvent.objects.order_by().values_list("kind", flat=True).distinct()
+        return sorted(((kind, event_words.sentence(kind)) for kind in kinds), key=lambda pair: str(pair[1]))
+
+    def queryset(self, request, queryset):
+        return queryset.filter(kind=self.value()) if self.value() else queryset
+
+
 @admin.register(AccountEvent)
 class AccountEventAdmin(LookOnly, admin.ModelAdmin):
-    """Sign-ins and changes, per account. Read-only. Each line is shown as a sentence,
-    with its code beside it (audit U3-08), and as a list on a phone (M3-06,
-    argonauth-admin.css)."""
+    """Sign-ins and changes, per account. Read-only. Each line is shown as a sentence that
+    names the admin where an admin did it, with its code beside it (audit U3-08, U4-09), and
+    as a list on a phone (M3-06, argonauth-admin.css). Looking at one account's log, the
+    account is not repeated on every line, so that the details (an admin's reasons) fit at
+    1024 px without a sideways scroll."""
 
-    list_display = ("at", "user", "what", "detail", "ip")
-    list_filter = ("kind",)
+    list_display = ("when", "user", "what", "details", "ip")
+    list_filter = (_WhatHappenedFilter,)
     search_fields = ("user__username", "user__email", "user__id", "detail", "ip")
     date_hierarchy = "at"
 
+    def get_list_display(self, request):
+        if "user__id__exact" in request.GET:
+            return tuple(name for name in self.list_display if name != "user")
+        return self.list_display
+
+    @admin.display(description="At", ordering="at")
+    def when(self, obj):
+        from django.utils import timezone
+
+        return timezone.localtime(obj.at).strftime("%Y-%m-%d %H:%M:%S %Z")
+
     @admin.display(description="What Happened", ordering="kind")
     def what(self, obj):
-        return format_html('{}<br><code class="event-kind">{}</code>', event_words.sentence(obj.kind), obj.kind)
+        return format_html('{}<br><code class="event-kind">{}</code>', event_words.sentence(obj.kind, obj.detail), obj.kind)
+
+    @admin.display(description="Detail")
+    def details(self, obj):
+        return event_words.admin_of(obj.kind, obj.detail)[1]

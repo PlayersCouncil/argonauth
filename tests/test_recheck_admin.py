@@ -239,7 +239,7 @@ def test_an_erased_shell_without_links_can_still_be_deleted():
 
     frodo = make_user()
     erase(frodo)
-    staff_browser().post(f"/admin/accounts/user/{frodo.pk}/delete/", {"post": "yes"})
+    staff_browser().post(f"/admin/accounts/user/{frodo.pk}/delete/", {"post": "yes", "reason": "Asked to"})
     assert not User.objects.filter(pk=frodo.pk).exists()
 
 

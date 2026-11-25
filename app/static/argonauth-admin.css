@@ -158,7 +158,8 @@ a.button.cancel-button:hover, a.button.cancel-button:focus { color: var(--gold-h
    value under the other with its column's name in front. */
 .model-accountevent #result_list code.event-kind { font-size: .8em; color: var(--text-dim); overflow-wrap: anywhere; }
 .model-accountevent #result_list td.field-ip { white-space: nowrap; }
-.model-accountevent #result_list td.field-detail { min-width: 14em; }
+.model-accountevent #result_list td.field-details { min-width: 14em; overflow-wrap: anywhere; }
+.model-accountevent #result_list td.field-when { white-space: nowrap; }
 .model-accountevent #result_list td.field-what { min-width: 14em; }
 @media (max-width: 60rem) {
   .model-accountevent #result_list,
@@ -166,13 +167,14 @@ a.button.cancel-button:hover, a.button.cancel-button:focus { color: var(--gold-h
   .model-accountevent #result_list tr,
   .model-accountevent #result_list th,
   .model-accountevent #result_list td { display: block; width: auto; min-width: 0; }
+  .model-accountevent #result_list td.field-when { white-space: normal; }
   .model-accountevent #result_list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .model-accountevent #result_list tr { padding: .6rem 0; border-bottom: 1px solid var(--line); }
   .model-accountevent #result_list th, .model-accountevent #result_list td { padding: .1rem 0; border: 0; white-space: normal; }
   .model-accountevent #result_list td:empty { display: none; }
-  .model-accountevent #result_list .field-at::before { content: "At: "; }
+  .model-accountevent #result_list .field-when::before { content: "At: "; }
   .model-accountevent #result_list .field-user::before { content: "Account: "; }
-  .model-accountevent #result_list .field-detail::before { content: "Detail: "; }
+  .model-accountevent #result_list .field-details::before { content: "Detail: "; }
   .model-accountevent #result_list .field-ip::before { content: "Address: "; }
   .model-accountevent #result_list th::before, .model-accountevent #result_list td::before { color: var(--text-dim); font-size: .85em; }
   .model-accountevent .results { overflow-x: visible; }

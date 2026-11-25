@@ -1,0 +1,16 @@
+{% comment %} What Delete does, for the single and the bulk Delete pages (audit U4-10). {% endcomment %}
+<p>
+    Delete removes the account and everything of its own: its email addresses, connected logins, two-factor
+    authentication, sessions and app sign-ins, recognised browsers, held old usernames, requests in the mod queue
+    and its account log. It is signed out everywhere at once. The Council sites it has signed in to are told it
+    was erased, and its ID is noted in the erasure list, so that a restore from an older backup removes it again.
+</p>
+<p>
+    The person is not emailed. The admin history keeps that you deleted it, with your reason and the account's ID;
+    its earlier entries about the account, and the reasons in the link log, are removed. Do not put their name or
+    address in the reason.
+</p>
+<p>
+    To remove someone's data because they asked, use <code>manage.py erase_account</code> instead: it keeps the
+    account's ID and its links, so that nobody else can claim their old accounts.
+</p>

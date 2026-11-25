@@ -1,0 +1,7 @@
+{% comment %} The required reason, for both Delete pages. {% endcomment %}
+{% if reason_missing %}<p class="errornote">Give a reason.</p>{% endif %}
+<div class="form-row">
+    <label for="delete-reason" class="required">Reason:</label>
+    <textarea id="delete-reason" name="reason" rows="3" cols="60" maxlength="{{ reason_max|default:200 }}" required></textarea>
+    <div class="help">Why the account is being deleted, and who asked. Kept in the admin history.</div>
+</div>
