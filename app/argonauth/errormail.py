@@ -96,6 +96,22 @@ class QuietClientErrors(logging.Filter):
         return record
 
 
+class WithoutSecretLinks(logging.Filter):
+    """For the console: Django names the path of a refused or failed request in its log line
+    ("Forbidden (CSRF cookie not set.): /accounts/password/reset/key/..."), and a reset or
+    confirmation link's path is itself the secret. Blanked here as gunicorn's access log
+    blanks it (argonauth/gunicorn_conf.py)."""
+
+    def filter(self, record):
+        from argonauth.gunicorn_conf import without_secrets
+
+        if isinstance(record.args, tuple) and record.args:
+            args = tuple(without_secrets(a) if isinstance(a, str) else a for a in record.args)
+            if args != record.args:
+                record = logging.makeLogRecord({**record.__dict__, "args": args})
+        return record
+
+
 def is_mailed(record):
     status = getattr(record, "status_code", None)
     return status is None or status >= 500

@@ -634,10 +634,12 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "filters": {"require_debug_false": {"()": "django.utils.log.RequireDebugFalse"},
-                "quiet_client_errors": {"()": "argonauth.errormail.QuietClientErrors"}},
+                "quiet_client_errors": {"()": "argonauth.errormail.QuietClientErrors"},
+                "without_secret_links": {"()": "argonauth.errormail.WithoutSecretLinks"}},
     "handlers": {
-        # A refused request (4xx) is one line here, without a traceback
-        "console": {"class": "logging.StreamHandler", "filters": ["quiet_client_errors"]},
+        # A refused request (4xx) is one line here, without a traceback; and the path of a
+        # reset or confirmation link is blanked, as in the access log
+        "console": {"class": "logging.StreamHandler", "filters": ["quiet_client_errors", "without_secret_links"]},
         # Replaces Django's own mail_admins handler: throttled, and never for a 4xx
         "mail_admins": {"level": "ERROR", "filters": ["require_debug_false"],
                         "class": "argonauth.errormail.ThrottledAdminEmailHandler"},

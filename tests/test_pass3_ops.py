@@ -623,3 +623,15 @@ def test_the_privacy_page_says_two_years_because_that_is_the_default():
 def test_a_second_factor_key_of_spaces_is_refused():
     refused = load({**PROD, "ARGONAUTH_MFA_KEY": " " * 60})
     assert refused.returncode != 0 and "ARGONAUTH_MFA_KEY" in refused.stderr
+
+
+def test_the_console_log_does_not_carry_a_reset_link_when_a_request_on_one_is_refused():
+    import logging
+
+    assert "without_secret_links" in django_settings.LOGGING["handlers"]["console"]["filters"]
+    record = logging.LogRecord("django.security.csrf", logging.WARNING, __file__, 1, "Forbidden (%s): %s",
+                               ("CSRF cookie not set.", "/accounts/password/reset/key/1-SEKRITKEY/"), None)
+    from argonauth.errormail import WithoutSecretLinks
+
+    shown = WithoutSecretLinks().filter(record)
+    assert shown.getMessage() == "Forbidden (CSRF cookie not set.): /accounts/password/reset/key/-/"
