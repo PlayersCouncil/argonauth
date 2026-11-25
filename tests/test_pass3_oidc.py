@@ -336,3 +336,42 @@ def test_save_refuses_a_near_spelling_of_an_existing_client():
          pytest.raises(CommandError, match="already a client"):
         call_command("client", "save", "GEMP", "--name", "X", "--redirect-uri", "https://x.example/cb", stdout=io.StringIO())
     assert Client.objects.get(pk="gemp").name == "Gemp"
+
+
+# --- R-27's remainder: a symbol with no ink, and stretched spaces ------------------------------
+
+@pytest.mark.parametrize("name", [
+    "\U0001D159", "\U0001D159\U0001D159", "Frodo\U0001D159",
+    "x" + " " * 38 + "y", "Frodo Baggins", "Frodo Baggins", "Frodo　Baggins", "Frodo Baggins",
+    "Frodo  Baggins", "x" + " " * 30 + "y",
+])
+def test_a_blank_symbol_and_stretched_or_unusual_spaces_are_refused(name):
+    from django.core.exceptions import ValidationError
+
+    from accounts.validators import plain_text
+
+    with pytest.raises(ValidationError):
+        plain_text(name)
+
+
+@pytest.mark.parametrize("name", ["Frodo Baggins", "Jean Pierre de la Tour", "李 小龍", "♫ Bard ♫", "x"])
+def test_names_with_single_ordinary_spaces_still_pass(name):
+    from accounts.validators import plain_text
+
+    plain_text(name)
+
+
+def test_sign_up_and_the_profile_say_how_to_space_a_name(client):
+    from accounts.models import User
+
+    from .helpers import sign_up
+
+    page = sign_up(Browser(), username="merry", email="merry@example.com", display_name="Merry　Brandybuck")
+    assert not User.objects.filter(username="merry").exists()
+    assert "Put one ordinary space between words." in page.content.decode()
+    user = make_user()
+    client.force_login(user)
+    client.post("/", {"display_name": "\U0001D159", "language": "en"})
+    client.post("/", {"display_name": "Frodo  Baggins", "language": "en"})
+    user.refresh_from_db()
+    assert user.display_name == "Frodo Baggins"
