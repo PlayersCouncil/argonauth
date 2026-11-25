@@ -114,3 +114,10 @@ def clear(scope, key):
 def delete_expired():
     """For housekeeping: returns how many counters went."""
     return _counts().filter(expires__lte=timezone.now()).delete()[0]
+
+
+def give_back(scope, key):
+    """Undo one use of (scope, key) counted by `hit` or `allow` in the current period: for a
+    use that was claimed before a slow check and then turned out not to be one of the uses
+    the limit is for (a right secret). Never takes a counter below zero."""
+    _counts().filter(name=_name(scope, key), expires__gt=timezone.now(), count__gt=0).update(count=F("count") - 1)

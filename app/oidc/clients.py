@@ -1,6 +1,8 @@
 """Creating and changing the apps that may sign people in. The only way in:
 `manage.py client` (and `seed_dev` locally) call these; the admin cannot."""
+import math
 import secrets
+import time
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -31,18 +33,30 @@ def lookup(client_id):
 
 # --- Checking an app's secret --------------------------------------------------------------
 # A client secret is stored as a deliberately slow password hash: checking one costs about
-# a tenth of a second and 100 MiB, and client IDs are public. So:
-#  - a secret just found right is remembered (as a keyed digest, never the secret) in the
-#    shared cache, and is let through without hashing or counting while remembered. The
-#    digest covers the stored hash, so rotating a client's secret forgets the old one at once.
-#    An app's right secret is therefore never refused for what others have done, as long as
-#    it has been used once within RIGHT_FOR (an app signing people in does that constantly);
-#  - every other check is counted BEFORE hashing, for this client from this address and for
-#    this client from everywhere (S-16): a burst cannot run more hashes than the limit, and
-#    neither can many addresses together. Counting per client and address means one app on
-#    a server with a stale secret uses up only its own allowance there, never another app's
-#    (S-10).
-RIGHT_FOR = 60 * 60  # seconds
+# a tenth of a second and 100 MiB, and client IDs are public. The rule (Ketura's Decision 6)
+# is that an app's right secret is never refused for anything another address sent, while
+# wrong secrets cannot buy an unbounded number of hashes. So:
+#  - a secret found right is remembered (as a keyed digest, never the secret) in the shared
+#    cache and let through without hashing or counting. The memory is renewed by use, so an
+#    app in use never loses it, and lasts RIGHT_FOR after its last use (Q-02). The digest
+#    covers the stored hash, so rotating a client's secret forgets the old one at once.
+#  - any other check is claimed BEFORE the hash against this client from this address (S-16):
+#    a burst from one address runs at most that many hashes. A check that turns out right is
+#    given back, so an app's own right calls never use up its address's allowance.
+#  - wrong secrets are also counted for this client from everywhere, after the hash; that
+#    count is only ever held against an address that has itself sent this client a wrong
+#    secret in the same period (Q-02). An address with no wrong secret for this client in
+#    the period (the app's own server, a new server after a rotation, the first call after
+#    the cache was emptied by a restore) is never refused because of other addresses, so a
+#    flood from elsewhere cannot keep a right secret out.
+# What bounds the hashing, per client and period: each address gets at most the per-address
+# limit; all addresses together get at most the per-client limit plus one first check for
+# each distinct address (cheap to have many of for IPv6, but each is also held by nginx). nginx's per-address pools sit in front, and the app runs four
+# threads, so at most four hashes are ever in flight (app/argonauth/hashers.py).
+# Counting per client and address also means one app on a server with a stale secret uses
+# up only its own allowance there, never another app's (S-10).
+RIGHT_FOR = 30 * 24 * 60 * 60  # seconds after its last use that a right secret is remembered
+_RENEW_AFTER = 10 * 60  # seconds: the memory is written again at most this often by use
 
 
 @dataclass(frozen=True)
@@ -57,27 +71,54 @@ def _remembered(client, secret):
 
 
 def is_remembered(client, secret):
-    """Was `secret` found to be `client`'s secret within the last RIGHT_FOR seconds? (No hash.)"""
-    return bool(secret) and bool(cache.get(_remembered(client, secret)))
+    """Was `secret` found to be `client`'s secret, and used, within the last RIGHT_FOR seconds?
+    (No hash.) Counts as a use: the memory is renewed."""
+    if not secret:
+        return False
+    key = _remembered(client, secret)
+    written = cache.get(key)
+    if not written:
+        return False
+    now = int(time.time())
+    if written is True or not isinstance(written, int) or now - written >= _RENEW_AFTER:
+        cache.set(key, now, RIGHT_FOR)
+    return True
+
+
+def _retry_after(scope, key):
+    from argonauth.ratelimit import seconds_left
+
+    return max(1, math.ceil(seconds_left(scope, key)))
 
 
 def check_secret(client, secret, address):
     """Is `secret` the secret of `client`, asked from `address` (ratelimit.address_key)?"""
-    from argonauth.ratelimit import allow
+    from argonauth.ratelimit import allow, give_back, hit, used
 
     if is_remembered(client, secret):
         return SecretCheck(True)
     limits = settings.CLIENT_SECRET_CHECKS
-    for scope, who, (limit, period) in (
-        ("client-secret-address", f"{client.pk}\0{address}", limits["per_address"]),
-        ("client-secret-client", client.pk, limits["per_client"]),
-    ):
-        if not allow(scope, who, limit, period):
-            return SecretCheck(False, retry_after=period)
-    if not client.check_secret(secret):
-        return SecretCheck(False)
-    cache.set(_remembered(client, secret), True, RIGHT_FOR)
-    return SecretCheck(True)
+    (per_address, period), (per_client, client_period) = limits["per_address"], limits["per_client"]
+    this_address = ("client-secret-address", f"{client.pk}\0{address}")
+    wrong_here = ("client-secret-wrong", f"{client.pk}\0{address}")
+    everywhere = ("client-secret-client", client.pk)
+    if not allow(*this_address, per_address, period):
+        return SecretCheck(False, retry_after=_retry_after(*this_address))
+    # Only an address that has itself been wrong for this client lately is held to what
+    # all the others did (and its check is claimed there before the hash, like its own)
+    suspect = used(*wrong_here) > 0
+    if suspect and not allow(*everywhere, per_client, client_period):
+        return SecretCheck(False, retry_after=_retry_after(*everywhere))
+    if client.check_secret(secret):
+        give_back(*this_address)
+        if suspect:
+            give_back(*everywhere)
+        cache.set(_remembered(client, secret), int(time.time()), RIGHT_FOR)
+        return SecretCheck(True)
+    hit(*wrong_here, period)
+    if not suspect:
+        hit(*everywhere, client_period)
+    return SecretCheck(False)
 
 
 def check_redirect_uri(uri):
@@ -160,7 +201,10 @@ def save_client(*, client_id, name, redirect_uris, system=None, visible=None, po
 
 
 def rotate_secret(client_id):
-    client = Client.objects.get(pk=client_id)
+    """A new secret for the client whose ID is exactly `client_id` (as `lookup`)."""
+    client = lookup(client_id)
+    if client is None:
+        raise Client.DoesNotExist(client_id)
     secret = secrets.token_urlsafe(48)
     client.set_secret(secret)
     client.save(update_fields=["secret"])

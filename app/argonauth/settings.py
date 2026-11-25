@@ -394,9 +394,10 @@ def _per_minute(name, default, scaled=False):
     return (count * (RATE_LIMIT_SCALE if scaled else 1), 60)
 
 
-# Client secrets checked (the slow hash) for one app: from one address, and from all
-# addresses together. A secret found right is remembered for an hour and not counted
-# again, so these limit wrong secrets in practice (oidc/clients.py, check_secret).
+# Client secrets checked (the slow hash) for one app: from one address; and wrong ones from
+# all addresses together, held only against addresses that have sent one. A secret found
+# right is remembered while in use and never counted, so these limit wrong secrets
+# (oidc/clients.py, check_secret).
 CLIENT_SECRET_CHECKS = {
     "per_address": _per_minute("ARGONAUTH_SECRET_CHECKS_PER_ADDRESS", 30, scaled=True),
     "per_client": _per_minute("ARGONAUTH_SECRET_CHECKS_PER_CLIENT", 120),

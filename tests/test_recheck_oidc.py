@@ -230,8 +230,8 @@ def test_a_right_secret_is_let_through_even_once_its_own_address_has_used_up_the
     settings.CLIENT_SECRET_CHECKS = {**settings.CLIENT_SECRET_CHECKS, "per_address": (3, 60)}
     make_client()
     assert token().status_code == 400  # GEMP redeems codes all the time: its secret is known right
-    # (that first check was one of the three; the right secret is not checked or counted again)
-    assert [token(secret="guess").status_code for _ in range(4)] == [401, 401, 429, 429]
+    # (a right secret uses up none of the three, and is not checked or counted again; Q-02)
+    assert [token(secret="guess").status_code for _ in range(4)] == [401, 401, 401, 429]
     assert token().status_code == 400
 
 
@@ -240,8 +240,9 @@ def test_a_refusal_says_when_to_come_back_in_plain_oauth_terms(settings):
     make_client()
     token(secret="guess")
     refused = token(secret="guess")
-    assert refused.status_code == 429 and refused["Retry-After"] == "60"
-    assert refused.json()["error"] == "temporarily_unavailable"
+    # The time actually left, and RFC 6749 5.2's least-wrong code for "not now" (Q-02, N3-T4-07)
+    assert refused.status_code == 429 and 59 <= int(refused["Retry-After"]) <= 60
+    assert refused.json()["error"] == "invalid_request"
 
 
 def test_a_burst_of_wrong_secrets_never_runs_more_hashes_than_the_limit(settings):
@@ -250,10 +251,13 @@ def test_a_burst_of_wrong_secrets_never_runs_more_hashes_than_the_limit(settings
     with hashes() as hashed:
         from_one = [token(secret="guess").status_code for _ in range(15)]
     assert hashed.call_count == 10 and from_one.count(429) == 5
-    # ...and many addresses together are held to the per-client limit
+    # ...and addresses that have been wrong are together held to the per-client limit. An
+    # address new to this app is never held to what others did (Q-02: it may be the app's own
+    # server after a rotation), so each gets its first check: the limit, plus one per address.
+    # Here the first three addresses fill the 15 left; the other seven get one each.
     with hashes() as hashed:
-        spread = [token(ip=f"2001:db8:{n:x}::1", secret="guess").status_code for n in range(40)]
-    assert hashed.call_count == 15 and spread.count(401) == 15
+        spread = [token(ip=f"2001:db8:{n:x}::1", secret="guess").status_code for n in range(10) for _ in range(5)]
+    assert hashed.call_count == 15 + 7 and spread.count(401) == 22
 
 
 def test_a_right_secret_is_hashed_once_and_then_remembered_until_the_secret_changes():

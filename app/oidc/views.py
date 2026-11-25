@@ -4,6 +4,7 @@ Everything else in oidc/urls.py is allauth's view, routed by hand so that only
 the flows the PC uses exist (mellon-plan 01, "What Is Switched Off").
 """
 import hashlib
+import re
 import secrets
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -168,6 +169,23 @@ class _ToApp(HttpResponse):
         self["Location"] = location
 
 
+# max_age is whole seconds in plain ASCII digits; anything else is refused to the app rather
+# than ignored (Q-19: `isdigit()` is true for "²", which `int()` then cannot read). Ten digits
+# is more than three hundred years.
+_MAX_AGE = re.compile(r"[0-9]{1,10}")
+
+
+def _max_age(params):
+    """The request's max_age in seconds, or None when it has none. Call only on a request
+    that passed _max_age_is_readable. (OIDC Core 3.1.2.1: an empty value is no value.)"""
+    value = params.get("max_age", "")
+    return int(value) if _MAX_AGE.fullmatch(value) else None
+
+
+def _max_age_is_readable(params):
+    return params.get("max_age", "") == "" or _MAX_AGE.fullmatch(params.get("max_age")) is not None
+
+
 def _freshness(request):
     """prompt=login, max_age and prompt=none (audit R-12, R-30; S-05). Returns a response
     to send instead of carrying on, or None.
@@ -185,8 +203,8 @@ def _freshness(request):
     prompts = request.GET.get("prompt", "").split()
     signed_in = request.user.is_authenticated
     at = authenticated_at(request) if signed_in else None
-    max_age = request.GET.get("max_age", "")
-    too_old = signed_in and max_age.isdigit() and (at is None or time.time() - at > int(max_age))
+    max_age = _max_age(request.GET)
+    too_old = signed_in and max_age is not None and (at is None or time.time() - at > max_age)
     if "none" in prompts:
         # OIDC Core 3.1.2.1: "none" with any other value is an error; and "none" means
         # nothing may be shown, so a sign-in that would have to be asked for is not given
@@ -286,6 +304,8 @@ def authorization(request):
         for name, (error, description) in _NOT_OFFERED.items():
             if name in params:
                 return _tell_app(params, error, description)
+        if not _max_age_is_readable(params):
+            return _tell_app(params, "invalid_request", "max_age must be a whole number of seconds, in digits 0 to 9.")
         if request.method == "GET":
             instead = _freshness(request)
             if instead is not None:
@@ -356,6 +376,25 @@ def logout(request):
     return allauth_views.logout(request)
 
 
+TOKEN_CHALLENGE = 'Basic realm="PC Account", charset="UTF-8"'
+
+
+def too_many_secret_checks(retry_after):
+    """The token endpoint's answer when this address has sent this app too many wrong secrets
+    to check another now. RFC 6749 5.2 has no error code for "not now": `invalid_request` is
+    the one that does not claim the secret, the code or the scope is wrong, and status 429
+    with Retry-After (RFC 6585) says what to do. docs/INTEGRATING.md, "Limits"."""
+    response = JsonResponse(
+        {
+            "error": "invalid_request",
+            "error_description": f"Too many wrong client secrets from this address. Try again in {retry_after} seconds.",
+        },
+        status=429,
+    )
+    response["Retry-After"] = str(retry_after)
+    return response
+
+
 class TokenView(allauth_views.TokenView):
     """allauth's token endpoint, issuing access and ID tokens only.
 
@@ -378,13 +417,19 @@ class TokenView(allauth_views.TokenView):
         refused = self._check_client(request)
         if refused is not None:
             return refused
-        return super().post(request)
+        response = super().post(request)
+        if response.status_code == 401:
+            # oauthlib challenges with Bearer, the scheme for calling an API with an access
+            # token. Here the client authenticates with Basic (or its secret in the body), and
+            # RFC 6749 5.2 has the 401 name the scheme the client used, or could have used.
+            response["WWW-Authenticate"] = TOKEN_CHALLENGE
+        return response
 
     def _check_client(self, request):
         """The app's secret, checked here once and limited before the slow hash, by the
         same rule as the Link API (clients.check_secret): a right secret is never refused
         for anything another app or address did, and wrong ones are counted per app and
-        address and per app (audit R-01; S-10, S-16). allauth then reads the answer from
+        address and per app (audit R-01; S-10, S-16, Q-02). allauth then reads the answer from
         its own per-request list of clients instead of hashing again, and that list holds
         only a client whose ID matches exactly (S-19). Returns a response to send instead,
         or None."""
@@ -399,12 +444,7 @@ class TokenView(allauth_views.TokenView):
             return None
         checked = clients.check_secret(client, secret, address_key(client_ip(request)))
         if checked.retry_after:
-            response = JsonResponse(
-                {"error": "temporarily_unavailable", "error_description": "Too many wrong client secrets. Try again later."},
-                status=429,
-            )
-            response["Retry-After"] = str(checked.retry_after)
-            return response
+            return too_many_secret_checks(checked.retry_after)
         right = checked.right
         client.check_secret = lambda offered: right and offered == secret
         return None
