@@ -26,12 +26,12 @@
                             {% endif %}
                         </td>
                         <td class="row-actions">
-                            {# Each button is offered only where it does something #}
+                            {# Each button is offered only where it does something. "Send Again": one name for one action, as on the sign-up's waiting page (U4-13) #}
                             {% if not address.verified %}
                                 <form method="post" action="{% url 'account_email' %}">
                                     {% csrf_token %}
                                     <input type="hidden" name="email" value="{{ address.email }}">
-                                    {% with wait=address.email|verification_wait %}<button type="submit" name="action_send" class="button secondary small"{% if wait %} data-countdown="{{ wait }}"{% endif %}>{% trans "Re-send Verification" %}</button>{% endwith %}
+                                    {% with wait=address.email|verification_wait %}<button type="submit" name="action_send" class="button secondary small"{% if wait %} data-countdown="{{ wait }}"{% endif %}>{% trans "Send Again" %}</button>{% endwith %}
                                 </form>
                             {% endif %}
                             {% if address.verified and not address.primary %}

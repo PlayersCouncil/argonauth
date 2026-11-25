@@ -511,7 +511,7 @@ def test_the_wrong_password_that_starts_a_wait_says_so_at_once():
     browser = Browser(REMOTE_ADDR=HOME)
     pages = [browser.post("/accounts/login/", {"login": "frodo", "password": WRONG}).content.decode() for _ in range(3)]
     assert "Try again in" not in pages[0] + pages[1]
-    assert "The username and/or password you specified are not correct. Try again in 1 second." in pages[2]
+    assert "That username or password is not correct. Try again in 1 second." in pages[2]
     assert 'data-countdown="1"' in pages[2] and 'data-countdown-words="0 seconds|1 second"' in pages[2]
     assert "Try again in" not in pages[0] and 'data-countdown' not in pages[0]
 

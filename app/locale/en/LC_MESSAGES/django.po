@@ -1,6 +1,7 @@
-# English, for one purpose: words from allauth and Django that appear on our pages in
-# sentence case are given here in Title Case, the same as our own (audit U-39;
-# Ketura, 2026-11-24). Add a pair when a page shows one. Rebuild the .mo after a change:
+# English, for one purpose: words from allauth and Django that appear on our pages are
+# given here in the site's own words, and labels in Title Case, the same as our own
+# (audit U-39; Ketura, 2026-11-24). Add a pair when a page shows one. Rebuild the .mo
+# after a change:
 #   python manage.py compilemessages -l en
 msgid ""
 msgstr ""
@@ -12,3 +13,70 @@ msgstr "Password (Again)"
 
 msgid "New Password (again)"
 msgstr "New Password (Again)"
+
+# --- allauth's sentences (audit U4-13) ---------------------------------------------
+# Sign-in, wrong username or password. "not correct" is kept: it is what the sign-in
+# checks look for, and it is plain.
+msgid "The username and/or password you specified are not correct."
+msgstr "That username or password is not correct."
+
+msgid "The email address and/or password you specified are not correct."
+msgstr "That email address or password is not correct."
+
+# Confirm It's You, a wrong password
+msgid "Incorrect password."
+msgstr "That isn't your password."
+
+# A wrong emailed code, or a wrong code from the authenticator app
+msgid "Incorrect code."
+msgstr "That code isn't right. Check it and try again."
+
+# Email Addresses
+msgid "Primary email address set."
+msgstr "That address is now your primary address."
+
+msgid "Confirmation email sent to %(email)s."
+msgstr "We've sent an email to %(email)s. Follow the link in it to confirm the address."
+
+msgid "Removed email address %(email)s."
+msgstr "%(email)s has been removed from your account."
+
+msgid "You cannot remove your primary email address (%(email)s)."
+msgstr "%(email)s is your primary address, so it can't be removed. Make another address primary first."
+
+msgid "Your primary email address must be verified."
+msgstr "Only a verified address can be your primary address."
+
+msgid "This email address is already associated with this account."
+msgstr "That address is already on your account."
+
+msgid "You cannot add more than %d email addresses."
+msgstr "You can't add more than %d email addresses."
+
+# Two-factor authentication is called that, and nothing else
+msgid "Authenticator app activated."
+msgstr "Two-factor authentication is on."
+
+msgid "Authenticator app deactivated."
+msgstr "Two-factor authentication is off."
+
+msgid "A new set of recovery codes has been generated."
+msgstr "You have new recovery codes. The old ones no longer work."
+
+# --- Django's, in the admin (audit U2-21) ------------------------------------------
+# The admin's labels are put in Title Case by its stylesheet (argonauth-admin.css);
+# these are the words themselves.
+msgid "last login"
+msgstr "last sign-in"
+
+msgid ""
+"Designates whether this user should be treated as active. Unselect this "
+"instead of deleting accounts."
+msgstr ""
+"Untick to switch the account off: they can no longer sign in. Do this rather than "
+"deleting the account."
+
+msgid ""
+"Designates that this user has all permissions without explicitly assigning "
+"them."
+msgstr "Can do everything in the admin, without being given each permission."
