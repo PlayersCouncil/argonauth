@@ -33,7 +33,7 @@ the `docker` folder:
 Sign up, open Mailpit, follow the verification link, sign in.
 
 The admin is at http://localhost:1630/admin: sign in as `admin` / `argonauth-dev-password`.
-Staff must use two-factor sign-in, so it then asks for a code. Either add the dev secret
+Staff must use two-factor authentication, so it then asks for a code. Either add the dev secret
 `ARGONAUTHDEVADMINSECRETAAAAAAAAA` to an authenticator app once, or ask for the current code:
 
     docker exec argonauth python manage.py dev_admin_code
@@ -186,6 +186,10 @@ All of these are also reachable from the droplet as `docker exec argonauth pytho
 | See who tried to claim what | Admin, Link events. Filter outcome "conflict" for accounts two people have claimed |
 | Answer a username change request | **Mod Queue** (top bar, for staff; `/moderation/`). Approve makes the change and emails the person; Decline emails them your note. Every new item is emailed to all staff. Addressed items stay under "Addressed" |
 | Remove someone's lost two-factor | Admin, Users, the person, **Remove Two-Factor** (shown while they have it on). A reason is required. See "Removing Someone's Two-Factor" below |
+| Help someone whose mailbox is gone | Admin, Users, the person, **Replace Email Address**. The address typed becomes the account's one address, verified, on the admin's word; the others are removed. Refused if another account has verified it. Both the old and the new address are told |
+| Remove a hijacked or unwanted provider login | Admin, Users, the person, **Remove Connected Login**. Refused if it is the person's only way in: give them a password first |
+| Rename someone | Admin, Users, the person, **Change Username** (the username on the form is read-only). The old name is held, exactly as after an approved request |
+| Delete an account | Only one with no links: unlink first (Links, Delete, with a reason). `erase_account` is the usual way to remove a person |
 | Reserve a word as a username | Add it to `RESERVED_USERNAMES` in settings, then `manage.py import_reserved_names`. Gemp player names are not reserved |
 | Remove someone's data on request | `manage.py erase_account <ID, username or email>`. Keeps a disabled shell with the ID and links |
 | Clear out never-verified sign-ups | `manage.py prune_unverified` (daily, by cron: `deploy/README.md`) |
@@ -196,15 +200,20 @@ Staff accounts cannot open the admin or the mod queue until they have switched o
 sign-in, and each browser is asked for a code before its first staff page (a browser that
 was signed in before two-factor was switched on is asked once, then carries on).
 
-**What the admin deliberately cannot do** (since the audit of 2026-11-23). Email addresses,
-connected logins and sessions can be looked at and not changed: an admin cannot mark an
-address verified, attach a Discord or Google login to someone, or see or replace anyone's
-authenticator, from a web form. Those were silent, unlogged ways into any account. What
-remains goes through paths that write the account log and email the person: disabling an
-account, **Remove Two-Factor**, and setting a password (Users, the person, the password
-form), which now records who did it and tells the person. The account's "Email address"
-field is a read-only copy of their primary address. To help someone whose verification
-mail never arrives, check the mail log first; there is no button to verify for them.
+**Whatever an admin does to an account is recorded on that account.** Every change made
+from the admin writes a line in the account's log with the admin's name: a save of the
+user form (which fields, from what to what), a password set or switched off, a link added
+or removed, and the four buttons (**Remove Two-Factor**, **Replace Email Address**,
+**Remove Connected Login**, **Change Username**), each of which asks for a reason, records
+it, and emails the person. Those lines are kept for good; the rest of the log is pruned
+after `ARGONAUTH_ACCOUNT_LOG_DAYS` (two years).
+
+**What the admin cannot do.** The rows of email addresses, connected logins and sessions
+can be looked at and not edited: an admin cannot mark an arbitrary address verified, attach
+a Discord or Google login to someone, or see or replace anyone's authenticator from a web
+form. Those were silent ways into any account. The account's "Email address" field is a
+read-only copy of the primary address. To help someone whose verification mail never
+arrives, check the mail log first; if the mailbox is gone, use Replace Email Address.
 
 The admin is Django's own, wearing the site's header, footer and colours
 (`app/templates/admin/base_site.html`, `app/static/argonauth-admin.css`). The link that reads

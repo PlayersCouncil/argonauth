@@ -186,7 +186,7 @@ def test_admin_removes_a_lost_two_factor_with_a_reason(page: Page, base_url, mem
     expect(row).to_contain_text("admin:admin: Browser test: lost phone")
     admin_page.go_back()
     admin_page.get_by_role("link", name="History").click()
-    expect(admin_page.locator("#change-history")).to_contain_text("Removed two-factor sign-in. Reason: Browser test")
+    expect(admin_page.locator("#change-history")).to_contain_text("Remove Two-Factor. Reason: Browser test")
 
     # The person is told, signs in with the password alone, and can set it up again
     _, text = mail.latest(member.email, subject="Two-Factor Authentication Was Removed From Your Account")

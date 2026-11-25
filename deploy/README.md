@@ -94,10 +94,12 @@ What it does beyond proxying:
 
 - Serves `/static/` straight from `/srv/argonauth/docker/static/`.
 - Limits each visitor's address to 30 requests a minute (with a burst of 15) on the pages
-  where passwords and codes are typed, and 10 a second everywhere else. The token, userinfo
-  and Link API paths, which the apps' own servers call, get 20 a second per address: room
-  for an app, a ceiling for a stranger. (The app itself cuts off an address that keeps
-  failing to authenticate there.)
+  where passwords and codes are typed, and 10 a second everywhere else. The paths the apps'
+  own servers call have two pools of their own, so that a burst of look-ups cannot refuse
+  sign-ins: the token and userinfo paths (10 a second per address, burst 50) and the Link
+  API (20 a second, burst 400). The four numbers are `ARGONAUTH_NGINX_*` in `docker/.env`;
+  after changing one, run `nginx-conf.sh` again and reload nginx. (The app itself counts
+  wrong app secrets, per app and per address.)
 - Counts an IPv6 visitor by their /64, as the app does.
 - Allows one address 20 connections at once, and gives a request 10 seconds to send its
   headers and each part of its body. Without this one address trickling request bodies
@@ -142,7 +144,7 @@ Everything that would otherwise collide is named after the instance:
 | Image | `<instance>:local` (so the two can run different versions of the code) |
 | Cron file, logrotate file, cron log | `/etc/cron.d/<instance>`, `/etc/logrotate.d/<instance>`, `/var/log/<instance>-cron.log` |
 | Backups | `<checkout>/backups/<instance>-<UTC time>.sql.gz` |
-| nginx rate-limit zones | `<instance>_general`, `<instance>_entrance` |
+| nginx rate-limit zones | `<instance>_general`, `<instance>_entrance`, `<instance>_token`, `<instance>_link_api` |
 | Browser cookies | The first keeps `sessionid` etc.; a named one uses `<instance>_sessionid` etc. |
 
 Kept apart by being in different folders: the database files, the collected static files, the

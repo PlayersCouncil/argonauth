@@ -348,3 +348,17 @@ def test_a_mail_held_back_by_the_days_allowance_is_said_so_on_the_page(client, s
         assert "No email was sent: too many have been asked for from your network today." in page
     assert len(mail.outbox) == 1
     assert "has caused too much mail today" in caplog.text
+
+
+def test_no_template_comment_runs_over_a_line_end_and_onto_the_page():
+    """A {# comment #} that spans lines is not a comment to Django: it is printed."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    spilled = [
+        f"{path.name}:{n}" for path in Path(settings.BASE_DIR, "templates").rglob("*.*")
+        for n, line in enumerate(path.read_text().splitlines(), 1)
+        if "{#" in line and "#}" not in line.split("{#", 1)[1]
+    ]
+    assert not spilled
