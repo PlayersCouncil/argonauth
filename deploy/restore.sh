@@ -179,8 +179,9 @@ echo "    cd $ROOT/docker && docker compose run --rm argonauth python manage.py 
 
 # The erasures made since the dump, to be made again before anyone can use those accounts
 if [ -r "$ERASURES" ]; then
-    # Only lines of the form the app writes (<time> <account ID>), each account once
-    PATTERN='^[0-9]{4}-[0-9][0-9]-[0-9][0-9]T[0-9:]+Z [0-9a-fA-F-]+$'
+    # Only lines of the form the app writes (<time> <account ID, a UUID>), each account once.
+    # Nothing shorter: erase_account also takes a username, and a username can be all hex digits.
+    PATTERN='^[0-9]{4}-[0-9][0-9]-[0-9][0-9]T[0-9:]+Z [0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
     if [ -n "$DUMP_TIME" ]; then
         AGAIN=$(grep -E "$PATTERN" "$ERASURES" | awk -v since="$DUMP_TIME" 'substr($1, 1, 16) >= since { print $2 }' | sort -u)
     else

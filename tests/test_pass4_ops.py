@@ -469,3 +469,14 @@ def test_with_no_site_addresses_the_where_to_next_row_is_not_shown(settings, cli
     make_user()
     body = client.post("/accounts/login/", {"login": "frodo", "password": PASSWORD}, follow=True).content.decode()
     assert "<h1>Profile</h1>" in body and "where-next" not in body
+
+
+@needs_sh
+def test_a_line_in_the_erasure_list_that_is_not_an_account_id_is_never_offered_for_erasure(droplet):
+    """K3 (Info): erase_account takes a username too, and a username may be all hex digits: a tampered
+    line naming one must not be printed as a command that would erase that live account."""
+    root, *_, restore = droplet
+    (root / "docker" / "secrets" / "erasures.log").write_text(
+        "2026-12-02T10:00:00Z deadbeef\n2026-12-02T10:00:00Z 22222222-2222-2222-2222-222222222222\n")
+    done, _ = restore(_dump())
+    assert "erase_account 22222222-2222-2222-2222-222222222222" in done.stdout and "deadbeef" not in done.stdout

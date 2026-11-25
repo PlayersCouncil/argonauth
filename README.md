@@ -69,6 +69,16 @@ A setting the app reads must appear in three places: both examples, and the `env
 list of the `argonauth` service. That list is deliberate: each container gets only the
 settings it needs, so the app never holds the database root password.
 
+No default and no example names a real site. The local example points at the local
+ecosystem as it runs on a dev machine (GEMP at http://localhost:17001/gemp-lotr/, RedBook at
+http://localhost:1300/, the reference client at http://localhost:1632); the wiki and the
+forum have no local address, and a site with no address is simply not offered after sign-in.
+The server example holds `example.org` placeholders, each to be replaced. On a server three
+values have no default at all: `ARGONAUTH_EMAIL_FROM` (the sender of every email) and
+`ARGONAUTH_CONTACT_EMAIL` (the address pages and emails tell people to write to), without
+which the app refuses to start, and `ARGONAUTH_NGINX_SSL_SNIPPET` (the droplet's nginx
+snippet with its certificate lines), without which `deploy/nginx-conf.sh` writes no site file.
+
 ## Tests
 
 Two suites.
