@@ -173,3 +173,54 @@ def test_the_reset_form_has_cancel_and_no_second_way_back(client):
     # A used link has no form and no Cancel: it keeps the way back
     used = _main(client.get("/accounts/password/reset/key/1-nonsense/").content.decode())
     assert "This Link Has Already Been Used Or Has Expired" in used and "Back To Sign In" in used
+
+
+# --- Security notices: the right remedy for an account with no password ---------------
+
+def _notice(user):
+    from allauth.account.adapter import get_adapter
+    from django.core import mail
+    from django.test import RequestFactory
+
+    from allauth.core import context
+
+    request = RequestFactory().get("/accounts/email/", HTTP_USER_AGENT="Mozilla/5.0 (Windows NT 10.0) Firefox/130.0")
+    request.user = user
+    with context.request_context(request):
+        get_adapter(request).send_notification_mail("account/email/email_deleted", user, {"deleted_email": "old@example.com"})
+    return mail.outbox[-1].body
+
+
+@pytest.mark.django_db
+def test_a_notice_to_an_account_with_a_password_says_reset_it():
+    body = _notice(make_user("frodo"))
+    assert "If this wasn't you, reset your password straight away" in body
+    assert "/accounts/password/reset/" in body
+
+
+@pytest.mark.django_db
+def test_a_notice_to_an_account_with_no_password_says_set_one_and_names_its_login():
+    from allauth.socialaccount.models import SocialAccount
+
+    sam = make_user("sam")
+    sam.set_unusable_password()
+    sam.save()
+    SocialAccount.objects.create(user=sam, provider="dummy", uid="1")
+    body = _notice(sam)
+    assert "reset your password" not in body
+    assert "You sign in with Dummy. If this wasn't you, set a password for your PC account straight away" in body
+    assert "/accounts/password/reset/" in body
+
+
+@pytest.mark.django_db
+def test_the_link_in_that_notice_does_set_a_first_password(client):
+    from allauth.socialaccount.models import SocialAccount
+    from django.core import mail
+
+    sam = make_user("sam")
+    sam.set_unusable_password()
+    sam.save()
+    SocialAccount.objects.create(user=sam, provider="dummy", uid="1")
+    mail.outbox.clear()
+    client.post("/accounts/password/reset/", {"email": "sam@example.com"})
+    assert len(mail.outbox) == 1 and "/accounts/password/reset/key/" in mail.outbox[0].body
