@@ -273,3 +273,23 @@ def test_pc_accounts_does_not_say_every_old_account_is_claimed(client):
     words = text(main(client.get("/linked/").content.decode()))
     assert "These legacy PC accounts have been claimed by you." in words
     assert "all been claimed" not in words
+
+
+# --- M2-07, M-17, U2-14: words that matched the desktop layout only; things to tap -----
+
+def test_the_profile_names_the_button_for_a_new_username_rather_than_where_it_sits():
+    words = text(main(signed_in_browser().get("/").content.decode()))
+    assert "beside it" not in words and "ask an admin with Request Username Change" in words
+
+
+def test_cancel_on_the_username_request_is_a_button_sized_link():
+    body = main(signed_in_browser().get("/username/").content.decode())
+    assert re.search(r'<a class="button secondary" href="/">Cancel</a>', body)
+
+
+def test_the_header_and_footer_links_are_made_tall_enough_to_tap_on_a_touch_screen():
+    from pathlib import Path
+
+    css = (Path(settings.BASE_DIR) / "static" / "bars.css").read_text()
+    touch = css.split("@media (pointer: coarse)", 1)[1]
+    assert ".top a:not(.brand)" in touch and ".foot .bar a" in touch

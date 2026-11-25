@@ -36,8 +36,12 @@
 .lang select { width: auto; padding: .2rem .4rem; margin: 0; font-size: var(--t-small); }
 .lang button { padding: .15rem .55rem; font-size: var(--t-small); }
 .queue-link .count { display: inline-block; min-width: 1.3em; padding: 0 .35em; text-align: center; color: var(--field); background: var(--gold); border-radius: 999px; font-weight: 700; }
-/* On a phone: big enough to hit, and at 16px so that iOS does not zoom the page on tapping it */
-@media (max-width: 46rem) { .lang select { font-size: 1rem; padding: .35rem .5rem; } }
+/* On a phone: big enough to hit, and at 16px so that iOS does not zoom the page on tapping
+   it. On any touch screen, so a phone held sideways and a tablet count too (M-16). */
+@media (max-width: 46rem), (pointer: coarse) { .lang select { font-size: 1rem; padding: .35rem .5rem; } }
+/* As wide as the language shown, not the longest one in the list, so that it fits beside
+   the title on a phone */
+@media (max-width: 46rem) { .lang select { max-width: 9rem; } }
 
 /* --- U-45: a long display name must not push the header onto more lines ---------
    The name is cut short with an ellipsis (its full text is still in the page), the
@@ -46,3 +50,26 @@
 .top .who { flex-wrap: wrap; min-width: 0; max-width: 100%; }
 .top .who a { white-space: nowrap; }
 .top-user { max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- On a phone: two short rows, not four (M-20, M2-02) -----------------------------
+   The title and Sign Out share the first row; the name (and a moderator's links) take
+   the second, whole. The dots between them go: when the row wrapped, a dot was left
+   dangling at the end of a line. */
+@media (max-width: 46rem) {
+  .top .bar { padding: .35rem 1rem; gap: .15rem .75rem; min-height: 0; }
+  .top .brand { font-size: 1.05rem; }
+  .top .sign-out { order: 1; }
+  .top .who { order: 2; flex-basis: 100%; gap: .2rem .9rem; }
+  .top .who .dot { display: none; }
+  .top-user { max-width: 100%; }
+}
+/* On a touch screen the header and footer links are tall enough to hit, without making
+   the bars any taller: the extra height is padding, taken back by a negative margin */
+@media (pointer: coarse) {
+  .top a:not(.brand), .foot .bar a {
+    display: inline-block;
+    padding: .7rem .35rem;
+    margin: -.7rem -.35rem;
+  }
+  .top .brand { padding: .6rem 0; margin: -.6rem auto -.6rem 0; }
+}

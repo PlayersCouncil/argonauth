@@ -110,10 +110,32 @@
     wrong.scrollIntoView({ block: "center" });
   }
 
+  // On a phone the section list sits above the page and fills much of a small screen:
+  // after choosing a section from it, the new page's heading is brought up to the top, so
+  // that what changed is in view (M2-02). Only when the heading would start low down.
+  document.addEventListener("click", function (event) {
+    if (event.target.closest && event.target.closest(".side a")) {
+      try { sessionStorage.setItem("argonauth-from-menu", "1"); } catch (e) { /* storage refused */ }
+    }
+  });
+  var fromMenu = false;
+  try {
+    fromMenu = sessionStorage.getItem("argonauth-from-menu") === "1";
+    sessionStorage.removeItem("argonauth-from-menu");
+  } catch (e) { /* storage refused */ }
+  var heading = document.querySelector("main h1");
+  if (fromMenu && heading && !whole && !wrong && window.matchMedia("(max-width: 46rem)").matches) {
+    var top = heading.getBoundingClientRect().top;
+    if (top > window.innerHeight / 3) {
+      window.scrollTo(0, window.scrollY + top - 16);
+      fromMenu = "scrolled";
+    }
+  }
+
   // The section list on a phone wraps; on anything in between that still scrolls it,
   // the current section is brought into view.
   var current = document.querySelector(".side a[aria-current]");
-  if (current && current.scrollIntoView) {
+  if (current && current.scrollIntoView && fromMenu !== "scrolled") {
     current.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 

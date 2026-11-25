@@ -17,7 +17,7 @@
                 {% endif %}
                 <span class="top-user" translate="no">{{ user.display_name }}</span>
             </span>
-            <a href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
+            <a class="sign-out" href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
         {% else %}
             {# Choosing a language is the action: there is no button #}
             <form class="lang" action="{% url 'set_language' %}" method="post">
