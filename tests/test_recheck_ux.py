@@ -323,3 +323,32 @@ def test_the_finished_reset_says_it_once_and_offers_one_way_on(client):
 def test_a_broken_sign_in_link_has_one_way_back(client):
     body = main(client.get("/identity/o/authorize?client_id=nobody&response_type=code").content.decode())
     assert body.count("Back To Sign In") == 1
+
+
+# --- U-40, U-49: the mod queue's log in whole sentences; a note box with a label -------
+
+def test_the_queue_log_is_whole_sentences_with_the_person_in_them():
+    from modqueue.models import Item
+
+    from .test_hardening import signed_in, staff_browser
+
+    frodo = make_user("frodo")
+    assert signed_in(frodo).post("/username/", {"username": "Strider", "reason": "Bree."}).status_code == 302
+    item = Item.objects.get()
+    browser = staff_browser()
+    browser.post(f"/moderation/{item.pk}/", {"action": "note", "note": "Looking."})
+    log = re.search(r'<ol class="queue-log">(.*?)</ol>', browser.get("/moderation/?status=all").content.decode(), re.S).group(1)
+    assert re.search(r'<strong translate="no">frodo</strong> asked', log)
+    assert re.search(r'<strong translate="no">\w+</strong> added a note', log)
+
+
+def test_the_note_box_has_a_label_that_stays_in_sight():
+    from modqueue.models import Item
+
+    from .test_hardening import signed_in, staff_browser
+
+    assert signed_in(make_user("frodo")).post("/username/", {"username": "Strider", "reason": "Bree."}).status_code == 302
+    body = staff_browser().get("/moderation/").content.decode()
+    item = Item.objects.get()
+    assert f'<label class="queue-note-label" for="note-{item.pk}">Note (Optional)</label>' in body
+    assert "placeholder=" not in re.search(r"<textarea[^>]*>", body).group(0)

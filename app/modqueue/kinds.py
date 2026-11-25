@@ -15,7 +15,7 @@ class Decision:
     key: str
     label: str
     run: callable
-    # How the item's log puts it: "<who> approved this"
+    # How the item's log puts it, a whole sentence: "{who} approved this"
     done: str = ""
     # Asked in the site's confirmation dialog before it is sent; "" for no question
     confirm: str = ""

@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -31,12 +32,14 @@ def staff_only(view):
 
 
 def _action_labels():
+    # Whole sentences, the person in {who}: a translation can put them where its
+    # language wants them (U-40)
     labels = {
-        queue.REQUESTED: _("asked"),
-        queue.ADDRESSED: _("marked this addressed"),
-        queue.REOPENED: _("reopened this"),
-        queue.NOTE: _("added a note"),
-        queue.WITHDRAWN: _("withdrew the request"),
+        queue.REQUESTED: _("{who} asked"),
+        queue.ADDRESSED: _("{who} marked this addressed"),
+        queue.REOPENED: _("{who} reopened this"),
+        queue.NOTE: _("{who} added a note"),
+        queue.WITHDRAWN: _("{who} withdrew the request"),
     }
     for kind in kinds.KINDS.values():
         for decision in kind.decisions:
@@ -72,7 +75,8 @@ def mod_queue(request):
         item.shown_title = item.kind_info.title_of(item)
         item.log = list(item.events.all())
         for event in item.log:
-            event.label = labels.get(event.action, event.action)
+            who = format_html('<strong translate="no">{}</strong>', event.user.username) if event.user else format_html("<strong>{}</strong>", _("System"))
+            event.sentence = format_html(str(labels.get(event.action, "{who}: " + event.action)), who=who)
     return render(
         request,
         "modqueue/queue.html",

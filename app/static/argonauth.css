@@ -390,6 +390,8 @@ main { overflow-wrap: break-word; }
 .queue-note { display: block; margin-top: .15rem; color: var(--text-dim); white-space: pre-wrap; overflow-wrap: anywhere; }
 .queue-act { max-width: none; margin: 0; }
 .queue-act textarea { margin: 0; resize: vertical; }
+.queue-note-label { display: block; margin-bottom: .3rem; font-weight: 600; font-size: var(--t-small); }
+.queue-act .help { display: block; margin-top: .3rem; color: var(--text-dim); font-size: var(--t-small); }
 .queue-act .actions { margin-top: .6rem; }
 .pager { display: flex; gap: 1rem; align-items: baseline; max-width: none; }
 
