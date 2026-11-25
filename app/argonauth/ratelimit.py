@@ -58,25 +58,53 @@ def blocked(scope, key, limit, period):
     return used(scope, key) >= limit
 
 
-def allow(scope, key, limit, period):
-    """Count one use of (scope, key); False once more than `limit` fall in one `period` seconds."""
+def hit(scope, key, period):
+    """Count one use of (scope, key) and return how many that makes in the current
+    `period` seconds (which began with the first)."""
     name = _name(scope, key)
     for _ in range(3):
         now = timezone.now()
         live = _counts().filter(name=name, expires__gt=now)
         if live.update(count=F("count") + 1):
             # Read after writing: every request sees at least its own addition
-            return (live.values_list("count", flat=True).first() or 1) <= limit
+            return live.values_list("count", flat=True).first() or 1
         fresh = {"count": 1, "expires": now + timedelta(seconds=period)}
         if _counts().filter(name=name, expires__lte=now).update(**fresh):
-            return limit >= 1
+            return 1
         try:
             with transaction.atomic():
                 _counts().create(name=name, **fresh)
-            return limit >= 1
+            return 1
         except IntegrityError:  # another request made the row first: count on it
             continue
-    return False
+    return None  # could not be counted: callers treat that as over any limit
+
+
+def allow(scope, key, limit, period):
+    """Count one use of (scope, key); False once more than `limit` fall in one `period` seconds."""
+    count = hit(scope, key, period)
+    return count is not None and count <= limit
+
+
+def seconds_left(scope, key):
+    """How long until the counter (or hold) for (scope, key) runs out; 0 if there is none."""
+    expires = _counts().filter(name=_name(scope, key), expires__gt=timezone.now()).values_list("expires", flat=True).first()
+    return max(0.0, (expires - timezone.now()).total_seconds()) if expires else 0.0
+
+
+def hold(scope, key, seconds):
+    """Mark (scope, key) as held for `seconds` from now, replacing any hold it had.
+    `seconds_left` then says how much of it remains."""
+    name, until = _name(scope, key), timezone.now() + timedelta(seconds=seconds)
+    for _ in range(3):
+        if _counts().filter(name=name).update(count=1, expires=until):
+            return
+        try:
+            with transaction.atomic():
+                _counts().create(name=name, count=1, expires=until)
+            return
+        except IntegrityError:
+            continue
 
 
 def clear(scope, key):

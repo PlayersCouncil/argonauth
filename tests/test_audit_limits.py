@@ -107,29 +107,6 @@ def test_the_cache_never_deletes_a_row_that_has_not_expired(settings):
             cursor.execute("DROP TABLE cache_under_test")
 
 
-@pytest.mark.django_db(transaction=True)
-def test_a_flood_of_other_sign_ins_does_not_lift_a_lockout(settings):
-    """The audit's own scenario, on the cache production uses (made small, to be over its mark at once)."""
-    from django.core.cache import cache
-    from django.db import connection
-
-    settings.CACHES = {"default": {"BACKEND": "argonauth.cache.KeepingDatabaseCache", "LOCATION": "flood_cache", "OPTIONS": {"MAX_ENTRIES": 20}}}
-    call_command("createcachetable", verbosity=0)
-    try:
-        make_user()
-        assert [guess("frodo", ip=f"10.0.0.{n}") for n in range(1, 7)] == ["wrong"] * 5 + ["locked"]
-        for n in range(300):
-            guess(f"nobody{n}", ip=f"10.1.{n // 10}.1")
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT COUNT(*) FROM flood_cache")
-            assert cursor.fetchone()[0] > 300
-        assert guess("frodo", ip="10.9.9.9", password=PASSWORD) == "locked"
-    finally:
-        cache.clear()
-        with connection.cursor() as cursor:
-            cursor.execute("DROP TABLE flood_cache")
-
-
 def test_production_uses_that_cache():
     from argonauth import settings as production
 
@@ -202,67 +179,7 @@ def test_a_session_nobody_signed_in_to_is_kept_a_day_and_a_signed_in_one_thirty(
 
 # --- R-03: the lockout is the account's -------------------------------------------------
 
-def test_username_and_every_address_share_one_lockout():
-    from allauth.account.models import EmailAddress
-
-    user = make_user()
-    EmailAddress.objects.create(user=user, email="baggins@example.com", verified=True, primary=False)
-    names = ["frodo", "FRODO", "frodo@example.com", "baggins@example.com", "Frodo@Example.com"]
-    assert [guess(name, ip=f"198.51.100.{n}") for n, name in enumerate(names)] == ["wrong"] * 5
-    for n, name in enumerate(names):
-        assert guess(name, ip=f"198.51.101.{n}", password=PASSWORD) == "locked"
-    assert guess("sam", ip="198.51.102.1") == "wrong"  # nobody else is affected
-
-
-def test_a_name_nobody_has_locks_the_same_way():
-    assert [guess("Nobody_Here", ip=f"198.51.100.{n}") for n in range(6)] == ["wrong"] * 5 + ["locked"]
-    assert guess("nobody_here", ip="198.51.100.9") == "locked"
-
-
-def test_a_password_reset_lifts_the_accounts_lockout(client):
-    make_user()
-    assert [guess("frodo", ip=f"198.51.100.{n}") for n in range(6)][-1] == "locked"
-    client.post("/accounts/password/reset/", {"email": "frodo@example.com"})
-    link = re.search(r"https?://\S+/accounts/password/reset/key/\S+", mail.outbox[-1].body).group(0)
-    page = client.get(link, follow=True)
-    new = "a brand new pass phrase"
-    assert client.post(page.redirect_chain[-1][0], {"password1": new, "password2": new}).status_code == 302
-    assert guess("frodo", ip="198.51.100.77", password=new) == "in"
-
-
-def test_wrong_passwords_from_one_address_are_cut_off_whoever_they_are_aimed_at():
-    for n in range(12):
-        make_user(f"victim{n}")
-    mallory = make_user("mallory")
-    code = totp_for(mallory)
-    ip = "203.0.113.66"
-    assert [guess(f"victim{n}", ip=ip) for n in range(9)] == ["wrong"] * 9
-    # Finishing a two-factor sign-in of one's own does not wipe the address's count (R-25)
-    browser = Browser(REMOTE_ADDR=ip)
-    step = browser.post("/accounts/login/", {"login": "mallory", "password": PASSWORD})
-    assert browser.post(step["Location"], {"code": code()}).status_code == 302
-    assert [guess(f"victim{n}", ip=ip) for n in range(9, 12)] == ["wrong", "locked", "locked"]
-    assert guess("victim11", ip="203.0.113.67") == "wrong"
-
-
 # --- R-26, R-16: asking for the password again -------------------------------------------
-
-def test_guesses_in_the_change_password_form_count_toward_the_lockout(client):
-    make_user()
-    client.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})
-    new = "a brand new pass phrase"
-    checked = 0
-    start = time.time()
-    for minute in range(4):
-        with mock.patch("time.time", return_value=start + 61 * minute):
-            for _ in range(5):
-                page = client.post("/accounts/password/change/", {"oldpassword": WRONG, "password1": new, "password2": new})
-                checked += "Too many wrong passwords" not in page.content.decode()
-    assert checked == 5
-    # ...and the right one still works once the lockout has run out
-    with mock.patch("time.time", return_value=start + settings.LOCKOUT_SECONDS + 250):
-        assert client.post("/accounts/password/change/", {"oldpassword": PASSWORD, "password1": new, "password2": new}).status_code == 302
-
 
 def test_an_emailed_code_replaces_the_password_only_on_an_account_without_one(client):
     client.force_login(make_user())

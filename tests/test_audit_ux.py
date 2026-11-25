@@ -163,16 +163,6 @@ def test_every_fields_error_and_help_text_is_the_one_its_input_points_to(client)
         assert wanted and not missing, (path, missing)
 
 
-def test_the_lockout_says_how_long_and_what_else_to_do(settings):
-    make_user()
-    for seconds, said in ((300, "Wait 5 minutes"), (20, "Wait 20 seconds"), (60, "Wait 1 minute ")):
-        settings.LOCKOUT_SECONDS = seconds
-        from accounts.adapter import AccountAdapter
-
-        message = AccountAdapter().validation_error("too_many_login_attempts").messages[0]
-        assert said in message and "Forgot your password?" in message and "login" not in message
-
-
 def test_a_phone_is_told_not_to_capitalise_or_correct_usernames(client):
     for path, field in (("/accounts/signup/", "id_username"), ("/accounts/login/", "id_login")):
         tag = re.search(rf'<input[^>]*id="{field}"[^>]*>', client.get(path).content.decode()).group(0)

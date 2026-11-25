@@ -226,7 +226,7 @@ if RATE_LIMIT_SCALE != 1 and not LOCAL:
     raise ImproperlyConfigured("ARGONAUTH_RATE_LIMIT_SCALE is for local development only")
 
 
-# How long an account stays locked after five wrong passwords or codes.
+# How long the second step of a sign-in stays shut after five wrong codes.
 # Shortened only on a dev machine, so the browser tests can watch it lapse.
 LOCKOUT_SECONDS = int(env("ARGONAUTH_LOCKOUT_SECONDS", "300"))
 if LOCKOUT_SECONDS != 300 and not LOCAL:
@@ -244,8 +244,8 @@ def _ip(count, period):
 ACCOUNT_RATE_LIMITS = {
     "signup": _ip(10, "m"),
     "login": _ip(30, "m"),
-    # Wrong passwords or codes: five per account every five minutes. The account is the
-    # one the sign-in resolves to (accounts/adapter.py). Per address: LOGIN_FAILURES_PER_ADDRESS.
+    # Wrong second-factor codes: five per account every five minutes. (Wrong passwords
+    # are not counted by allauth at all: accounts/throttle.py.)
     "login_failed": f"5/{LOCKOUT_SECONDS}s/key",
     "reset_password": f"{_ip(10, 'm')},3/m/key",
     "reset_password_from_key": _ip(20, "m"),
@@ -256,8 +256,21 @@ ACCOUNT_RATE_LIMITS = {
     "confirm_email": f"1/{RESEND_SECONDS}s/key",
 }
 
-# Wrong passwords from one address, whoever they were aimed at (limit, seconds)
-LOGIN_FAILURES_PER_ADDRESS = (10 * RATE_LIMIT_SCALE, 60)
+# Wrong passwords (accounts/throttle.py). The first few for a name from one network address
+# cost nothing; each one after that must wait before the next try: 1 second, 2, 4 ... up to
+# PASSWORD_WAIT_MAX. The count is forgotten PASSWORD_WRONG_MEMORY seconds after the first
+# wrong one, or at once when the right password is given.
+PASSWORD_FREE_TRIES = 3
+PASSWORD_WAIT_MAX = 60
+PASSWORD_WRONG_MEMORY = 60 * 60
+# The backstop against guessing at one name from many addresses (limit, seconds): past
+# this, the name waits PASSWORD_WAIT_MAX between tries from anywhere. Far above what one
+# person mistyping could reach.
+PASSWORD_WRONG_ANYWHERE = (100, 60 * 60)
+# Wrong passwords from one address, whoever they were aimed at (limit, seconds): against
+# trying a few passwords on each of many names. Everyone behind that address shares it,
+# so it is loose, short, and says so when it refuses.
+LOGIN_FAILURES_PER_ADDRESS = (20 * RATE_LIMIT_SCALE, 60)
 # Which proofs "enter your password again" accepts, pinned so that an allauth upgrade
 # cannot add one. The emailed code is only for accounts with no password: accounts/adapter.py.
 ACCOUNT_REAUTHENTICATION_METHODS = ["password", "code", "mfa"]

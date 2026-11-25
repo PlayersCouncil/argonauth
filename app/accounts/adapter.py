@@ -1,9 +1,7 @@
 import logging
-import unicodedata
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.sites.shortcuts import get_current_site
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import translation
@@ -14,9 +12,9 @@ from allauth.account.internal.userkit import get_user_by_username
 
 from allauth.account.adapter import DefaultAccountAdapter
 
-from argonauth.ratelimit import address_key, allow, blocked, client_ip
+from argonauth.ratelimit import address_key, allow, client_ip
 
-from . import emails, verification
+from . import emails, throttle, verification
 from .reserved import check_username_available
 
 
@@ -38,8 +36,8 @@ def accounts_signing_in(credentials):
 class AccountAdapter(DefaultAccountAdapter):
     def validation_error(self, code, *args):
         if code == "too_many_login_attempts":
-            # allauth's sentence ("Too many failed login attempts. Try again later.") gave
-            # no time and no way forward, and people kept trying
+            # Raised by allauth for too many wrong second-factor codes. Its own sentence
+            # ("Too many failed login attempts. Try again later.") gave no time, and people kept trying
             wait = settings.LOCKOUT_SECONDS
             how_long = (
                 ngettext("%(n)d minute", "%(n)d minutes", wait // 60) % {"n": wait // 60}
@@ -47,41 +45,52 @@ class AccountAdapter(DefaultAccountAdapter):
                 else ngettext("%(n)d second", "%(n)d seconds", wait) % {"n": wait}
             )
             return ValidationError(
-                _("Too many wrong passwords. Wait %(time)s and try again, or use \"Forgot your password?\".")
-                % {"time": how_long},
-                code=code,
+                _("Too many wrong codes. Wait %(time)s and try again.") % {"time": how_long}, code=code,
             )
         return super().validation_error(code, *args)
 
     # --- Wrong passwords ---------------------------------------------------------
-    # Five wrong passwords lock an ACCOUNT for five minutes, however it was named. allauth
-    # counts by the text typed, so the username, each email address, and every spelling the
-    # database treats as equal (FRODO, frodó) each had five guesses of their own (audit
-    # R-03). A name that belongs to nobody is counted by its text, so that it behaves the same.
-    def _get_login_attempts_cache_key(self, request, **credentials):
-        found = accounts_signing_in(credentials)
-        if found:
-            return f"{get_current_site(request).domain}:account:{found[0].pk}"
-        typed = credentials.get("email", credentials.get("username", ""))
-        return f"{get_current_site(request).domain}:{unicodedata.normalize('NFKC', typed).casefold()}"
+    # A wait that grows with each wrong password, counted by the name typed and where it
+    # was typed from: accounts/throttle.py has the rules and the reasons. Every password
+    # check on the site comes through `authenticate` here (sign-in; `reauthenticate`, which
+    # "Confirm It's You" and Change Password use; the "you already have an account" page).
+    def _wait_error(self, seconds, network=False):
+        how_long = ngettext("%(n)d second", "%(n)d seconds", seconds) % {"n": seconds}
+        if network:
+            # Said as it is: on a shared connection (a venue, a campus) these were probably
+            # someone else's wrong passwords, and "you got it wrong" would be untrue
+            sentence = _("Too many wrong passwords have come from your network. Try again in %(time)s.")
+        else:
+            sentence = _("Too many wrong passwords. Try again in %(time)s, or use \"Forgot your password?\".")
+        return ValidationError(sentence % {"time": how_long}, code="too_many_login_attempts")
 
-    # Wrong passwords from one address, whoever they were aimed at. Counted here and not in
-    # allauth's "login_failed" limit, which is wiped whole (this part included) whenever
-    # someone finishes a two-factor sign-in or a password reset from that address (audit R-25).
     def pre_authenticate(self, request, **credentials):
-        if blocked("login-failed", address_key(client_ip(request)), *settings.LOGIN_FAILURES_PER_ADDRESS):
-            raise self.validation_error("too_many_login_attempts")
-        super().pre_authenticate(request, **credentials)
+        # Refused at once, before any hashing and without being counted. allauth's own
+        # count of failed sign-ins is not used for passwords (so no call to super).
+        seconds = throttle.seconds_to_wait(request, credentials)
+        if seconds:
+            raise self._wait_error(seconds)
+        seconds = throttle.network_seconds_to_wait(request)
+        if seconds:
+            log.warning("Sign-in refused: too many wrong passwords from %s", throttle.ratelimit.address_key(client_ip(request)))
+            raise self._wait_error(seconds, network=True)
+
+    def authenticate(self, request, **credentials):
+        user = super().authenticate(request, **credentials)
+        if user is not None:
+            throttle.right(request, credentials)
+        return user
 
     def authentication_failed(self, request, **credentials):
-        allow("login-failed", address_key(client_ip(request)), *settings.LOGIN_FAILURES_PER_ADDRESS)
-        # In the account log, so that "was that me?" can be answered. At most five per
-        # lockout period: after that the attempts are refused before they get here.
+        throttle.wrong(request, credentials)
+        # In the account log, so that "was that me?" can be answered. Bounded by the waits:
+        # once they reach a minute, at most one a minute for each place it is tried from.
         from .events import record
 
         for user in accounts_signing_in(credentials)[:1]:
-            record(user, "wrong_password", request=request)
-        super().authentication_failed(request, **credentials)
+            # ...and by this, so that guesses from many places cannot fill the log either
+            if allow("wrong-password-logged", user.pk, 5, 300):
+                record(user, "wrong_password", request=request)
 
     # --- "Enter your password again" ------------------------------------------------
     def get_reauthentication_methods(self, user):

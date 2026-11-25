@@ -40,6 +40,11 @@ def _step_completed(sender, request, user, method, **kwargs):
 @receiver(account_signals.user_signed_up)
 def _signed_up(sender, request, user, **kwargs):
     record(user, "signed_up", request=request)
+    # At most two sign-ups wait on one unverified address: this one may push out an older
+    from . import emails
+
+    if user.email:
+        emails.drop_older_waiting_sign_ups(user.email, keep=user)
 
 
 @receiver(account_signals.password_changed)
@@ -55,6 +60,11 @@ def _password_set(sender, request, user, **kwargs):
 @receiver(account_signals.password_reset)
 def _password_reset(sender, request, user, **kwargs):
     record(user, "password_reset", request=request)
+    # Whatever wrong passwords were counted against this account's names are forgotten:
+    # the person has just proved they are the owner (accounts/throttle.py)
+    from . import throttle
+
+    throttle.forget(request, user)
 
 
 @receiver(account_signals.email_confirmed)
