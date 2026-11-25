@@ -1,8 +1,8 @@
 {% extends "account/base_entrance.html" %}
 {% load i18n allauth argonauth %}
-{% block head_title %}{% trans "Verify Your Email Address" %}{% endblock head_title %}
+{% block head_title %}{% if waiting.replaced %}{% trans "This Sign-Up Was Replaced" %}{% else %}{% trans "Verify Your Email Address" %}{% endif %}{% endblock head_title %}
 {% block content %}
-    <h1>{% trans "Verify Your Email Address" %}</h1>
+    <h1>{% if waiting.replaced %}{% trans "This Sign-Up Was Replaced" %}{% else %}{% trans "Verify Your Email Address" %}{% endif %}</h1>
     {% comment %}
         What is said here depends only on the send (accounts/verification.py), never on whether
         the address has an owner. data-waiting-status: the script asks every few seconds whether
@@ -22,6 +22,9 @@
     {% elif waiting.mail == "soon" %}
         {# Another mail went to the address within the minute, so this sign-up's did not go (U2-20, M3-07) #}
         <p>{% blocktranslate with email=waiting.email %}No email has gone to <strong translate="no">{{ email }}</strong> for this sign-up yet: one went to that address less than a minute ago. Press Send Again when it's ready to send one for this sign-up.{% endblocktranslate %}</p>
+    {% elif waiting.code %}
+        {# The code, typed here, is the way to finish in this browser; the link elsewhere asks for a password (M4-07) #}
+        <p>{% blocktranslate with email=waiting.email app=waiting.app %}We have sent an email with a code to <strong translate="no">{{ email }}</strong>. Type the code below to carry on to <strong translate="no">{{ app }}</strong>. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
     {% else %}
         <p>{% blocktranslate with email=waiting.email %}We have sent an email to <strong translate="no">{{ email }}</strong>. Follow the link in it to finish. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
     {% endif %}
@@ -33,7 +36,7 @@
             <div class="field{% if code_error %} has-error{% endif %}">
                 <label for="id_verification_code">{% trans "Code From The Email" %}</label>
                 {% if code_error %}<ul class="errorlist" id="id_verification_code_error" role="alert"><li>{{ code_error }}</li></ul>{% endif %}
-                <input type="text" name="code" id="id_verification_code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required aria-describedby="{% if code_error %}id_verification_code_error {% endif %}id_verification_code_helptext"{% if code_error %} aria-invalid="true"{% endif %}>
+                <input type="text" name="code" id="id_verification_code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required{% if code_typed %} value="{{ code_typed }}"{% endif %} aria-describedby="{% if code_error %}id_verification_code_error {% endif %}id_verification_code_helptext"{% if code_error %} aria-invalid="true"{% endif %}>
                 <span class="help" id="id_verification_code_helptext">{% if waiting.app %}{% blocktranslate with app=waiting.app %}Enter it here to carry straight on to <strong translate="no">{{ app }}</strong>.{% endblocktranslate %}{% endif %}</span>
             </div>
             <div class="actions">
@@ -46,8 +49,8 @@
     {% elif waiting.code_gone %}
         <p class="notice">{% trans "That code can no longer be used. Press Send Again for a new one." %}</p>
     {% endif %}
-    {% if waiting %}
-        {# Sends it again; waits out the time between sends, counting down (argonauth.js) #}
+    {% if waiting and not waiting.held_today %}
+        {# Sends it again; waits out the time between sends, counting down (argonauth.js). Not while the day's allowance holds the mail back: nothing could be sent (U4-12) #}
         <form method="post" action="{% url 'verification_send_again' %}">
             {% csrf_token %}
             {% if waiting.mail == "sent" %}<p>{% trans "Nothing after a minute or so?" %}</p>{% endif %}

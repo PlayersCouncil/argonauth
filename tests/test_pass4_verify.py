@@ -389,3 +389,67 @@ def test_a_social_sign_up_on_the_way_into_an_app_gets_the_code_and_the_app_named
     done = laptop.post("/accounts/confirm-email/code/", {"code": code.group(1)})
     assert done["Location"] == onward  # straight on into the app
     assert laptop.session["_auth_user_id"] == str(User.objects.get(username="Social821").pk)
+
+
+# --- The waiting page: M4-07, U4-12, U4-08, and a wrong code kept in its box ------------------
+
+WAITING = "/accounts/confirm-email/"
+
+
+def _into_app(username, email):
+    make_client()
+    browser = Browser(REMOTE_ADDR="198.51.100.90")
+    onward = _next_for_app(browser)
+    sign_up(browser, username=username, email=email, next=onward)
+    return browser
+
+
+def test_with_a_code_box_the_waiting_page_leads_with_the_code():
+    browser = _into_app("Coder", "coder@example.org")
+    page = browser.get(WAITING).content.decode()
+    assert "We have sent an email with a code to <strong translate=\"no\">coder@example.org</strong>. Type the code below to carry on to <strong translate=\"no\">Gemp</strong>." in page
+    assert "Follow the link in it to finish" not in page
+    # ...and with no app, the link is the way, as before
+    direct = Browser()
+    sign_up(direct, username="Direct", email="direct@example.org")
+    assert "Follow the link in it to finish" in direct.get(WAITING).content.decode()
+
+
+def test_a_wrong_code_stays_in_its_box():
+    browser = _into_app("Typo", "typo@example.org")
+    browser.post("/accounts/confirm-email/code/", {"code": "123457"})
+    page = browser.get(WAITING).content.decode()
+    assert "That isn&#x27;t the code from the email" in page or "That isn't the code from the email" in page
+    assert re.search(r'id="id_verification_code"[^>]*value="123457"', page)
+    # said once: the next look is clean
+    assert 'value="123457"' not in browser.get(WAITING).content.decode()
+
+
+def test_with_the_mail_held_back_neither_send_again_nor_carry_on_is_offered(settings):
+    settings.MAIL_CAUSED_PER_ADDRESS = (0, 86400)
+    browser = Browser(REMOTE_ADDR="198.51.100.91")
+    sign_up(browser, username="Held", email="held@example.org")
+    page = browser.get(WAITING).content.decode()
+    assert "No email was sent" in page
+    assert "Send Again" not in page and "Carry on here" not in page
+    # Once mail can go again (tomorrow), Send Again is back
+    settings.MAIL_CAUSED_PER_ADDRESS = (100, 86400)
+    assert "Send Again" in browser.get(WAITING).content.decode()
+
+
+def test_register_again_after_a_replaced_sign_up_has_the_address_and_display_name_filled_in():
+    first = Browser(REMOTE_ADDR="198.51.100.92")
+    sign_up(first, username="First", email=X, display_name="Elanor Gamgee")
+    for n in range(2):
+        cache.clear()
+        sign_up(Browser(REMOTE_ADDR=f"198.51.100.{93 + n}"), username=f"Newer{n}", email=X)
+    waiting_page = first.get(WAITING).content.decode()
+    assert "<h1>This Sign-Up Was Replaced</h1>" in waiting_page
+    form = first.get("/accounts/signup/").content.decode()
+    assert re.search(r'name="email" value="someone@example.org"', form)
+    assert re.search(r'name="display_name" value="Elanor Gamgee"', form)
+    assert not re.search(r'name="username" value=', form)
+    # A browser whose sign-up was not replaced gets an empty form
+    other = Browser()
+    sign_up(other, username="Waiting", email="waiting@example.org")
+    assert 'value="waiting@example.org"' not in other.get("/accounts/signup/").content.decode()

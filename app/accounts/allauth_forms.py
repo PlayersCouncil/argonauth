@@ -68,6 +68,7 @@ class TakenMeansVerified:
         and whether the address has an owner ("taken") or the form was a bot's ("decoy").
         Read by accounts/verification.py, waiting_on."""
         request.argonauth_signup_email = (self.cleaned_data.get("email") or "").strip()
+        request.argonauth_signup_display_name = self.cleaned_data.get("display_name") or ""
         request.argonauth_signup_kind = kind or ("taken" if getattr(self, "account_already_exists", False) else "decoy")
 
     def try_save(self, request):
@@ -180,6 +181,17 @@ class SignupForm(TakenMeansVerified, AllauthSignupForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["rendered"].initial = _new_stamp()
+        if not self.is_bound:
+            from allauth.core import context
+
+            from . import verification
+
+            # Register Again, after this browser's sign-up was replaced by a newer one: the
+            # address and display name as they were typed. Not the username, which may be
+            # what has to change (U4-08).
+            for name, value in verification.typed_before_replaced(context.request).items():
+                if name in self.fields and value:
+                    self.initial[name] = value
 
     def _stamp_fault(self):
         """None, or which sentence to show."""

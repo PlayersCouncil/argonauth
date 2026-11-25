@@ -182,7 +182,8 @@ def test_a_wrong_password_is_the_boxs_own_error_after_a_redirect_with_the_userna
     assert "That isn&#x27;t the password for this account." in page
     assert 'aria-invalid="true"' in page
     assert re.search(r'<input type="text" autocomplete="username" value="W{21}_71c98ee8" hidden', page)
-    assert 'href="/accounts/password/reset/"' in page
+    # A new sign-up's password cannot be reset until its address is confirmed: not offered (M4-03)
+    assert 'href="/accounts/password/reset/"' not in page and "Don't know the password?" in page
     # Said once: the next look at the page is clean
     assert "isn&#x27;t the password" not in phone.get(link).content.decode()
     assert not EmailAddress.objects.get(email="long@example.org").verified

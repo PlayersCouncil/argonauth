@@ -221,12 +221,17 @@ def verification_sent(request):
     # A wrong code is said beside the box (and the box gets the cursor: argonauth.js), not
     # at the top of the page (U2-10, M2-05). Anything else the page says in place of the box.
     code_error = request.session.pop(CODE_ERROR, None)
+    if isinstance(code_error, str):  # kept by a session from before the code was kept too
+        code_error = {"error": code_error, "typed": ""}
+    shown = code_error if waiting and waiting["code"] and code_error else None
     return render(
         request,
         "account/verification_sent.html",
         {
             "waiting": waiting,
-            "code_error": code_error if waiting and waiting["code"] else None,
+            "code_error": shown["error"] if shown else None,
+            # The wrong code stays in the box, to be put right rather than typed again
+            "code_typed": shown["typed"] if shown else "",
             "sign_in_url": verification.sign_in_url(request),
             "held_back_sentence": get_adapter(request).held_back_sentence(),
         },
@@ -261,7 +266,7 @@ def verification_code(request):
     if response is not None:
         return response
     if error:
-        request.session[CODE_ERROR] = error
+        request.session[CODE_ERROR] = {"error": error, "typed": request.POST.get("code", "")[:12]}
     return redirect("account_email_verification_sent")
 
 
