@@ -488,3 +488,53 @@ def test_the_dev_seed_writes_its_second_factor_sealed():
             pytest.skip(f"seed_dev does not run in the test settings: {refused}")
     rows = Authenticator.objects.filter(type=Authenticator.Type.TOTP)
     assert rows and all(row.data["secret"].startswith("enc2:") for row in rows)
+
+
+# --- Info: the erasure list is written on commit ---------------------------------------------------
+
+@pytest.mark.django_db(transaction=True)
+def test_an_erasure_that_rolls_back_is_not_listed_and_one_that_commits_is(settings, tmp_path):
+    from django.db import transaction
+
+    from accounts.erasure import erase
+
+    settings.ERASURE_LIST_FILE = tmp_path / "erasures.log"
+    frodo, sam = make_user(), make_user("sam", "Sam")
+    with pytest.raises(RuntimeError), transaction.atomic():
+        erase(frodo)
+        raise RuntimeError("the database work failed after the note")
+    assert not settings.ERASURE_LIST_FILE.exists()
+    frodo.refresh_from_db()
+    assert frodo.erased_at is None
+    erase(sam)
+    assert settings.ERASURE_LIST_FILE.read_text().split()[1] == str(sam.pk)
+
+
+@pytest.mark.django_db
+def test_an_erasure_list_that_cannot_be_written_stops_the_erasure(settings, tmp_path):
+    from accounts.erasure import erase
+
+    folder = tmp_path / "secrets"
+    folder.mkdir()
+    settings.ERASURE_LIST_FILE = folder / "erasures.log"
+    frodo = make_user()
+    with mock.patch("os.access", return_value=False), pytest.raises(PermissionError, match="nothing was erased"):
+        erase(frodo)
+    frodo.refresh_from_db()
+    assert frodo.erased_at is None
+
+
+@needs_sh
+def test_restore_lists_each_erased_account_once_and_ignores_lines_that_are_not_erasures(restore_bed):
+    root, tmp, make, run = restore_bed
+    (root / "docker" / "secrets" / "erasures.log").write_text(
+        "2026-12-02T10:00:00Z 22222222-2222-2222-2222-222222222222\n"
+        "2026-12-03T10:00:00Z 22222222-2222-2222-2222-222222222222\n"
+        "a line someone typed by hand\n"
+        "\n"
+        "2026-12-04T10:00:00Z 33333333-3333-3333-3333-333333333333\n")
+    done, _ = run(make("argonauth-2026-12-01T0330Z.sql.gz", gzip.compress(DUMP_SQL)))
+    assert done.returncode == 0, done.stderr
+    assert "2 account(s) were erased after this dump" in done.stdout
+    assert done.stdout.count("erase_account 22222222-2222-2222-2222-222222222222 --yes") == 1
+    assert "someone" not in done.stdout and "or that this dump does not have" in done.stdout

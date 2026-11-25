@@ -107,11 +107,13 @@ echo "restore: done; nobody is signed in."
 
 # The erasures made since the dump, to be made again before anyone can use those accounts
 if [ -r "$ERASURES" ]; then
+    # Only lines of the form the app writes (<time> <account ID>), each account once
+    PATTERN='^[0-9]{4}-[0-9][0-9]-[0-9][0-9]T[0-9:]+Z [0-9a-fA-F-]+$'
     if [ -n "$DUMP_TIME" ]; then
-        AGAIN=$(awk -v since="$DUMP_TIME" 'substr($1, 1, 16) >= since { print $2 }' "$ERASURES" | sort -u)
+        AGAIN=$(grep -E "$PATTERN" "$ERASURES" | awk -v since="$DUMP_TIME" 'substr($1, 1, 16) >= since { print $2 }' | sort -u)
     else
         echo "restore: the dump's name does not say when it was made, so every erasure on record is listed."
-        AGAIN=$(awk '{ print $2 }' "$ERASURES" | sort -u)
+        AGAIN=$(grep -E "$PATTERN" "$ERASURES" | awk '{ print $2 }' | sort -u)
     fi
     if [ -n "$AGAIN" ]; then
         echo
@@ -122,7 +124,8 @@ if [ -r "$ERASURES" ]; then
             echo "    docker exec $APP python manage.py erase_account $account --yes"
         done
         echo
-        echo "restore: (An account that the dump already had erased says so, and nothing changes.)"
+        echo "restore: (An account that the dump already had erased, or that this dump does not have at all,"
+        echo "restore: is refused by that command with a message saying so, and nothing changes: go on to the next.)"
     else
         echo "restore: no account was erased after this dump was made."
     fi

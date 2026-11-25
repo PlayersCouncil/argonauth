@@ -344,12 +344,13 @@ def test_housekeeping_prunes_old_account_log_lines_but_keeps_admin_actions(setti
 
 # --- S-15, R-33: erasure and restores -------------------------------------------------------------
 
-def test_an_erasure_is_noted_outside_the_database_with_no_personal_data(settings, tmp_path):
+def test_an_erasure_is_noted_outside_the_database_with_no_personal_data(settings, tmp_path, django_capture_on_commit_callbacks):
     from accounts.erasure import erase
 
     settings.ERASURE_LIST_FILE = tmp_path / "erasures.log"
     frodo = make_user()
-    erase(frodo)
+    with django_capture_on_commit_callbacks(execute=True):  # the line is written when the erasure commits
+        erase(frodo)
     line = settings.ERASURE_LIST_FILE.read_text()
     assert re.fullmatch(rf"\d{{4}}-\d\d-\d\dT\d\d:\d\d:\d\dZ {frodo.pk}\n", line), line
     assert "frodo" not in line.lower()
