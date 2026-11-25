@@ -9,6 +9,24 @@ from allauth.usersessions.models import UserSession
 from .models import AccountEvent, ReservedName
 
 
+def _note_for_restores(user):
+    """One line in settings.ERASURE_LIST_FILE: when, and which account ID. A restore brings
+    an erased account back, and deploy/restore.sh lists from this file the erasures to make
+    again (audit S-15). Inside the erasure's transaction: if the line cannot be written,
+    nothing is erased, and the error says why. Skipped only where the folder does not exist
+    (a test run, a dev machine without the containers)."""
+    import logging
+
+    from django.conf import settings
+
+    path = settings.ERASURE_LIST_FILE
+    if not path.parent.is_dir():
+        logging.getLogger(__name__).warning("erasure of %s not noted: %s does not exist", user.pk, path.parent)
+        return
+    with open(path, "a", encoding="ascii") as file:
+        file.write(f"{timezone.now():%Y-%m-%dT%H:%M:%SZ} {user.pk}\n")
+
+
 @transaction.atomic
 def erase(user):
     """Remove everything personal from an account and leave a disabled shell.
@@ -19,6 +37,7 @@ def erase(user):
     """
     from django.contrib.sessions.models import Session
 
+    _note_for_restores(user)
     for session in UserSession.objects.filter(user=user):
         Session.objects.filter(session_key=session.session_key).delete()
     UserSession.objects.filter(user=user).delete()
