@@ -9,17 +9,16 @@ so an app can only ever assert links for its own system.
 """
 import base64
 import json
-import time
 
 from django.conf import settings
 from django.http import JsonResponse
-from django.utils.crypto import salted_hmac
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from allauth.idp.oidc.models import Client, Token
 
 from argonauth.ratelimit import address_key, allow, blocked, client_ip
+from oidc import clients
 
 from . import services
 from .models import ClientProfile, Link
@@ -35,40 +34,24 @@ def _error(status, code, message):
     return response
 
 
-# Checking a client secret means running a deliberately slow password hash: about a tenth
-# of a second. Gemp makes a call at every sign-in (mellon-plan 08, request 7), so a secret
-# that has just been checked and found right is remembered for a few minutes: in this
-# process's memory only, and as a keyed digest, never the secret. The digest covers the
-# stored hash too, so rotating a client's secret forgets the old one at once.
-_RIGHT_FOR = 300  # seconds
-_right_until = {}
-
-
-def _secret_is_right(client, secret):
-    mark = salted_hmac("argonauth.linkapi.client", f"{client.pk}\0{client.secret}\0{secret}").hexdigest()
-    now = time.monotonic()
-    if _right_until.get(mark, 0) > now:
-        return True
-    if not client.check_secret(secret):
-        return False
-    for old in [m for m, until in _right_until.items() if until <= now]:
-        del _right_until[old]
-    _right_until[mark] = now + _RIGHT_FOR
-    return True
+def _refused(retry_after):
+    response = _error(429, "rate_limited", "Too many requests.")
+    response["Retry-After"] = str(retry_after)
+    return response
 
 
 def _authenticate_client(request):
-    """Returns (client, profile, None) or (None, None, error response)."""
+    """Returns (client, profile, None) or (None, None, error response).
+
+    Checking a secret is deliberately slow, and every refusal is written to the log. An
+    app's right secret, once checked, is remembered for a while and always let through
+    (oidc/clients.py, check_secret). Anything else from an address that keeps failing to
+    authenticate (a missing or mangled header included) is turned away before either: an
+    app's own server makes all its calls from one address (GEMP looks a link up at every
+    sign-in), so only failures are counted per address, and all calls per client."""
     ip = client_ip(request)
     address = address_key(ip)
     limits = settings.LINK_API_RATE_LIMITS
-    # Checking a secret is deliberately slow, and every refusal is written to the log; an
-    # address that keeps failing is turned away before either. Only calls that fail to
-    # authenticate are counted (whatever is wrong with them, a missing or mangled header
-    # included): an app's own server makes all its calls from one address (Gemp looks a
-    # link up at every sign-in), and its limit is the per-client one below.
-    if blocked("linkapi-auth", address, *limits["auth_per_ip"]):
-        return None, None, _error(429, "rate_limited", "Too many requests.")
     header = request.META.get("HTTP_AUTHORIZATION", "")
     scheme, _, encoded = header.partition(" ")
     try:
@@ -77,9 +60,19 @@ def _authenticate_client(request):
         client_id = secret = ""
     client = candidate = None
     if scheme.lower() == "basic" and client_id and secret:
-        candidate = Client.objects.filter(pk=client_id, type=Client.Type.CONFIDENTIAL).first()
-        if candidate and _secret_is_right(candidate, secret):
-            client = candidate
+        candidate = clients.lookup(client_id)
+        if candidate is not None and candidate.type != Client.Type.CONFIDENTIAL:
+            candidate = None
+    remembered = candidate is not None and clients.is_remembered(candidate, secret)
+    if not remembered and blocked("linkapi-auth", address, *limits["auth_per_ip"]):
+        return None, None, _refused(limits["auth_per_ip"][1])
+    if remembered:
+        client = candidate
+    elif candidate is not None:
+        checked = clients.check_secret(candidate, secret, address)
+        if checked.retry_after:
+            return None, None, _refused(checked.retry_after)
+        client = candidate if checked.right else None
     if client is None:
         allow("linkapi-auth", address, *limits["auth_per_ip"])
         # The log names a client only if there is one by that name: what a stranger typed
@@ -87,7 +80,7 @@ def _authenticate_client(request):
         services.record("auth", "invalid_client", actor=candidate.pk if candidate else "", ip=ip)
         return None, None, _error(401, "invalid_client", "Client authentication failed.")
     if not allow("linkapi-client", client.pk, *limits["per_client"]):
-        return None, None, _error(429, "rate_limited", "Too many requests.")
+        return None, None, _refused(limits["per_client"][1])
     profile = ClientProfile.objects.filter(client=client).first()
     if not profile or not profile.system:
         services.record("auth", "client_without_system", actor=client.pk, ip=ip)
@@ -126,7 +119,7 @@ def assert_link(request):
     user = token.user
     log["user"] = user
     if not allow("linkapi-user", f"{client.pk}:{user.pk}", *settings.LINK_API_RATE_LIMITS["per_user"]):
-        return _error(429, "rate_limited", "Too many requests.")
+        return _refused(settings.LINK_API_RATE_LIMITS["per_user"][1])
 
     try:
         if len(request.body) > MAX_BODY:

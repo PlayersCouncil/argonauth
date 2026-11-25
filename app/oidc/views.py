@@ -3,25 +3,31 @@
 Everything else in oidc/urls.py is allauth's view, routed by hand so that only
 the flows the PC uses exist (mellon-plan 01, "What Is Switched Off").
 """
+import hashlib
+import secrets
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import jwt
 from django.conf import settings
-from django.core import signing
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.urls import reverse
 from django.views.decorators.http import require_GET
 
 from allauth.account.adapter import get_adapter as get_account_adapter
-from allauth.account.internal.flows.login import get_authentication_records
+from allauth.core.internal.httpkit import add_query_params, extract_basic_auth
 
 from allauth.idp.oidc import views as allauth_views
 from allauth.idp.oidc.internal.oauthlib.server import get_server
-from allauth.idp.oidc.internal.oauthlib.utils import convert_response, extract_params, respond_html_error
+from allauth.idp.oidc.internal.oauthlib.utils import (
+    convert_response, extract_params, get_validator_context, respond_html_error,
+)
+from allauth.idp.oidc.internal.tokens import decode_jwt_token
 from allauth.idp.oidc.models import Client, Token
 
-from argonauth.ratelimit import address_key, allow, blocked, client_ip
+from argonauth.ratelimit import address_key, client_ip
+
+from . import clients, freshness
 
 SCOPES_SUPPORTED = ["openid", "profile", "email", "links"]
 CLAIMS_SUPPORTED = [
@@ -77,16 +83,54 @@ def _refuse(request, description):
 # --- How recently the person proved who they are --------------------------------------------
 
 def authenticated_at(request):
-    """When this browser session last signed in or re-entered a password or code: the
-    `auth_time` of an ID token. Whole seconds since 1970."""
-    stamps = [record.get("at", 0) for record in get_authentication_records(request, request.user)]
-    if stamps:
-        return int(max(stamps))
-    return int(request.user.last_login.timestamp()) if request.user.last_login else 0
+    """When this browser session last signed in or re-entered a password or code (the
+    `auth_time` of an ID token), or None when this session cannot say: oidc/freshness.py."""
+    return freshness.signed_in_at(request)
 
 
-_asked = signing.Signer(salt="argonauth.oidc.prompt-login")
+# prompt=login and max_age: the request is marked with a one-time reference to "asked at
+# this moment", kept in this browser's session together with a digest of the request
+# (S-05, N-RE-03). Another browser's mark, a mark used once already, or a mark moved to a
+# different request is unknown here and starts the asking over.
 ASKED_AT = "argonauth_asked_at"  # added to an authorization request by this server only
+_ASKED_SESSION_KEY = "argonauth_asked"
+_ASKED_FOR = 30 * 60  # seconds a mark stays good while the person signs in
+_ASKED_KEPT = 5  # marks one session keeps at once (several tabs)
+
+
+def _digest(request):
+    rest = sorted((k, v) for k, values in request.GET.lists() if k != ASKED_AT for v in values)
+    return hashlib.sha256(urlencode(rest).encode()).hexdigest()
+
+
+def _asked_since(request):
+    """The moment this exact request was first seen in this browser, or None."""
+    mark = request.GET.get(ASKED_AT, "")
+    entry = request.session.get(_ASKED_SESSION_KEY, {}).get(mark) if mark else None
+    if not isinstance(entry, dict) or entry.get("request") != _digest(request):
+        return None
+    if time.time() - entry.get("at", 0) > _ASKED_FOR:
+        return None
+    return int(entry["at"])
+
+
+def _ask_from_now(request):
+    """The same request, marked "asked at" now."""
+    marks = dict(request.session.get(_ASKED_SESSION_KEY, {}))
+    now = int(time.time())
+    marks = {m: e for m, e in marks.items() if isinstance(e, dict) and now - e.get("at", 0) <= _ASKED_FOR}
+    mark = secrets.token_urlsafe(16)
+    marks[mark] = {"at": now, "request": _digest(request)}
+    request.session[_ASKED_SESSION_KEY] = dict(sorted(marks.items(), key=lambda kv: kv[1]["at"])[-_ASKED_KEPT:])
+    query = request.GET.copy()
+    query[ASKED_AT] = mark
+    return HttpResponseRedirect(f"{request.path}?{query.urlencode()}")
+
+
+def _forget_mark(request):
+    marks = dict(request.session.get(_ASKED_SESSION_KEY, {}))
+    if marks.pop(request.GET.get(ASKED_AT, ""), None) is not None:
+        request.session[_ASKED_SESSION_KEY] = marks
 
 
 def _reauthenticate(request):
@@ -105,39 +149,70 @@ def _without(request, *names):
     request.META["QUERY_STRING"] = query.urlencode()
 
 
+def _tell_app(params, error, description):
+    """An error answer to the app, at its own (already checked) redirect address."""
+    answer = {"error": error, "error_description": description}
+    if params.get("state"):
+        answer["state"] = params["state"]
+    uri = params["redirect_uri"]
+    if params.get("response_mode") == "fragment":
+        return _ToApp(f"{uri}#{urlencode(answer)}")
+    return _ToApp(add_query_params(uri, answer))
+
+
+class _ToApp(HttpResponse):
+    """A redirect to a registered address, which may be an app's own scheme (as allauth's)."""
+
+    def __init__(self, location):
+        super().__init__(status=302)
+        self["Location"] = location
+
+
 def _freshness(request):
-    """prompt=login, max_age and prompt=none (audit R-12, R-30). Returns a response to send
-    instead of carrying on, or None.
+    """prompt=login, max_age and prompt=none (audit R-12, R-30; S-05). Returns a response
+    to send instead of carrying on, or None.
 
     allauth answers prompt=login by sending the person to re-enter their password with
     "come back to the same request, minus prompt=login" as the return address; opening
-    that address directly skipped the password. Here the request is stamped with the
-    moment it was first seen and comes back to this check unchanged: it goes through
-    only once the session has authenticated SINCE that moment. max_age is honoured, which
-    allauth ignores. An app that asks for either must still check `auth_time` in the ID
-    token (docs/INTEGRATING.md): a browser can always send a request of its own without them.
+    that address directly skipped the password. Here the request is marked with the
+    moment it was first seen (_ask_from_now) and comes back to this check unchanged: it
+    goes through only once this session has authenticated SINCE that moment, and the mark
+    then dies. max_age is honoured, which allauth ignores. A session that cannot say when
+    it signed in is always asked. An app that asks for either must still check `auth_time`
+    in the ID token (docs/INTEGRATING.md): a browser can always send a request of its own
+    without them.
     """
     prompts = request.GET.get("prompt", "").split()
     signed_in = request.user.is_authenticated
-    try:
-        asked_at = int(_asked.unsign(request.GET.get(ASKED_AT, "")))
-    except (signing.BadSignature, ValueError):
-        asked_at = None
+    at = authenticated_at(request) if signed_in else None
     max_age = request.GET.get("max_age", "")
-    too_old = signed_in and max_age.isdigit() and time.time() - authenticated_at(request) > int(max_age)
-    if "login" in prompts or asked_at is not None or too_old:
-        if "none" in prompts:
-            return None  # contradictory, or cannot be met silently: allauth answers the app with an error
+    too_old = signed_in and max_age.isdigit() and (at is None or time.time() - at > int(max_age))
+    if "none" in prompts:
+        # OIDC Core 3.1.2.1: "none" with any other value is an error; and "none" means
+        # nothing may be shown, so a sign-in that would have to be asked for is not given
+        if len(prompts) > 1:
+            return _tell_app(request.GET, "invalid_request", "prompt=none cannot be combined with other values.")
+        if too_old:
+            return _tell_app(request.GET, "login_required", "The person must sign in again.")
+        if signed_in:
+            # "Sign this person in if you can do it without showing anything." Every PC app is
+            # registered without a consent page, so for someone signed in that is always
+            # possible; allauth said consent_required unless they held a live token already.
+            client = clients.lookup(request.GET.get("client_id", ""))
+            if client and client.skip_consent:
+                _without(request, "prompt", ASKED_AT)
+        return None
+    if "login" in prompts or ASKED_AT in request.GET or too_old:
+        asked_at = _asked_since(request)
         if asked_at is None:
-            query = request.GET.copy()
-            query[ASKED_AT] = _asked.sign(str(int(time.time())))
-            return HttpResponseRedirect(f"{request.path}?{query.urlencode()}")
-        if signed_in and authenticated_at(request) < asked_at:
+            return _ask_from_now(request)
+        if signed_in and (at is None or at < asked_at):
             return _reauthenticate(request)
         if signed_in:
+            _forget_mark(request)
             _without(request, ASKED_AT)
         # allauth is not to act on prompt=login itself. Signed out, it sends the person
-        # to sign in and back to this request as it arrived (stamp and all), which then passes.
+        # to sign in and back to this request as it arrived (mark and all), which then passes.
         query = request.GET.copy()
         query.pop("prompt", None)
         rest = [p for p in prompts if p != "login"]
@@ -147,25 +222,34 @@ def _freshness(request):
         if signed_in:
             request.META["QUERY_STRING"] = query.urlencode()
         return None
-    if "none" in prompts and signed_in:
-        # "Sign this person in if you can do it without showing anything." Every PC app is
-        # registered without a consent page, so for someone signed in that is always
-        # possible; allauth said consent_required unless they held a live token already.
-        client = Client.objects.filter(pk=request.GET.get("client_id", "")).first()
-        if client and client.skip_consent:
-            _without(request, "prompt")
     return None
 
 
 def _remember_auth_time(request, response):
-    """Note on the code just issued when its session authenticated, for the ID token."""
+    """Note on the code just issued when its session authenticated, for the ID token. The
+    code is in the redirect's query string or, with response_mode=fragment, after the '#'
+    (the only two places oauthlib puts it). A session that cannot say when it signed in
+    gets nothing noted, and its ID token has no `auth_time`."""
     location = response.get("Location", "") if response.status_code == 302 else ""
-    code = parse_qs(urlsplit(location).query).get("code")
-    if code and request.user.is_authenticated:
+    parts = urlsplit(location)
+    code = parse_qs(parts.query).get("code") or parse_qs(parts.fragment).get("code")
+    at = authenticated_at(request) if request.user.is_authenticated else None
+    if code and at is not None:
         token = Token.objects.lookup(Token.Type.AUTHORIZATION_CODE, code[0])
         if token and isinstance(token.data, dict):
-            token.data = {**token.data, "auth_time": authenticated_at(request)}
+            token.data = {**token.data, "auth_time": at}
             token.save(update_fields=["data"])
+
+
+# Parameters this server does not offer, refused rather than ignored (A-08): a request
+# object (OIDC Core 6.1, 6.2) would carry the real parameters, and an app relying on it
+# would be signed in on other terms than it asked for; and no app here names a resource
+# server, so any `resource` (RFC 8707) is one this server does not know.
+_NOT_OFFERED = {
+    "request": ("request_not_supported", "Request objects are not supported."),
+    "request_uri": ("request_uri_not_supported", "request_uri is not supported."),
+    "resource": ("invalid_target", "No resource indicators are offered here."),
+}
 
 
 def authorization(request):
@@ -178,8 +262,10 @@ def authorization(request):
     The redirect address must equal a registered one character for character;
     allauth also accepts extra query parameters, and any port on localhost.
 
-    prompt=login and max_age mean what they say, and every ID token carries
-    `auth_time`: see _freshness.
+    prompt=login and max_age mean what they say, and every ID token carries this
+    session's own `auth_time` when it has one: see _freshness.
+
+    `request`, `request_uri` and `resource` are refused (_NOT_OFFERED).
     """
     # The consent form posts back a signed copy of a request that already passed these checks
     is_signed_consent_post = request.method == "POST" and "request" in request.POST
@@ -188,7 +274,7 @@ def authorization(request):
         # Which app, and whether the address is its own, before PKCE: a stale link from an
         # app is told what is actually wrong with it (audit U-38). The person sees plain
         # words; this reason is under "Details" on the page (templates/idp/oidc/error.html).
-        client = Client.objects.filter(pk=params.get("client_id", "")).first()
+        client = clients.lookup(params.get("client_id", ""))
         if client is None:
             return _refuse(request, "No app is registered with this client_id.")
         if params.get("redirect_uri") not in client.get_redirect_uris():
@@ -197,6 +283,9 @@ def authorization(request):
             return _refuse(
                 request, "This server requires PKCE: send code_challenge with code_challenge_method=S256."
             )
+        for name, (error, description) in _NOT_OFFERED.items():
+            if name in params:
+                return _tell_app(params, error, description)
         if request.method == "GET":
             instead = _freshness(request)
             if instead is not None:
@@ -215,16 +304,26 @@ def _client_named_in(params):
             client_id = audience if isinstance(audience, str) else None
         except jwt.PyJWTError:
             client_id = None
-    return Client.objects.filter(pk=client_id or "").first()
+    return clients.lookup(client_id or "")
+
+
+def _app_that_signed_out(params):
+    """The app that really sent this sign-out: one holding an ID token this server issued to
+    it. A client_id alone proves nothing, since anyone can write that link (S-11)."""
+    hint = decode_jwt_token(params.get("id_token_hint", ""), verify_exp=False, verify_iss=True)
+    audience = hint.get("aud") if hint else None
+    if not isinstance(audience, str) or (params.get("client_id") or audience) != audience:
+        return None
+    return clients.lookup(audience)
 
 
 def asking_app(request):
     """The name of the app this page is being shown for, or "": the app whose sign-in
     request the person is on the way to (it rides along as `next`), or the app that sent
-    them here to sign out. Pages say it, so that someone arriving from Gemp sees "Gemp"
-    (audit U-06). A name only: nothing is decided by it."""
+    them here to sign out, if it proved it did. Pages say it, so that someone arriving from
+    GEMP sees "GEMP" (audit U-06). A name only: nothing is decided by it."""
     if request.path == reverse("idp:oidc:logout"):
-        client = _client_named_in(request.GET) or _client_named_in(request.POST)
+        client = _app_that_signed_out(request.GET) or _app_that_signed_out(request.POST)
         return client.name if client else ""
     return app_for(request.GET.get("next") or request.POST.get("next") or "")
 
@@ -234,7 +333,7 @@ def app_for(next_url):
     onward = urlsplit(next_url or "")
     if onward.path != reverse("idp:oidc:authorization") or onward.netloc:
         return ""
-    client = Client.objects.filter(pk=(parse_qs(onward.query).get("client_id") or [""])[0]).first()
+    client = clients.lookup((parse_qs(onward.query).get("client_id") or [""])[0])
     return client.name if client else ""
 
 
@@ -269,23 +368,46 @@ class TokenView(allauth_views.TokenView):
     def post(self, request):
         if request.POST.get("grant_type") != Client.GrantType.AUTHORIZATION_CODE:
             return JsonResponse({"error": "unsupported_grant_type"}, status=400)
-        # Each wrong client secret costs a slow password hash, and client IDs are public.
-        # An address that keeps getting it wrong is refused before the next hash (audit
-        # R-01). Right secrets are never counted: an app's server redeems every code from
-        # one address.
+        if "resource" in request.POST:
+            return JsonResponse({"error": "invalid_target", "error_description": _NOT_OFFERED["resource"][1]}, status=400)
         # A code is not honoured for an account disabled since it was issued (allauth checks
         # only that the code has an account)
         code = Token.objects.lookup(Token.Type.AUTHORIZATION_CODE, request.POST.get("code", ""))
         if code is not None and code.user is not None and not code.user.is_active:
             return JsonResponse({"error": "invalid_grant"}, status=400)
-        address = address_key(client_ip(request))
-        limit = settings.TOKEN_CLIENT_AUTH_FAILURES
-        if blocked("token-auth", address, *limit):
-            return JsonResponse({"error": "slow_down", "error_description": "Too many failed requests."}, status=429)
-        response = super().post(request)
-        if response.status_code == 401:
-            allow("token-auth", address, *limit)
-        return response
+        refused = self._check_client(request)
+        if refused is not None:
+            return refused
+        return super().post(request)
+
+    def _check_client(self, request):
+        """The app's secret, checked here once and limited before the slow hash, by the
+        same rule as the Link API (clients.check_secret): a right secret is never refused
+        for anything another app or address did, and wrong ones are counted per app and
+        address and per app (audit R-01; S-10, S-16). allauth then reads the answer from
+        its own per-request list of clients instead of hashing again, and that list holds
+        only a client whose ID matches exactly (S-19). Returns a response to send instead,
+        or None."""
+        client_id, secret = extract_basic_auth(request.headers)
+        if not client_id and not secret:
+            client_id, secret = request.POST.get("client_id"), request.POST.get("client_secret")
+        if not isinstance(client_id, str) or not client_id:
+            return None  # allauth refuses it: no client, nothing to hash
+        client = clients.lookup(client_id)
+        get_validator_context().clients[client_id] = client
+        if client is None or not secret:
+            return None
+        checked = clients.check_secret(client, secret, address_key(client_ip(request)))
+        if checked.retry_after:
+            response = JsonResponse(
+                {"error": "temporarily_unavailable", "error_description": "Too many wrong client secrets. Try again later."},
+                status=429,
+            )
+            response["Retry-After"] = str(checked.retry_after)
+            return response
+        right = checked.right
+        client.check_secret = lambda offered: right and offered == secret
+        return None
 
     def _create_token_response(self, request, *, user=None, data=None):
         server = get_server()

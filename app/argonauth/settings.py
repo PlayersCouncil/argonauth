@@ -369,18 +369,31 @@ LINK_ROWS_ALWAYS_SHOWN = ["gemp"]
 # Where the PC Accounts screen sends people to claim their Red Book history
 REDBOOK_URL = env("ARGONAUTH_REDBOOK_URL", "https://redbook.lotrtcgpc.net")
 
-# --- Link API (mellon-plan 02) -----------------------------------------------
-# (limit, period in seconds)
+# --- Limits on the apps' own servers (token endpoint and Link API) -------------
+# Each is (limit, period in seconds); the numbers come from docker/.env, a minute each.
+# nginx has limits of its own in front of these (ARGONAUTH_NGINX_*, deploy/nginx-conf.sh).
+def _per_minute(name, default, scaled=False):
+    count = int(env(name, str(default)))
+    if count < 1:
+        raise ImproperlyConfigured(f"{name} must be a whole number above 0")
+    return (count * (RATE_LIMIT_SCALE if scaled else 1), 60)
+
+
+# Client secrets checked (the slow hash) for one app: from one address, and from all
+# addresses together. A secret found right is remembered for an hour and not counted
+# again, so these limit wrong secrets in practice (oidc/clients.py, check_secret).
+CLIENT_SECRET_CHECKS = {
+    "per_address": _per_minute("ARGONAUTH_SECRET_CHECKS_PER_ADDRESS", 30, scaled=True),
+    "per_client": _per_minute("ARGONAUTH_SECRET_CHECKS_PER_CLIENT", 120),
+}
 LINK_API_RATE_LIMITS = {
-    "auth_per_ip": (60 * RATE_LIMIT_SCALE, 60),  # calls from one address that fail to authenticate
-    # All calls by one app. Gemp looks a link up every time someone enters a Gemp
-    # account (mellon-plan 08, request 7): do not lower this without asking Gemp.
-    "per_client": (300, 60),
+    # Calls from one address that fail to authenticate, whatever is wrong with them
+    "auth_per_ip": _per_minute("ARGONAUTH_LINK_API_FAILURES_PER_ADDRESS", 60, scaled=True),
+    # All calls by one app. GEMP looks a link up every time someone enters a GEMP account,
+    # and checks a few hundred at once when it checks profiles.
+    "per_client": _per_minute("ARGONAUTH_LINK_API_CALLS_PER_CLIENT", 1000),
     "per_user": (20, 3600),       # link assertions for one person by one app
 }
-
-# Wrong client secrets from one address at the token endpoint (limit, seconds)
-TOKEN_CLIENT_AUTH_FAILURES = (30 * RATE_LIMIT_SCALE, 60)
 
 # A stand-in provider with a form instead of a real service, so the social
 # flows (sign-up, connect, "you already have an account") can be walked through
