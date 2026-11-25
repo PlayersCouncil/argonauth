@@ -375,3 +375,157 @@ def test_sign_up_and_the_profile_say_how_to_space_a_name(client):
     client.post("/", {"display_name": "Frodo  Baggins", "language": "en"})
     user.refresh_from_db()
     assert user.display_name == "Frodo Baggins"
+
+
+# --- A-11, A-13: what the provider takes from allauth, checked so that an upgrade fails here -----
+# Each of these is something app/oidc/* (or links/api.py) imports, overrides or relies on in
+# allauth's own code. If allauth changes one, sign-in could break or loosen without any other
+# test noticing: these say which assumption went, so the code can be looked at again.
+
+def _parameters(function):
+    import inspect
+
+    return list(inspect.signature(function).parameters)
+
+
+def test_the_allauth_functions_the_provider_imports_still_exist_with_the_same_parameters():
+    from allauth.account.internal.flows.login import get_authentication_records
+    from allauth.core.internal.httpkit import add_query_params, extract_basic_auth
+    from allauth.idp.oidc.internal.oauthlib.server import get_server
+    from allauth.idp.oidc.internal.oauthlib.utils import (
+        convert_response, extract_params, get_validator_context, respond_html_error,
+    )
+    from allauth.idp.oidc.internal.tokens import decode_jwt_token
+
+    assert _parameters(decode_jwt_token) == ["value", "client_id", "verify_exp", "verify_iss"]
+    assert _parameters(respond_html_error)[0] == "request" and "error" in _parameters(respond_html_error)
+    assert _parameters(add_query_params) == ["url", "params"]
+    assert _parameters(extract_basic_auth) == ["headers"]
+    assert _parameters(get_authentication_records) == ["request", "user"]
+    assert _parameters(extract_params) == ["request"]
+    assert _parameters(convert_response) == ["headers", "body", "status"]
+    assert get_server() is not get_server()  # a fresh server per call: switching its refresh off is per request
+    import dataclasses
+
+    from allauth.idp.oidc.internal.oauthlib.utils import ValidatorContext
+
+    assert callable(get_validator_context)
+    # The token view puts the client it has checked into this per-request dict; allauth's
+    # validator must read it from there rather than look the client up (and hash) again.
+    # The adapter reads the codes being redeemed from code_tokens for auth_time.
+    fields = {f.name for f in dataclasses.fields(ValidatorContext)}
+    assert {"clients", "code_tokens"} <= fields
+
+
+def test_allauths_validator_still_takes_the_client_from_the_per_request_list_and_asks_it_for_the_secret():
+    import inspect
+
+    from allauth.idp.oidc.internal.oauthlib.request_validator import OAuthLibRequestValidator
+
+    lookup_source = inspect.getsource(OAuthLibRequestValidator._lookup_client)
+    assert "get_validator_context().clients" in lookup_source
+    authenticate = inspect.getsource(OAuthLibRequestValidator.authenticate_client)
+    assert "extract_basic_auth(request.headers)" in authenticate and ".check_secret(client_secret)" in authenticate
+    assert "self._lookup_client(" in authenticate
+
+
+def test_allauths_token_view_still_goes_through_the_method_the_provider_replaces():
+    import inspect
+
+    from allauth.idp.oidc import views as allauth_views
+
+    post = inspect.getsource(allauth_views.TokenView.post)
+    assert "self._create_token_response(request)" in post
+    assert _parameters(allauth_views.TokenView._create_token_response) == ["self", "request", "user", "data"]
+
+
+def test_the_code_grant_still_has_exactly_the_two_refresh_switches_the_provider_turns_off():
+    from allauth.idp.oidc.internal.oauthlib.server import get_server
+
+    server = get_server()
+    dispatcher = server.grant_types["authorization_code"]
+    assert dispatcher.default_grant is server.auth_grant and dispatcher.oidc_grant is server.openid_connect_auth
+    assert server.auth_grant.refresh_token is True
+    assert server.openid_connect_auth.proxy_target.refresh_token is True
+
+
+def test_a_sign_in_still_gets_no_refresh_token_with_or_without_openid():
+    for scope in ("openid profile", "profile"):
+        cache.clear()
+        Client.objects.all().delete()
+        make_client()
+        browser = Browser()
+        browser.force_login(make_user(f"u{len(scope)}"))
+        response, verifier = authorize(browser, scope=scope)
+        if response.status_code != 302 or "code=" not in response["Location"]:
+            continue  # a scope without openid may be refused outright, which is also fine
+        answer = redeem(Browser(), code_from(response), verifier)
+        assert "refresh_token" not in answer.json(), (scope, answer.json())
+
+
+def test_the_consent_post_is_still_a_signed_copy_of_a_checked_request():
+    """oidc/views.py lets a POST carrying `request` past its own checks: safe only while allauth
+    reads that field as its own signed object, refusing anything else (A-06, A-13 2)."""
+    import inspect
+
+    from allauth.idp.oidc import views as allauth_views
+
+    post = inspect.getsource(allauth_views.AuthorizationView.post)
+    assert 'request.POST.get("request")' in post and "unsign_object(" in post and "BadSignature" in post
+
+
+def test_the_adapter_hooks_the_provider_overrides_still_have_their_shape():
+    import inspect
+
+    from allauth.idp.oidc.adapter import DefaultOIDCAdapter
+    from allauth.idp.oidc.internal.oauthlib.request_validator import OAuthLibRequestValidator
+
+    assert _parameters(DefaultOIDCAdapter.get_claims)[:5] == ["self", "purpose", "user", "client", "scopes"]
+    assert _parameters(DefaultOIDCAdapter.populate_id_token)[:4] == ["self", "id_token", "client", "scopes"]
+    assert _parameters(DefaultOIDCAdapter.get_user_by_sub) == ["self", "client", "sub"]
+    assert isinstance(DefaultOIDCAdapter.scope_display, dict)
+    # "Links never in the ID token" depends on which purpose each caller passes
+    source = inspect.getsource(OAuthLibRequestValidator)
+    assert '"id_token", request.user, request.client, request.scopes' in source
+    assert '"userinfo", request.user, request.client, request.scopes' in source
+
+
+def test_allauths_provider_models_are_still_the_two_the_admin_and_save_client_know():
+    """A new model would arrive registered in the admin; a new client field with a
+    permissive default would not be set by save_client (A-13 5, 6)."""
+    from django.apps import apps
+
+    from allauth.idp.oidc.models import Token
+
+    config = next(c for c in apps.get_app_configs() if c.name == "allauth.idp.oidc")
+    assert sorted(m.__name__ for m in config.get_models()) == ["Client", "Token"]
+    own = {f.name for f in Client._meta.get_fields() if getattr(f, "model", None) is Client and not f.auto_created}
+    assert own == {
+        "allow_uri_wildcards", "cors_origins", "created_at", "data", "default_scopes", "grant_types", "id", "name",
+        "owner", "redirect_uris", "response_types", "scopes", "secret", "skip_consent", "type",
+    }
+    assert {f.name for f in Token._meta.get_fields()} >= {"client", "data", "expires_at", "hash", "type", "user"}
+    for name in ("set_secret", "check_secret", "set_post_logout_redirect_uris", "get_post_logout_redirect_uris",
+                 "get_redirect_uris", "set_redirect_uris", "set_scopes", "set_default_scopes", "set_grant_types",
+                 "set_response_types"):
+        assert callable(getattr(Client, name)), name
+    assert callable(Token.objects.lookup)
+
+
+def test_the_settings_the_design_relies_on_are_stated_not_left_to_allauths_defaults():
+    from allauth.idp.oidc import app_settings
+
+    assert app_settings.AUTH_METHODS == ("client_secret_basic", "client_secret_post")
+    assert app_settings.AUTHORIZATION_CODE_EXPIRES_IN == 60
+    assert app_settings.ID_TOKEN_EXPIRES_IN == 300
+    assert app_settings.RP_INITIATED_LOGOUT_ASKS_FOR_OP_LOGOUT is False  # Decision 5
+    assert app_settings.CIMD_ENABLED is False and app_settings.DCR_ENABLED is False
+
+
+def test_the_sign_out_rule_decision_5_rests_on_is_still_allauths():
+    import inspect
+
+    from allauth.idp.oidc import views as allauth_views
+
+    must_ask = inspect.getsource(allauth_views.LogoutView._must_ask)
+    assert "get_user_by_sub(client, sub)" in must_ask and "self.request.user.pk" in must_ask
