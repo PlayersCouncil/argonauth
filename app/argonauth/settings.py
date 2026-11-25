@@ -547,9 +547,68 @@ SERVE_STATIC = env_bool("ARGONAUTH_SERVE_STATIC")
 if SERVE_STATIC and not LOCAL:
     raise ImproperlyConfigured("ARGONAUTH_SERVE_STATIC is for local development only")
 
+# === Operations: keys, error mail, the cache, the account log ===================
+# (One block for these, kept together: audit S-06, S-07, S-08, R-38.)
+
+# The key that encrypts second factors (authenticator secrets, recovery-code seeds) in
+# the database: accounts/mfa_adapter.py. A key of its own, so that it can be changed and
+# the old one retired without signing anybody out, and so that a leaked ARGONAUTH_SECRET_KEY
+# does not also open every stored second factor. Required on a server. On a dev machine it
+# may be left out and a throwaway one is derived from the secret key.
+if env("ARGONAUTH_MFA_KEY") is None and LOCAL:
+    import hashlib as _hashlib
+
+    SECOND_FACTOR_KEY = _hashlib.sha256(f"argonauth.local-mfa-key\0{SECRET_KEY}".encode()).hexdigest()
+else:
+    SECOND_FACTOR_KEY = env_required("ARGONAUTH_MFA_KEY")
+    if not LOCAL and len(SECOND_FACTOR_KEY) < 50:
+        raise ImproperlyConfigured("ARGONAUTH_MFA_KEY must be at least 50 characters")
+    if not LOCAL and SECOND_FACTOR_KEY == SECRET_KEY:
+        raise ImproperlyConfigured("ARGONAUTH_MFA_KEY must not be the same as ARGONAUTH_SECRET_KEY")
+# Only while changing that key: the keys it replaces, comma-separated. They read and never
+# write; `manage.py reencrypt_second_factors` moves every row onto the current key, and then
+# these are removed.
+SECOND_FACTOR_KEY_FALLBACKS = [k.strip() for k in env("ARGONAUTH_MFA_KEY_OLD", "").split(",") if k.strip()]
+
+# Mail to ADMINS about failing pages (argonauth/errormail.py): at most one mail for each
+# kind of failure (the exception and the page it happened on) in this many seconds, and at
+# most ERROR_MAIL_MAX_PER_INTERVAL of all kinds together. The next mail of a kind says how
+# many like it were not sent. Failures that are the visitor's fault (4xx) are never mailed.
+ERROR_MAIL_INTERVAL = int(env("ARGONAUTH_ERROR_MAIL_INTERVAL", str(15 * 60)))
+if ERROR_MAIL_INTERVAL < 1:
+    raise ImproperlyConfigured("ARGONAUTH_ERROR_MAIL_INTERVAL is a number of seconds, 1 or more")
+ERROR_MAIL_MAX_PER_INTERVAL = 10
+
+# The cache table (argonauth/cache.py): expired rows are deleted by housekeeping, and also
+# on about one write in CACHE_PURGE_EVERY, at most CACHE_PURGE_BATCH rows at a time.
+CACHE_PURGE_EVERY = 200
+CACHE_PURGE_BATCH = 1000
+
+# How long a line in an account's log is kept (housekeeping). Lines that record what an
+# admin did to the account are kept for as long as the account exists.
+ACCOUNT_LOG_KEPT = timedelta(days=int(env("ARGONAUTH_ACCOUNT_LOG_DAYS", str(2 * 365))))
+if ACCOUNT_LOG_KEPT.days < 1:
+    raise ImproperlyConfigured("ARGONAUTH_ACCOUNT_LOG_DAYS is a number of days, 1 or more")
+
+# Erasures are also noted, one line each (the time and the account's ID, nothing else),
+# in a file outside the database: docker/secrets/erasures.log on the host. A restored dump
+# brings erased accounts back; deploy/restore.sh reads this file to list the erasures made
+# after the dump, so that they can be made again (audit S-15).
+ERASURE_LIST_FILE = SIGNING_KEY_FILE.parent / "erasures.log"
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "filters": {"require_debug_false": {"()": "django.utils.log.RequireDebugFalse"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+        # Replaces Django's own mail_admins handler: throttled, and never for a 4xx
+        "mail_admins": {"level": "ERROR", "filters": ["require_debug_false"],
+                        "class": "argonauth.errormail.ThrottledAdminEmailHandler"},
+    },
+    "loggers": {
+        # Errors reach the console through the root logger, and admins through this
+        "django": {"handlers": ["mail_admins"], "level": "INFO", "propagate": True},
+    },
     "root": {"handlers": ["console"], "level": "INFO"},
 }

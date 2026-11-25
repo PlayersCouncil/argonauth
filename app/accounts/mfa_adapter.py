@@ -1,38 +1,155 @@
+"""Second factors (authenticator secrets, recovery-code seeds) are encrypted in the database.
+
+allauth stores them as they are unless told otherwise, so one copy of the database (a
+nightly dump, say) held a working second factor for every account (audit R-06).
+
+The key is ARGONAUTH_MFA_KEY, a key of its own: it encrypts and nothing else, so it can be
+changed, and an old one retired, without touching sessions or emailed links (audit S-06).
+While it is being changed the old key goes in ARGONAUTH_MFA_KEY_OLD, and
+`manage.py reencrypt_second_factors` rewrites every row under the new one; then the old
+key can go (deploy/README.md, "Changing The Secret Keys").
+
+Three forms can be found in a row, and all three are read:
+
+    enc2:<token>   under ARGONAUTH_MFA_KEY (or one in ARGONAUTH_MFA_KEY_OLD): the current form
+    enc1:<token>   under a key derived from ARGONAUTH_SECRET_KEY, as written before the key of
+                   its own existed (development databases)
+    anything else  in the clear, as written before encryption existed (development databases)
+
+Rows not in the current form under the current key are rewritten when they are next used
+to sign in, and all at once by the command.
+"""
 import base64
 import hashlib
+import logging
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 from django.conf import settings
+from django.db import transaction
 
 from allauth.mfa.adapter import DefaultMFAAdapter
 
-PREFIX = "enc1:"
+log = logging.getLogger(__name__)
+
+PREFIX = "enc2:"
+LEGACY_PREFIX = "enc1:"
+
+REENCRYPTED, CURRENT = "re-encrypted", "already current"
+
+
+def _derive(label, key):
+    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(f"{label}\0{key}".encode()).digest()))
+
+
+def _keys():
+    return [settings.SECOND_FACTOR_KEY, *settings.SECOND_FACTOR_KEY_FALLBACKS]
 
 
 def _fernet():
-    keys = [settings.SECRET_KEY, *settings.SECRET_KEY_FALLBACKS]
+    """The current key first (it encrypts), then the old ones (they only read)."""
+    return MultiFernet([_derive("argonauth.mfa.key", key) for key in _keys()])
+
+
+def _current_fernet():
+    return _derive("argonauth.mfa.key", settings.SECOND_FACTOR_KEY)
+
+
+def _legacy_fernet():
     return MultiFernet([
-        Fernet(base64.urlsafe_b64encode(hashlib.sha256(f"argonauth.mfa.secret\0{key}".encode()).digest())) for key in keys
+        _derive("argonauth.mfa.secret", key) for key in [settings.SECRET_KEY, *settings.SECRET_KEY_FALLBACKS]
     ])
 
 
-class MFAAdapter(DefaultMFAAdapter):
-    """Authenticator secrets and recovery-code seeds are encrypted in the database.
+def read(stored):
+    """(plain text, whether `stored` is already in the current form under the current key).
+    ValueError if no configured key reads it."""
+    if stored.startswith(PREFIX):
+        token = stored[len(PREFIX):].encode()
+        try:
+            plain = _fernet().decrypt(token).decode()
+        except InvalidToken:
+            raise ValueError(
+                "A two-factor secret cannot be read with ARGONAUTH_MFA_KEY or ARGONAUTH_MFA_KEY_OLD: "
+                "has the key changed? See deploy/README.md, \"Changing The Secret Keys\"."
+            )
+        try:
+            _current_fernet().decrypt(token)
+            return plain, True
+        except InvalidToken:
+            return plain, False
+    if stored.startswith(LEGACY_PREFIX):
+        try:
+            return _legacy_fernet().decrypt(stored[len(LEGACY_PREFIX):].encode()).decode(), False
+        except InvalidToken:
+            raise ValueError(
+                "A two-factor secret from before ARGONAUTH_MFA_KEY existed cannot be read: it needs the "
+                "ARGONAUTH_SECRET_KEY it was written under (in ARGONAUTH_SECRET_KEY or ARGONAUTH_SECRET_KEY_OLD)."
+            )
+    return stored, False  # in the clear
 
-    allauth stores them as they are unless told otherwise, so one copy of the database (a
-    nightly dump, say) held a working second factor for every account (audit R-06). The
-    key comes from ARGONAUTH_SECRET_KEY, which lives in docker/.env and not in the
-    database. Changing that key: put the old one in ARGONAUTH_SECRET_KEY_OLD first, or
-    nobody's two-factor can be read any more (deploy/README.md, "Changing The Secret Key").
-    """
+
+def seal(text):
+    return PREFIX + _fernet().encrypt(text.encode()).decode()
+
+
+# The values in an authenticator's data that are secret (allauth's TOTP and recovery codes)
+_SECRET_VALUES = ("secret", "seed")
+_SECRET_LISTS = ("migrated_codes",)
+
+
+def reencrypt(authenticator_id):
+    """Rewrite one authenticator row so that every secret in it is in the current form under
+    the current key. Returns REENCRYPTED or CURRENT; ValueError if a secret cannot be read
+    (the row is then left as it was)."""
+    from allauth.mfa.models import Authenticator
+
+    with transaction.atomic():
+        row = Authenticator.objects.select_for_update().get(pk=authenticator_id)
+        data, changed = dict(row.data), False
+        for name in _SECRET_VALUES:
+            if isinstance(data.get(name), str):
+                plain, current = read(data[name])
+                if not current:
+                    data[name], changed = seal(plain), True
+        for name in _SECRET_LISTS:
+            if isinstance(data.get(name), list):
+                values = []
+                for value in data[name]:
+                    plain, current = read(value)
+                    values.append(value if current else seal(plain))
+                    changed = changed or not current
+                data[name] = values
+        if not changed:
+            return CURRENT
+        row.data = data
+        row.save(update_fields=["data"])
+        return REENCRYPTED
+
+
+def bring_up_to_date(sender, user, **kwargs):
+    """After a second factor is used: rewrite any of the account's rows still in an old
+    form or under an old key, so that none is left in the clear or under a retiring key
+    for longer than it takes its owner to sign in."""
+    from allauth.mfa.models import Authenticator
+
+    for pk in Authenticator.objects.filter(user=user).values_list("pk", flat=True):
+        try:
+            reencrypt(pk)
+        except ValueError as error:
+            log.warning("two-factor row %s of account %s not re-encrypted: %s", pk, user.pk, error)
+
+
+def register():
+    from allauth.mfa.signals import authenticator_used
+
+    authenticator_used.connect(bring_up_to_date, dispatch_uid="argonauth.mfa.bring_up_to_date")
+
+
+class MFAAdapter(DefaultMFAAdapter):
+    """Second factors encrypted under ARGONAUTH_MFA_KEY: see the top of this file."""
 
     def encrypt(self, text):
-        return PREFIX + _fernet().encrypt(text.encode()).decode()
+        return seal(text)
 
     def decrypt(self, encrypted_text):
-        if not encrypted_text.startswith(PREFIX):
-            return encrypted_text  # stored before this existed (a dev database)
-        try:
-            return _fernet().decrypt(encrypted_text[len(PREFIX):].encode()).decode()
-        except InvalidToken:
-            raise ValueError("A two-factor secret cannot be read: has ARGONAUTH_SECRET_KEY changed? See deploy/README.md.")
+        return read(encrypted_text)[0]

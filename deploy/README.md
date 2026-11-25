@@ -59,7 +59,8 @@ start with unapplied migrations or without a signing key, and its log says which
 
 **Back up two files now, somewhere that is not this droplet**: `docker/secrets/oidc_signing_key.pem`
 and `docker/.env`. They are not in the nightly backup. Losing the key breaks every app's
-logins until each is reconfigured; losing `.env` loses the database password.
+logins until each is reconfigured; losing `.env` loses the database password and
+`ARGONAUTH_MFA_KEY`, without which nobody's two-factor sign-in can be read.
 
 Then, in order:
 
@@ -184,7 +185,7 @@ complete list of what is scheduled for Argonauth:
 |---|---|---|---|
 | 03:30 daily | `deploy/backup.sh` | Dumps the database to `/srv/argonauth/backups`, keeps 30, copies to the DO Space if configured | No new backups. Nothing else breaks |
 | 04:10 daily | `manage.py prune_unverified` | Deletes accounts that never verified an email address in 7 days | Unverified sign-ups pile up and squat on usernames |
-| 04:20 daily | `manage.py housekeeping` | Deletes expired sessions, app tokens, rate-limit rows and username holds, and Link API look-ups and failed calls older than 90 days (links made, refused or removed are kept for good) | Those tables grow; nothing visible for months |
+| 04:20 daily | `manage.py housekeeping` | Deletes expired sessions, app tokens, rate-limit rows, cache rows and username holds; Link API look-ups and failed calls older than 90 days (links made, refused or removed are kept for good); and account-log lines older than `ARGONAUTH_ACCOUNT_LOG_DAYS` (two years), except those recording what an admin did to the account, which stay as long as the account | Those tables grow; nothing visible for months. (The cache also clears out its own expired rows as it is written to, so it stays small even then) |
 
 To check they ran, or see why one failed:
 
@@ -204,8 +205,8 @@ address and password hash: treat it like the database.
 **What is not in a dump.** Signed-in sessions, app tokens, rate-limit counters and the
 cache: their tables are dumped empty. A dump is therefore not a bundle of live sessions,
 and restoring one signs everybody out. Authenticator secrets and recovery codes are in
-it, encrypted with a key made from `ARGONAUTH_SECRET_KEY`, which is in `docker/.env` and
-not in the dump: keep the two apart.
+it, encrypted with `ARGONAUTH_MFA_KEY`, which is in `docker/.env` and not in the dump:
+keep the two apart.
 
 **Encrypt them.** Make a passphrase file once, and name it in `docker/.env`:
 
@@ -236,7 +237,7 @@ fetch one. This must answer 403:
 
 With the address set and no working `s3cmd`, the job fails loudly in the log, after
 writing the local dump. `ARGONAUTH_BACKUP_KEEP` must be 1 or more; anything else stops
-the job before it deletes anything.
+the job before it deletes anything (`0` and `00` included).
 
 **Rehearsing a restore** (the launch checklist wants this done once). Into a throwaway
 database container, touching nothing real:
@@ -247,34 +248,130 @@ database container, touching nothing real:
     docker exec argonauth_restore_test mariadb -uroot -pscratch -e "SELECT COUNT(*) FROM argonauth.accounts_user"
     docker rm -f argonauth_restore_test
 
-**A real restore** replaces the database:
+## Restoring
+
+A restore replaces the database:
 
     cd /srv/argonauth/docker
     docker compose stop argonauth
     ../deploy/restore.sh /srv/argonauth/backups/argonauth-<time>.sql.gz
     docker compose up -d
 
+**It undoes everything since the dump, and nobody is told.** `restore.sh` says so and asks
+for the word `restore` before it starts. What comes back:
+
+- **Erased accounts**, with their names, addresses and sign-in methods. The privacy page
+  promises an erasure; a restore takes it back. Each erasure is also noted, by account ID
+  and time only, in `docker/secrets/erasures.log`, outside the database. After loading the
+  dump, `restore.sh` lists the erasures made since it, each with the command that makes it
+  again, for example:
+
+      docker exec argonauth python manage.py erase_account 3f2a9c1b-... --yes
+
+  Run them once the app is up, before announcing that the site is back. If the dump's
+  file name has been changed, the script cannot tell its date and lists every erasure on
+  record; an account that the dump already had erased just says so.
+- **Old passwords.** A password changed or reset since the dump works again, including
+  one changed because it was stolen. Tell everyone who changed a password in that window
+  (the account log of the live site, if it can still be read, has `password_changed` and
+  `password_reset` lines) to change it again.
+- **Removed second factors and connected logins**, and email addresses removed since.
+  Redo any removal made because a device or a login was lost or stolen.
+- **Gone:** accounts made since the dump, and links made since (to GEMP and the other
+  apps). Those people register or link again.
+
 Everybody is signed out by a restore, and app tokens are gone: a session that was signed
 out, or belonged to a password since changed, does not come back with the old data.
-Passwords, two-factor and links are as they were when the dump was made: anything changed
-since (a password reset, a removed two-factor) is undone, so tell people.
 
-## Changing The Secret Key
+`docker/secrets/erasures.log` is in the folder that is copied off the droplet by hand
+with the signing key. A copy taken before an erasure does not have it: after restoring
+the droplet itself from scratch, check the requests you answered as well.
 
-`ARGONAUTH_SECRET_KEY` signs sessions and the links in emails, and is what authenticator
-secrets and recovery codes are encrypted with in the database. To change it (it leaked, or
-on principle):
+## Changing The Secret Keys
+
+Two keys in `docker/.env`, for different things:
+
+| Key | What it does | If it changes with nothing else done |
+|---|---|---|
+| `ARGONAUTH_SECRET_KEY` | Signs sessions, the links and codes in emails, and sign-up forms | Everybody is signed out; every reset link, confirmation link and emailed code already sent stops working |
+| `ARGONAUTH_MFA_KEY` | Encrypts authenticator secrets and recovery codes in the database | Nobody's two-factor can be read: sign-ins that need a code fail with an error naming this section |
+
+Make a new key with:
+
+    python3 -c "import secrets; print(secrets.token_urlsafe(64))"
+
+A second instance (dev-auth) has keys of its own, never copies of these.
+
+### On principle, with no reason to think a key is known
+
+`ARGONAUTH_SECRET_KEY`:
 
 1. In `docker/.env`, move the current value to `ARGONAUTH_SECRET_KEY_OLD` and put a new
    one in `ARGONAUTH_SECRET_KEY`.
-2. `docker compose up -d`.
+2. `cd /srv/argonauth/docker && docker compose up -d`
 
-Everything made with the old key still works, and new things use the new one. Leave the
-old key in place: two-factor secrets stay encrypted with the key that was current when
-each was set up. **Changing the key without step 1 makes every account's two-factor
-unreadable**: sign-ins that need a code fail with an error naming this section, and the
-way back is to put the old key in `ARGONAUTH_SECRET_KEY_OLD`. A second instance
-(dev-auth) must have a key of its own, never a copy of this one.
+Nobody notices: everything signed with the old key still works, and each session moves
+onto the new key the next time it is used. A month later, empty `ARGONAUTH_SECRET_KEY_OLD`
+and `docker compose up -d` again; anyone who has not visited in that month signs in again.
+
+`ARGONAUTH_MFA_KEY`:
+
+1. In `docker/.env`, move the current value to `ARGONAUTH_MFA_KEY_OLD` and put a new one in
+   `ARGONAUTH_MFA_KEY`.
+2. `cd /srv/argonauth/docker && docker compose up -d`
+3. Rewrite every stored second factor under the new key:
+
+       docker exec argonauth python manage.py reencrypt_second_factors
+
+   It prints how many rows it re-encrypted, how many were already current, and how many it
+   could not read. It must say `0 unreadable` (it fails, and names the rows, otherwise).
+   It is safe to run again.
+4. Empty `ARGONAUTH_MFA_KEY_OLD` in `docker/.env`, and `docker compose up -d`.
+
+### After a leak
+
+Treat both keys as known if `docker/.env`, or anything holding a copy of it, may have been
+seen. The difference from a routine change: the old secret key is **not** kept, because
+while it is in `ARGONAUTH_SECRET_KEY_OLD` the site accepts whatever it signs, and whoever
+holds it could confirm an address they do not own or forge a password-reset link from an
+old dump.
+
+1. In `docker/.env`: put a new key in `ARGONAUTH_SECRET_KEY` and leave
+   `ARGONAUTH_SECRET_KEY_OLD` **empty**. Move the old `ARGONAUTH_MFA_KEY` to
+   `ARGONAUTH_MFA_KEY_OLD` (only for the next step: it is how the stored second factors are
+   read once more) and put a new one in `ARGONAUTH_MFA_KEY`.
+2. `cd /srv/argonauth/docker && docker compose up -d`
+3. `docker exec argonauth python manage.py reencrypt_second_factors`, which must say
+   `0 unreadable`.
+4. Empty `ARGONAUTH_MFA_KEY_OLD` in `docker/.env`, and `docker compose up -d`. From here the
+   leaked keys open nothing on the live site.
+5. End every session, so that the "where you're signed in" lists are emptied too:
+
+       docker exec argonauth python manage.py end_all_sessions --yes
+
+6. Change whatever else was in `docker/.env` that leaked with it: the database passwords,
+   the mail password, and the Discord and Google secrets.
+
+**What this costs.** Everybody is signed out and signs in again. Every password-reset link,
+email-confirmation link and emailed code sent before step 2 stops working: people press
+"Send Again" or "Forgot Your Password?" for a new one. Apps keep their own sessions and
+are not affected; their client secrets are not in `docker/.env`.
+
+**What old dumps still give away.** The dumps made before the leak cannot be changed. Each
+holds every email address and password hash, and every second factor encrypted under the
+old `ARGONAUTH_MFA_KEY`: so anyone with an old dump **and** the leaked keys can read every
+authenticator secret and recovery code that existed when it was made. Re-encrypting does
+not change those secrets themselves.
+
+- If only `docker/.env` leaked and the dumps did not (they are encrypted with the backup
+  passphrase, which is not in `.env`), the dumps are as safe as that passphrase. They age
+  out within 30 days; to be rid of them sooner, delete the ones made before the leak once a
+  new night's dump exists (locally and in the Space), at the cost of those restore points.
+- If a dump or the database itself may have been read too, treat every second factor as
+  known: remove two-factor from every account that has it (the admin's Remove Two-Factor,
+  or `remove_two_factor` on the droplet; each person is emailed) and ask them to set it up
+  again. Treat password hashes as exposed as well: weak passwords can be guessed from them
+  offline, so ask people to change their passwords.
 
 ## When It Stops Answering
 
@@ -282,7 +379,11 @@ way back is to put the old key in `ARGONAUTH_SECRET_KEY_OLD`. A second instance
 (a health check asks it for a page every 30 seconds). `docker logs argonauth` has the
 reason; each request line there starts with the visitor's address as nginx reported it.
 Set `ARGONAUTH_ERROR_EMAILS` in `docker/.env` to be mailed when a page fails with a server
-error: without it nobody is told.
+error: without it nobody is told. At most one mail is sent for each kind of failure (the
+error and the page it happened on) every `ARGONAUTH_ERROR_MAIL_INTERVAL` seconds (15
+minutes), and at most ten of all kinds in that time; the next mail of a kind says how many
+like it were not sent. Requests refused as the visitor's own fault (4xx) are never mailed,
+so a stranger cannot fill the mailbox. Everything is still in `docker logs argonauth`.
 
 The app container is capped at 1 GB. Four password checks at once, the most there can
 be, take about 550 MB with the app itself (`app/argonauth/hashers.py` has the sum), and
@@ -359,6 +460,9 @@ From `mellon-plan/01`, with where each stands.
       droplet, and, if they go to a Space, a dump's address answers 403 from outside ("Backups").
 - [ ] Backup restored once onto a scratch container ("Rehearsing a restore").
 - [ ] `ARGONAUTH_ERROR_EMAILS` set to someone who will read it.
+- [ ] `ARGONAUTH_MFA_KEY` set, a different value from `ARGONAUTH_SECRET_KEY` (the app refuses
+      to start otherwise), and in the off-droplet copy of `.env`.
+- [ ] `ARGONAUTH_SECRET_KEY_OLD` and `ARGONAUTH_MFA_KEY_OLD` empty.
 - [ ] `auth.lotrtcgpc.net` has no AAAA record, or the droplet's nginx is confirmed to see
       real IPv6 visitor addresses (the limits count a /64 as one visitor either way).
 - [ ] Every admin has read "Removing Someone's Two-Factor" in the main README, and knows the droplet command for when all admins are locked out.

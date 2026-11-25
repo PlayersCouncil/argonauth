@@ -97,7 +97,8 @@ def test_the_cache_never_deletes_a_row_that_has_not_expired(settings):
         assert cache.get("lockout") == "kept" and cache.get("noise0") == 0
         with connection.cursor() as cursor:
             cursor.execute("SELECT COUNT(*) FROM cache_under_test")
-            assert cursor.fetchone()[0] == 51  # everything live; the expired row went
+            assert cursor.fetchone()[0] == 52  # nothing live went (the expired row waits for a purge)
+        assert cache.delete_expired() == 1  # the expired one
         cache.set("old", "x", 300)
         with connection.cursor() as cursor:
             cursor.execute("UPDATE cache_under_test SET expires = %s WHERE cache_key LIKE %s", ["2000-01-01 00:00:00", "%old"])

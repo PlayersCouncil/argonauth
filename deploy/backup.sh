@@ -37,10 +37,17 @@ S3_URI=$(setting ARGONAUTH_BACKUP_S3_URI)
 PASSPHRASE_FILE=$(setting ARGONAUTH_BACKUP_PASSPHRASE_FILE)
 DATABASE=$(setting MARIADB_DATABASE argonauth)
 
-# Checked before anything is written or deleted
+# Checked before anything is written or deleted. Compared as a number, not as text:
+# "00" is zero, and zero would delete every dump, the new one included.
 case "$KEEP" in
-    ''|*[!0-9]*|0) echo "backup: ARGONAUTH_BACKUP_KEEP must be a number, 1 or more (it is '$KEEP'); nothing done" >&2; exit 1 ;;
+    ''|*[!0-9]*) KEEP_NUMBER= ;;
+    *) KEEP_NUMBER=$(printf '%s' "$KEEP" | sed 's/^0*//') ;;
 esac
+if [ -z "$KEEP_NUMBER" ] || [ "$KEEP_NUMBER" -lt 1 ]; then
+    echo "backup: ARGONAUTH_BACKUP_KEEP must be a whole number, 1 or more (it is '$KEEP'); nothing done" >&2
+    exit 1
+fi
+KEEP=$KEEP_NUMBER
 if [ -n "$PASSPHRASE_FILE" ]; then
     command -v gpg >/dev/null 2>&1 || { echo "backup: ARGONAUTH_BACKUP_PASSPHRASE_FILE is set but gpg is not installed; nothing done" >&2; exit 1; }
     [ -s "$PASSPHRASE_FILE" ] || { echo "backup: cannot read $PASSPHRASE_FILE, or it is empty; nothing done" >&2; exit 1; }

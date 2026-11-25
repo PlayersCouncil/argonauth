@@ -74,3 +74,10 @@ if settings.SERVE_STATIC:
         return response
 
     urlpatterns.append(re_path(r"^static/(?P<path>.*)$", _static))
+
+# Error pages that a request body nobody can read cannot turn into a server error
+# (argonauth/errorpages.py, audit S-07)
+handler400 = "argonauth.errorpages.bad_request"
+handler403 = "argonauth.errorpages.permission_denied"
+handler404 = "argonauth.errorpages.page_not_found"
+handler500 = "argonauth.errorpages.server_error"

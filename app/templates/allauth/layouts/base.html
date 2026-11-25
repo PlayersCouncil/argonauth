@@ -7,8 +7,8 @@
         <meta name="color-scheme" content="dark">
         <title>{% block head_title %}{% endblock head_title %} · {% trans "PC Account" %}</title>
         <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
-        {# Shows the page anyway if the stylesheets fail or take too long: see the file #}
-        <script src="{% static 'first-paint.js' %}" async></script>
+        {# Hides the page until the stylesheets are in, and shows it anyway if they fail: see the file #}
+        <script src="{% static 'first-paint.js' %}"></script>
         <link rel="stylesheet" href="{% static 'tokens.css' %}">
         <link rel="stylesheet" href="{% static 'bars.css' %}">
         <link rel="stylesheet" href="{% static 'argonauth.css' %}">
@@ -18,12 +18,12 @@
         {% block extra_head %}{% endblock extra_head %}
     </head>
     {% comment %}
-        `hidden` until argonauth.css (the last stylesheet) arrives and gives the body its
-        display: Firefox will otherwise paint the bare text for an instant when the
-        stylesheets are a moment late. See the "first paint" rule in argonauth.css, and
-        first-paint.js for what happens when that stylesheet never comes.
+        first-paint.js hides the page (on <html>) until argonauth.css, the last stylesheet,
+        shows it: Firefox will otherwise paint the bare text for an instant when the
+        stylesheets are a moment late. Nothing here is hidden by itself, so a page whose
+        script and stylesheets all failed is still readable.
     {% endcomment %}
-    <body hidden data-show="{% trans 'Show' %}" data-hide="{% trans 'Hide' %}">
+    <body data-show="{% trans 'Show' %}" data-hide="{% trans 'Hide' %}">
         {% include "_topbar.html" %}
         {% block noscript_body %}
         <noscript>

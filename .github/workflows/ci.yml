@@ -9,16 +9,18 @@ on:
     - cron: "17 9 * * 1"   # Mondays 09:17 UTC
   workflow_dispatch:
 
+# Least privilege: every job may only read the repository. The one job that opens an
+# issue is given that right by itself, below; the jobs that run the commit's own code
+# never hold it.
 permissions:
   contents: read
-  issues: write
 
 jobs:
   test:
     runs-on: ubuntu-24.04
     services:
       mariadb:
-        image: mariadb:11.4
+        image: mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b   # as docker/docker-compose.yml
         env:
           MARIADB_ROOT_PASSWORD: ci-root
         ports: ["3306:3306"]
@@ -31,8 +33,8 @@ jobs:
       ARGONAUTH_DB_USER: root
       ARGONAUTH_DB_PASSWORD: ci-root
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4 (v4.4.0)
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5 (v5.6.0)
         with:
           python-version: "3.13"
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmariadb-dev pkg-config
@@ -49,8 +51,8 @@ jobs:
   e2e:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4 (v4.4.0)
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065   # v5 (v5.6.0)
         with:
           python-version: "3.13"
       - name: Start the local stack
@@ -73,6 +75,8 @@ jobs:
     needs: [test, e2e]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-24.04
+    permissions:
+      issues: write
     steps:
       - run: >
           gh issue create --repo "$GITHUB_REPOSITORY"
