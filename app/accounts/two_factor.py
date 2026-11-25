@@ -18,7 +18,7 @@ from allauth.mfa.models import Authenticator
 from .events import record
 
 # For makemessages, which cannot see through tell()'s variable
-_SUBJECTS = (_noop("Two-Factor Sign-In Was Removed From Your Account"), _noop("Your Password Was Changed By An Admin"))
+_SUBJECTS = (_noop("Two-Factor Authentication Was Removed From Your Account"), _noop("Your Password Was Changed By An Admin"))
 
 
 def is_on(user):
@@ -34,7 +34,7 @@ def remove(user, by, reason):
         return False
     found.delete()
     record(user, "two_factor_removed_by_admin", f"{by}: {reason}")
-    tell(user, "Two-Factor Sign-In Was Removed From Your Account", "account/email/two_factor_removed_by_admin.txt")
+    tell(user, "Two-Factor Authentication Was Removed From Your Account", "account/email/two_factor_removed_by_admin.txt")
     return True
 
 
@@ -46,7 +46,7 @@ def tell(user, subject, template):
     with translation.override(user.language):
         send_mail(
             settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _(subject),
-            render_to_string(template, {"user": user, "site_url": settings.SITE_URL}),
+            render_to_string(template, {"user": user, "site_url": settings.SITE_URL, "contact_email": settings.CONTACT_EMAIL}),
             None,
             [user.email],
             fail_silently=True,
