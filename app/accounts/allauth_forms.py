@@ -147,6 +147,13 @@ class SignupForm(TakenMeansVerified, AllauthSignupForm):
                 self.data = self.data.copy()
                 self.data["rendered"] = _new_stamp()
             self.add_error(None, self.STAMP_MESSAGES[fault])
+            if set(self.errors) == {"__all__"}:
+                # Nothing is wrong with what was typed, and the sentence says "press Register
+                # again": so the passwords are still in their boxes when the form comes back.
+                # (Django empties password boxes on every redisplay; pressing Register again
+                # then answered "This field is required." twice.)
+                for name in ("password1", "password2"):
+                    self.fields[name].widget.render_value = True
         return cleaned
 
     STAMP_MESSAGES = {

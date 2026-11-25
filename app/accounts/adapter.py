@@ -122,10 +122,12 @@ class AccountAdapter(DefaultAccountAdapter):
         # "Successfully signed in as frodo" is for someone arriving at their own pages.
         # On the way through to an app nobody sees it; it then turned up days later on
         # some unrelated page (audit U-06).
-        if message_template == "account/messages/logged_in.txt":
+        if message_template in ("account/messages/logged_in.txt", "account/messages/email_confirmed.txt"):
             from oidc.views import asking_app
 
-            if asking_app(request):
+            # ...including someone who registered on the way in and has just confirmed
+            # their address, by the code or by the link in the same browser
+            if asking_app(request) or verification.app_ahead(request):
                 return
         super().add_message(request, level, message_template, *args, **kwargs)
 
@@ -163,7 +165,18 @@ class AccountAdapter(DefaultAccountAdapter):
 
             request = self.request or allauth_context.request
             if request is not None and not allow("mail-caused", address_key(client_ip(request)), *settings.MAIL_CAUSED_PER_ADDRESS):
-                log.warning("Not sending %s: this address has caused too much mail today", template_prefix)
+                # Said on the page, and in the log with the address: the page that follows
+                # would otherwise tell them to look in their spam folder for a mail that never
+                # went, and on a shared connection (a venue, a campus) it was probably someone
+                # else who used the day's allowance up (re-check S-09). The same words whether
+                # or not the address typed has an account: a mail of some kind goes for both.
+                log.warning(
+                    "Not sending %s: %s has caused too much mail today", template_prefix, address_key(client_ip(request))
+                )
+                messages.warning(request, _(
+                    "No email was sent: too many have been asked for from your network today. "
+                    "Try again tomorrow or from another connection, or write to %(contact)s."
+                ) % {"contact": settings.CONTACT_EMAIL})
                 return
             if template_prefix in self.NEVER_WANTED_TWICE and not allow("mail-unwanted", email.lower(), *settings.UNWANTED_MAIL_PER_RECIPIENT):
                 return

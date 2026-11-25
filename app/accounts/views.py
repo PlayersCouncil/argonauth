@@ -189,6 +189,9 @@ def verification_sent(request):
     """allauth's "we have sent you an email" page, with a Send Again button on it."""
     if verification.verified_elsewhere(request):
         return _verified_on_another_device(request)
+    if request.user.is_authenticated and not verification.waiting(request):
+        # Reached with Back after confirming: there is nothing left to wait for
+        return redirect(settings.LOGIN_REDIRECT_URL)
     return render(
         request,
         "account/verification_sent.html",

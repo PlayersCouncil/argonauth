@@ -300,3 +300,51 @@ def test_the_email_box_at_social_sign_up_cannot_be_changed_when_the_provider_gav
     assert "From Dummy. You can add other addresses once the account exists." in page
     mallory.post(form["Location"], {"username": "mallory", "display_name": "Mallory", "email": "victim@example.org"})
     assert list(EmailAddress.objects.values_list("email", flat=True)) == ["mallory@example.com"]
+
+
+# --- Small things from the re-walk ---------------------------------------------------------
+
+def test_a_form_sent_back_as_too_quick_still_has_its_passwords(client, settings):
+    """U2-03: "press Register again" then answered "This field is required." twice."""
+    settings.SIGNUP_MIN_SECONDS = 2
+    page = client.get("/accounts/signup/").content.decode()
+    stamp = re.search(r'name="rendered" value="([^"]+)"', page).group(1)
+    data = {"username": "Frodo", "email": "frodo@example.com", "display_name": "Frodo", "password1": PASSWORD, "password2": PASSWORD, "rendered": stamp}
+    back = client.post("/accounts/signup/", data).content.decode()
+    assert "That was quick!" in back
+    for name in ("password1", "password2"):
+        assert f'value="{PASSWORD}"' in re.search(rf'<input[^>]*name="{name}"[^>]*>', back).group(0)
+    # With something really wrong, the passwords are emptied as ever
+    back = client.post("/accounts/signup/", {**data, "username": "x"}).content.decode()
+    assert "value=" not in re.search(r'<input[^>]*name="password1"[^>]*>', back).group(0)
+
+
+def test_registering_into_an_app_leaves_no_notices_to_turn_up_later():
+    """U2-02: "Successfully signed in" and "You have confirmed" were queued on the way
+    through to the app and shown days later on some page of the account site."""
+    from django.contrib.messages import get_messages
+
+    from tests.test_verification_code import ENTER, code_in, on_the_way_into_an_app
+
+    browser, request = on_the_way_into_an_app()
+    browser.get("/accounts/confirm-email/")  # the waiting page, which shows "email sent"
+    done = browser.post(ENTER, {"code": code_in(mail.outbox[-1])})
+    assert done.status_code == 302
+    assert [str(m) for m in get_messages(done.wsgi_request)] == []
+    page = browser.get("/").content.decode()
+    assert "Successfully signed in" not in page and "You have confirmed" not in page
+    # ...and Back to the waiting page finds nothing to wait for
+    assert browser.get("/accounts/confirm-email/")["Location"] == "/"
+
+
+def test_a_mail_held_back_by_the_days_allowance_is_said_so_on_the_page(client, settings, caplog):
+    """S-09: the page said "look in your spam folder" for a mail that was never sent."""
+    settings.MAIL_CAUSED_PER_ADDRESS = (1, 86400)
+    make_user()
+    client.post("/accounts/password/reset/", {"email": "frodo@example.com"})
+    assert len(mail.outbox) == 1
+    for email in ("frodo@example.com", "nobody@example.com"):  # the same, account or none
+        page = client.post("/accounts/password/reset/", {"email": email}, follow=True).content.decode()
+        assert "No email was sent: too many have been asked for from your network today." in page
+    assert len(mail.outbox) == 1
+    assert "has caused too much mail today" in caplog.text
