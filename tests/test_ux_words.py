@@ -66,7 +66,7 @@ def test_the_reset_page_names_the_address_to_write_to_and_has_the_way_back():
     page = Browser().get("/accounts/password/reset/").content.decode()
     assert "contact us" not in page
     assert 'Write to <a href="mailto:accounts@lotrtcgpc.net" translate="no">accounts@lotrtcgpc.net</a>' in page
-    assert 'href="/accounts/signup/"' in page and "Back To Sign In" in page
+    assert 'href="/accounts/signup/"' in page and 'href="/accounts/login/"' in page  # the tabs (U2-09)
 
 
 def test_the_reset_sent_page_names_the_address_to_write_to():

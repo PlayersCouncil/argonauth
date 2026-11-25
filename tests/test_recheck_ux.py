@@ -293,3 +293,33 @@ def test_the_header_and_footer_links_are_made_tall_enough_to_tap_on_a_touch_scre
     css = (Path(settings.BASE_DIR) / "static" / "bars.css").read_text()
     touch = css.split("@media (pointer: coarse)", 1)[1]
     assert ".top a:not(.brand)" in touch and ".foot .bar a" in touch
+
+
+# --- U2-08, U2-09: one way back, not two -----------------------------------------------
+
+def test_the_two_factor_step_has_cancel_and_no_link_that_loops_back_to_it():
+    user = make_user()
+    turn_on_two_factor(user)
+    browser = Browser()
+    assert browser.post("/accounts/login/", {"login": user.username, "password": PASSWORD})["Location"] == "/accounts/2fa/authenticate/"
+    body = main(browser.get("/accounts/2fa/authenticate/").content.decode())
+    assert "Back To Sign In" not in body and 'form="logout-from-stage"' in body
+
+
+def test_the_finished_reset_says_it_once_and_offers_one_way_on(client):
+    make_user()
+    client.post("/accounts/password/reset/", {"email": "frodo@example.com"})
+    link = re.search(r"https?://\S+(/accounts/password/reset/key/\S+)", mail.outbox[-1].body).group(1)
+    form_url = client.get(link)["Location"]
+    new = "a quite new password 77"
+    done = client.post(form_url, {"password1": new, "password2": new}, follow=True)
+    body = main(done.content.decode())
+    assert "Password Changed" in body and "successfully changed" not in body
+    assert body.count('href="/accounts/login/"') == 1 and "way-back" not in body
+    # ...and the notice is not left waiting for the next page either
+    assert "successfully changed" not in client.get("/accounts/login/").content.decode()
+
+
+def test_a_broken_sign_in_link_has_one_way_back(client):
+    body = main(client.get("/identity/o/authorize?client_id=nobody&response_type=code").content.decode())
+    assert body.count("Back To Sign In") == 1

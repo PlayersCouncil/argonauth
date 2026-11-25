@@ -1,5 +1,7 @@
 {% extends "idp/oidc/base.html" %}
 {% load i18n %}
+{# _way_on.html is the way back (U2-09) #}
+{% block way_back %}{% endblock way_back %}
 {% comment %}
     An app sent someone here with a sign-in or sign-out link that is wrong: a stale bookmark,
     an app set up badly. The person is told in plain words; the reason, in English, is for
