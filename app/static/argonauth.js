@@ -78,18 +78,20 @@
   // asks every few seconds (less often the longer it waits) whether the address has been
   // confirmed somewhere else, or this sign-up replaced; then reloads, and the page itself
   // carries on (to the app, if there was one). Nothing is asked while the tab is hidden; on
-  // coming back into view it asks at once.
+  // coming back into view it asks at once. For the first five minutes in view it asks at
+  // least every 10 seconds, the time it takes to confirm in another browser (U4-17); after
+  // that, every 30.
   (function () {
     var box = document.querySelector("[data-waiting-status]");
     if (!box || !window.fetch) {
       return;
     }
-    var url = box.dataset.waitingStatus, delay = 3000, timer = null, done = false;
+    var url = box.dataset.waitingStatus, delay = 3000, timer = null, done = false, since = Date.now();
     function later() {
       clearTimeout(timer);
       if (!done && document.visibilityState === "visible") {
         timer = setTimeout(ask, delay);
-        delay = Math.min(Math.round(delay * 1.5), 30000);
+        delay = Math.min(Math.round(delay * 1.5), Date.now() - since < 300000 ? 10000 : 30000);
       }
     }
     function ask() {
@@ -107,6 +109,7 @@
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") {
         delay = 3000;
+        since = Date.now();
         ask();
       } else {
         clearTimeout(timer);
