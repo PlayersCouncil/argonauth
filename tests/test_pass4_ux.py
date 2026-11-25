@@ -183,3 +183,92 @@ def test_on_a_computer_the_section_list_is_open_and_has_no_button(site):
     page = site("/accounts/email/", DESKTOP, signed_in_as="frodo")
     assert page.locator("nav.side .side-toggle").is_hidden()
     assert all(link.is_visible() for link in page.locator("nav.side a").all())
+
+
+# --- M-15, M4-08, U2-21: the admin on a phone, and its labels -----------------------------
+
+ADMIN_PHONE = {"viewport": {"width": 360, "height": 740}, "has_touch": True, "is_mobile": True}
+
+
+@pytest.fixture
+def admin_page(live_server, chrome):  # noqa: F811
+    """Open admin pages as a superuser past two-factor, at a given size."""
+    from django.conf import settings
+
+    from tests.test_hardening import staff_browser
+
+    cookie = staff_browser().cookies[settings.SESSION_COOKIE_NAME].value
+    contexts = []
+
+    def open_page(path, device):
+        context = chrome.new_context(**device)
+        contexts.append(context)
+        context.add_cookies([{"name": settings.SESSION_COOKIE_NAME, "value": cookie, "url": live_server.url}])
+        page = context.new_page()
+        page.goto(live_server.url + path)
+        page.wait_for_timeout(100)
+        return page
+
+    yield open_page
+    for context in contexts:
+        context.close()
+
+
+def _no_sideways_scroll(page):
+    return page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_phone_the_user_list_is_cards_with_named_values_and_nothing_off_the_side(admin_page):
+    make_user("a_thirty_letter_username_abcde", display_name="Someone With A Long Name")
+    page = admin_page("/admin/accounts/user/", ADMIN_PHONE)
+    assert _no_sideways_scroll(page)
+    results = page.locator(".results")
+    assert results.evaluate("el => el.scrollWidth <= el.clientWidth + 1")  # was 867 in 330
+    row = page.locator("#result_list tbody tr", has_text="a_thirty_letter_username_abcde")
+    labels = row.locator("td[data-label]").evaluate_all("cells => cells.map(c => getComputedStyle(c, '::before').content)")
+    assert '"Display Name: "' in labels and any("Email" in label for label in labels), labels
+    # The picker for actions does not make iOS zoom, and can be hit
+    select = page.locator("#changelist .actions select")
+    assert select.evaluate("el => getComputedStyle(el).fontSize") == "16px"
+    assert select.bounding_box()["height"] >= 44 - 0.5
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_phone_an_accounts_page_has_save_near_the_top_and_only_there_on_a_phone(admin_page):
+    frodo = make_user("frodo")
+    page = admin_page(f"/admin/accounts/user/{frodo.pk}/change/", ADMIN_PHONE)
+    top = page.locator(".save-on-top input[type=submit]")
+    assert top.is_visible() and top.bounding_box()["y"] < 740  # on the first screen
+    assert page.locator("input[name=_save]").count() == 1  # the foot's stays the only _save
+    page.fill("#id_display_name", "Frodo Of The Shire")
+    top.tap()
+    page.wait_for_url("**/admin/accounts/user/")  # Django's plain Save: back to the list
+    assert "was changed successfully" in page.locator(".messagelist").inner_text()
+    frodo.refresh_from_db()
+    assert frodo.display_name == "Frodo Of The Shire"
+    wide = admin_page(f"/admin/accounts/user/{frodo.pk}/change/", DESKTOP)
+    assert wide.locator(".save-on-top input").is_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_phone_the_action_pages_boxes_and_the_delete_buttons_can_be_hit(admin_page):
+    frodo = make_user("frodo")
+    page = admin_page(f"/admin/accounts/user/{frodo.pk}/replace-email/", ADMIN_PHONE)
+    assert page.locator("#id_email").bounding_box()["height"] >= 44 - 0.5  # was 32
+    page = admin_page(f"/admin/accounts/user/{frodo.pk}/delete/", ADMIN_PHONE)
+    for button in (page.locator("form input[type=submit]"), page.locator("form a.cancel-link")):
+        assert button.bounding_box()["height"] >= 44 - 0.5  # was 35
+        assert button.evaluate("el => getComputedStyle(el).fontSize") == "16px"  # was 13px
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_admins_labels_are_shown_in_title_case(admin_page):
+    frodo = make_user("frodo")
+    page = admin_page(f"/admin/accounts/user/{frodo.pk}/change/", DESKTOP)
+    for selector in ("label[for=id_display_name]", ".field-date_joined label", ".field-username_changed_at label", ".submit-row input[name=_continue]"):
+        assert page.locator(selector).first.evaluate("el => getComputedStyle(el).textTransform") == "capitalize", selector
+    # ...and the words a person reads say "Date Joined", not "Date joined"
+    assert "Date Joined" in page.locator(".field-date_joined label").inner_text()
+    page = admin_page("/admin/accounts/user/", DESKTOP)
+    assert "Staff Status" in page.locator("#result_list thead").inner_text()

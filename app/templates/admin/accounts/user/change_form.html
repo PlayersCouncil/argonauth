@@ -1,5 +1,11 @@
 {% extends "admin/change_form.html" %}
-{% load admin_urls %}
+{% load admin_urls i18n %}
+{% comment %}
+    Save at the top too, shown on a phone only, where the page is long (argonauth-admin.css;
+    M-15). Without a name it is Django's plain Save, and the Save at the foot stays the only
+    input named _save on the page.
+{% endcomment %}
+{% block form_top %}<div class="save-on-top"><div class="submit-row"><input type="submit" value="{% translate 'Save' %}" class="default"></div></div>{% endblock %}
 {% block object-tools-items %}
     {% if original %}
         {# Each of these takes a reason, is written to the account log with your name, and emails the person #}

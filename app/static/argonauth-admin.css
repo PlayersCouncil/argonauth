@@ -153,29 +153,38 @@ a.button.cancel-button:hover, a.button.cancel-button:focus { color: var(--gold-h
 }
 
 /* The Account Log (audit U3-08, M3-06): each line's sentence with its code under it in
-   small type, the address kept on one line, and on a phone or a small tablet the table
-   is a list, as the site's own tables are (argonauth.css): one block per line, each
-   value under the other with its column's name in front. */
+   small type, the address kept on one line. */
 .model-accountevent #result_list code.event-kind { font-size: .8em; color: var(--text-dim); overflow-wrap: anywhere; }
 .model-accountevent #result_list td.field-ip { white-space: nowrap; }
 .model-accountevent #result_list td.field-detail { min-width: 14em; }
 .model-accountevent #result_list td.field-what { min-width: 14em; }
+
+/* Every list, on a phone or a small tablet, is cards, as the site's own tables are
+   (argonauth.css): one block per row, each value under the other with its column's name in
+   front (argonauth-admin.js copies the headings into data-label). As a table the user list
+   was 867 px wide in a 330 px box on a phone (audit M-15, M4). The row's own name (its
+   link) and the check box for actions start the card, side by side. */
 @media (max-width: 60rem) {
-  .model-accountevent #result_list,
-  .model-accountevent #result_list tbody,
-  .model-accountevent #result_list tr,
-  .model-accountevent #result_list th,
-  .model-accountevent #result_list td { display: block; width: auto; min-width: 0; }
-  .model-accountevent #result_list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .model-accountevent #result_list tr { padding: .6rem 0; border-bottom: 1px solid var(--line); }
-  .model-accountevent #result_list th, .model-accountevent #result_list td { padding: .1rem 0; border: 0; white-space: normal; }
-  .model-accountevent #result_list td:empty { display: none; }
-  .model-accountevent #result_list .field-at::before { content: "At: "; }
-  .model-accountevent #result_list .field-user::before { content: "Account: "; }
-  .model-accountevent #result_list .field-detail::before { content: "Detail: "; }
-  .model-accountevent #result_list .field-ip::before { content: "Address: "; }
-  .model-accountevent #result_list th::before, .model-accountevent #result_list td::before { color: var(--text-dim); font-size: .85em; }
-  .model-accountevent .results { overflow-x: visible; }
+  .change-list #result_list,
+  .change-list #result_list tbody,
+  .change-list #result_list tr,
+  .change-list #result_list th,
+  .change-list #result_list td { display: block; width: auto; min-width: 0; }
+  .change-list #result_list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .change-list #result_list tr { padding: .6rem 0; border-bottom: 1px solid var(--line); }
+  .change-list #result_list th, .change-list #result_list td { padding: .1rem 0; border: 0; white-space: normal; }
+  .change-list #result_list td:empty { display: none; }
+  .change-list #result_list td.action-checkbox { float: left; margin: 0 .6rem 0 0; }
+  .change-list #result_list td[data-label]::before { content: attr(data-label) ": "; }
+  .change-list #result_list th::before, .change-list #result_list td::before { color: var(--text-dim); font-size: .85em; }
+  .change-list .results { overflow-x: visible; }
+  /* The Account Log's own names for its columns; its sentence needs none. (As specific as
+     the rule above, and after it, so these win.) */
+  .model-accountevent #result_list th.field-at::before { content: "At: "; }
+  .model-accountevent #result_list td.field-user::before { content: "Account: "; }
+  .model-accountevent #result_list td.field-what::before { content: none; }
+  .model-accountevent #result_list td.field-detail::before { content: "Detail: "; }
+  .model-accountevent #result_list td.field-ip::before { content: "Address: "; }
 }
 
 /* A 30-letter username with no spaces wraps in the breadcrumbs and headings, instead of
@@ -191,3 +200,41 @@ ul.object-tools li, ul.object-tools li + li { margin: 0; }
   .admin-action select, .submit-row input, .submit-row a.button { min-height: 44px; box-sizing: border-box; }
   .admin-action select { height: auto; padding-top: .5rem; padding-bottom: .5rem; line-height: 1.3; }
 }
+
+/* Leftovers on a phone (audit M-15, M4-08). Django's own stylesheets for lists and forms
+   load after this one, so these name `body` to win: the action picker at 16px, so that iOS
+   does not zoom in on it (it was 14px and 24px tall); the boxes on the action pages and
+   the buttons of Save and Delete a thumb's height, with text at 16px (they were 32px tall,
+   and 13px text). */
+@media (max-width: 46rem), (pointer: coarse) {
+  body #changelist .actions select { font-size: 1rem; height: auto; min-height: 44px; padding: .4rem .5rem; }
+  body #changelist .actions .button { min-height: 44px; font-size: 1rem; }
+  body .admin-action input[type="text"], body .admin-action input[type="email"] { min-height: 44px; padding: .5rem .6rem; }
+  body .submit-row input, body .submit-row a.button, body .submit-row a.deletelink, body .submit-row a.closelink { font-size: 1rem; }
+  body.delete-confirmation form input[type="submit"],
+  body.delete-confirmation form a.button,
+  body.delete-confirmation form a.cancel-link { min-height: 44px; font-size: 1rem; padding: .6rem 1rem; box-sizing: border-box; display: inline-flex; align-items: center; }
+}
+
+/* Save at the top of an account's page as well, on a phone, where the page is long and the
+   Save at its foot was 1,900 px down (audit M-15; templates/admin/accounts/user/change_form.html).
+   Wider, the whole form is near enough to its foot. */
+@media (min-width: 46.001rem) { .save-on-top { display: none; } }
+.save-on-top .submit-row { margin: 0 0 1rem; }
+
+/* Labels in Title Case, every word capitalised, as on the rest of the site: Django's field
+   labels, list headings, filter headings and buttons come in sentence case ("Date joined",
+   "Save and add another"), and so do the names of our own models' fields. English only:
+   another language keeps its own capitals (audit U2-21). */
+html:lang(en) .flex-container > label,
+html:lang(en) #result_list thead th,
+html:lang(en) #result_list td[data-label]::before,
+html:lang(en) #changelist-filter h3,
+html:lang(en) #changelist-filter summary,
+html:lang(en) #changelist .actions label,
+html:lang(en) .object-tools a,
+html:lang(en) .submit-row input,
+html:lang(en) .submit-row a,
+html:lang(en) .field-password a.button,
+html:lang(en) .delete-confirmation form input[type="submit"],
+html:lang(en) .delete-confirmation form a.cancel-link { text-transform: capitalize; }
