@@ -32,7 +32,7 @@ Every password is `argonauth-dev-password`. Mail goes to Mailpit at http://local
 | Client ID | Secret | Redirect address | Asserts links for | Sees links for |
 |---|---|---|---|---|
 | `gemp-dev` | `gemp-dev-secret` | `http://localhost:17001/gemp-lotr-server/argonauth/callback` | `gemp` | `gemp` (all) |
-| `redbook-dev` | `redbook-dev-secret` | `http://localhost:1524/login/callback` | nothing | `tlhh`, `cc` (all), `gemp` (primary only) |
+| `redbook-dev` | `redbook-dev-secret` | `http://localhost:1300/login/callback` | nothing | `tlhh`, `cc` (all), `gemp` (primary only) |
 | `reference-client` | `reference-client-secret` | `http://localhost:1632/callback` | `gemp` | `gemp`, `tlhh`, `cc` (all) |
 
 `gemp-dev` may return after sign-out to `http://localhost:17001/gemp-lotr/ng/login`.
