@@ -159,6 +159,7 @@ a.button.cancel-button:hover, a.button.cancel-button:focus { color: var(--gold-h
 .model-accountevent #result_list code.event-kind { font-size: .8em; color: var(--text-dim); overflow-wrap: anywhere; }
 .model-accountevent #result_list td.field-ip { white-space: nowrap; }
 .model-accountevent #result_list td.field-detail { min-width: 14em; }
+.model-accountevent #result_list td.field-what { min-width: 14em; }
 @media (max-width: 60rem) {
   .model-accountevent #result_list,
   .model-accountevent #result_list tbody,
