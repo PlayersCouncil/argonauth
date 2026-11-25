@@ -668,6 +668,18 @@ if IDP_OIDC_PRIVATE_KEY and SIGNING_KEY_OLD_FILE.is_file():
     _old_signing_key = SIGNING_KEY_OLD_FILE.read_text()
     if _old_signing_key.strip() == IDP_OIDC_PRIVATE_KEY.strip():
         raise ImproperlyConfigured(f"{SIGNING_KEY_OLD_FILE} is the same key as {SIGNING_KEY_FILE}: make a new key first")
+    # The whole previous key, as the current one is: a public key alone (or anything else)
+    # here made the key set and sign-out fail with a server error instead of refusing to start
+    from cryptography.hazmat.primitives.serialization import load_pem_private_key
+
+    try:
+        load_pem_private_key(_old_signing_key.encode(), password=None)
+    except Exception:  # noqa: BLE001  (ValueError, TypeError, an unsupported key: all the same here)
+        raise ImproperlyConfigured(
+            f"{SIGNING_KEY_OLD_FILE} is not a private key without a passphrase. It must be the previous "
+            f"signing key file as it was (copied from {SIGNING_KEY_FILE.name} before the new key was made), "
+            "or be removed (deploy/README.md, \"Changing The Signing Key\")"
+        ) from None
     IDP_OIDC_PRIVATE_KEYS = [
         {"pem": IDP_OIDC_PRIVATE_KEY, "issued_at": "2000-01-01T00:00:00+00:00"},
         {"pem": _old_signing_key},

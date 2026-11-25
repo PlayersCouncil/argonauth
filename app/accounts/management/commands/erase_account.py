@@ -1,9 +1,12 @@
 """An admin's answer to "please remove my data" (see the privacy page).
 
     manage.py erase_account <account ID, username or email>
+    manage.py erase_account --id <account ID>     (the ID only: what deploy/restore.sh prints)
 
 There is no self-service deletion, by Ketura's decision of 2026-11-20.
 """
+import uuid
+
 from django.core.management.base import BaseCommand, CommandError
 
 from accounts.erasure import erase
@@ -16,9 +19,20 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("who", help="Account ID, username or email address")
         parser.add_argument("--yes", action="store_true", help="Do not ask for confirmation")
+        parser.add_argument(
+            "--id", action="store_true",
+            help="Match the account's ID only, never a username or address (for a list of IDs, such as a restore's)",
+        )
 
     def handle(self, *args, **options):
         who = options["who"]
+        if options["id"]:
+            # A line of the erasure list that someone has altered must not reach a live account
+            # whose username happens to look like an ID (audit N4-K3-07)
+            try:
+                uuid.UUID(who)
+            except ValueError:
+                raise CommandError(f"{who!r} is not an account ID; nothing changed.") from None
         users = accounts_matching(who)
         if len(users) != 1:
             raise CommandError(f"{len(users)} accounts match {who!r}; need exactly one. Use the account ID.")
