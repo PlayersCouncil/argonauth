@@ -43,6 +43,18 @@ log_format @INSTANCE@_secret_link '$remote_addr - - [$time_local] "$request_meth
 log_format @INSTANCE@_no_query '$remote_addr - - [$time_local] "$request_method /identity/o/logout (query not logged) $server_protocol" '
                                '$status $body_bytes_sent "-" "$http_user_agent"';
 
+# A secret link can also ride inside another address, as where to go after signing in
+# (/accounts/login/?next=/accounts/confirm-email/<key>/). Any request whose query names
+# one, percent-encoded or not, is logged by the first format above as well.
+map $args $@INSTANCE@_link_in_query {
+        default                                                    0;
+        "~*(confirm-email|password(/|%2f)reset(/|%2f)key)(/|%2f)."   1;
+}
+map $@INSTANCE@_link_in_query $@INSTANCE@_no_link_in_query {
+        default 1;
+        1       0;
+}
+
 # Pages link to copies of the static files named after their contents
 # (argonauth.3f2a9c1b6d70.css). Such a file never changes, so browsers may keep
 # it for a year; anything else in /static/ is re-checked after an hour.
@@ -58,6 +70,11 @@ server {
         # Forms and JSON only; nothing is uploaded here
         client_max_body_size 64k;
         limit_req_status 429;
+
+        # The ordinary log line, except for a request whose query carries a secret link
+        # (the maps above). The locations below that set their own log line keep theirs.
+        access_log /var/log/nginx/access.log combined if=$@INSTANCE@_no_link_in_query;
+        access_log /var/log/nginx/access.log @INSTANCE@_secret_link if=$@INSTANCE@_link_in_query;
         # One address may hold a few connections open, and must send its request promptly:
         # otherwise a single address trickling request bodies can use up every connection
         # nginx has, for this site and the others on the droplet.

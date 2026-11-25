@@ -31,6 +31,18 @@ class LoginForm(AllauthLoginForm):
         super().__init__(*args, **kwargs)
         self.fields["login"].label = _("Username Or Email")
 
+    def clean(self):
+        try:
+            return super().clean()
+        finally:
+            wait = getattr(self.request, "argonauth_password_wait", None)
+            if wait and wait.get("refused"):
+                # The password was not checked at all (a wait was running: accounts/throttle.py),
+                # and the page says to try again in a few seconds: so it is still in its box
+                # when the form comes back, as on a sign-up form that was only too quick.
+                # (On a phone the box came back empty with the keyboard closed.)
+                self.fields["password"].widget.render_value = True
+
 
 class TakenMeansVerified:
     """For both sign-up forms: an address is "already someone's" only if an account has
@@ -85,12 +97,26 @@ class SocialSignupForm(TakenMeansVerified, AllauthSocialSignupForm):
 
 
 class ResetPasswordForm(AllauthResetPasswordForm):
-    """A reset link goes to the account that has verified the address (or to a sign-up
-    still waiting for its first verification), never to an account that only typed it."""
+    """A reset link goes to the account that has verified the address, never to an account
+    that only typed it. Where nobody has verified the address, it goes to the sign-up this
+    same browser is waiting on, if that is for this address, and otherwise to nobody (the
+    "no account uses this address, register here" mail goes instead). Anyone can sign up
+    with someone else's address: a reset sent to whichever sign-up is newest handed the
+    mailbox's owner an account a stranger had named (third pass, Q-08)."""
 
     def clean_email(self):
+        from allauth.core import context
+
+        from . import verification
+
         email = get_adapter().clean_email(self.cleaned_data["email"].lower())
-        self.users = [user for user in emails.accounts_for_sign_in(email) if user.is_active]
+        owner = emails.verified_owner(email)
+        if owner:
+            users = [owner.user]
+        else:
+            waiting = (getattr(context.request, "session", None) or {}).get(verification.SESSION_KEY) or {}
+            users = [user for user in emails.unverified_only_accounts(email) if str(user.pk) == waiting.get("user")]
+        self.users = [user for user in users if user.is_active]
         return self.cleaned_data["email"]
 
 

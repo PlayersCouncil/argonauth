@@ -101,6 +101,15 @@ def test_every_other_address_keeps_its_limit_and_its_ordinary_log_line(tmp_path,
     assert "access_log" not in body
 
 
+LINKS_IN_A_QUERY = [
+    "/accounts/login/?next=%2Faccounts%2Fconfirm-email%2FSEKRIT%2F",
+    "/accounts/login/?next=/accounts/confirm-email/SEKRIT/",
+    "/accounts/dummy/login/?process=login&next=%2Faccounts%2Fconfirm-email%2FSEKRIT%2F%3Fapp%3DSEKRIT",
+    "/accounts/login/?next=%2Faccounts%2Fpassword%2Freset%2Fkey%2F1-SEKRIT%2F",
+    "/?NEXT=/Accounts/Confirm-Email/SEKRIT/",
+]
+
+
 @pytest.mark.skipif(shutil.which("nginx") is None, reason="needs nginx")
 def test_real_nginx_writes_no_secret_to_its_access_log(tmp_path):
     """The same, run through nginx itself: the rendered file behind a plain listener, with nothing
@@ -126,19 +135,20 @@ def test_real_nginx_writes_no_secret_to_its_access_log(tmp_path):
     subprocess.run([*nginx, "-t"], check=True, capture_output=True)
     subprocess.run(nginx, check=True, capture_output=True)
     try:
-        for path in SECRET_PATHS + SIGN_OUT_PATHS + ["/accounts/login/?next=/kept"]:
+        for path in SECRET_PATHS + SIGN_OUT_PATHS + LINKS_IN_A_QUERY + ["/accounts/login/?next=/kept"]:
             with socket.create_connection(("127.0.0.1", port), timeout=5) as conn:
                 conn.sendall(f"GET {path} HTTP/1.1\r\nHost: auth.example.test\r\nConnection: close\r\n\r\n".encode())
                 while conn.recv(4096):
                     pass
         for _ in range(50):
-            if log.exists() and log.read_text().count("\n") >= len(SECRET_PATHS + SIGN_OUT_PATHS) + 1:
+            if log.exists() and log.read_text().count("\n") >= len(SECRET_PATHS + SIGN_OUT_PATHS + LINKS_IN_A_QUERY) + 1:
                 break
             time.sleep(0.05)
     finally:
         subprocess.run([*nginx, "-s", "stop"], capture_output=True)
     written = log.read_text()
-    assert written.count("(a secret link)") == len(SECRET_PATHS)
+    # ...and a secret link carried in another address's query ("sign in first, then come back")
+    assert written.count("(a secret link)") == len(SECRET_PATHS) + len(LINKS_IN_A_QUERY)
     assert written.count("/identity/o/logout (query not logged)") == len(SIGN_OUT_PATHS)
     assert "SEKRIT" not in written and "/accounts/login/?next=/kept" in written
 
@@ -270,7 +280,7 @@ def test_on_the_console_a_refused_request_is_one_line_without_a_traceback():
 
 
 @pytest.mark.parametrize("raw, path, query, logged", [
-    ("GET /identity/o/%6cogout?id_token_hint=SEKRIT HTTP/1.1", "/identity/o/logout", "id_token_hint=SEKRIT", "GET /identity/o/logout?- HTTP/1.1"),
+    ("GET /identity/o/%6cogout?id_token_hint=SEKRIT HTTP/1.1", "/identity/o/logout", "id_token_hint=SEKRIT", "GET /identity/o/%6cogout?- HTTP/1.1"),  # the path stays as typed; only the secret goes
     ("GET /identity/o/logout/?id_token_hint=SEKRIT HTTP/1.1", "/identity/o/logout/", "id_token_hint=SEKRIT", "GET /identity/o/logout/?- HTTP/1.1"),
     ("GET /accounts/password/reset/%6bey/1-SEKRIT/ HTTP/1.1", "/accounts/password/reset/key/1-SEKRIT/", "", "GET /accounts/password/reset/key/-/ HTTP/1.1"),
     ("GET /accounts/confirm-email%2FSEKRIT/ HTTP/1.1", "/accounts/confirm-email/SEKRIT/", "", "GET /accounts/confirm-email/-/ HTTP/1.1"),

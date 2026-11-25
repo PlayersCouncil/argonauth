@@ -9,7 +9,8 @@
 #   INSTANCE      ARGONAUTH_INSTANCE from it ("argonauth" if unset)
 #   APP, DB       the container names: $INSTANCE and ${INSTANCE}_db
 #   EMPTY_TABLES  tables whose rows are never backed up and are emptied by a restore:
-#                 signed-in sessions, app tokens, rate-limit counters, the cache
+#                 signed-in sessions, app tokens, recognised browsers, rate-limit counters,
+#                 the cache
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 ENV_FILE="$ROOT/docker/.env"
@@ -26,7 +27,7 @@ case "$INSTANCE" in
 esac
 APP=$INSTANCE
 DB=${INSTANCE}_db
-EMPTY_TABLES="django_session usersessions_usersession allauth_idp_oidc_token accounts_ratecount argonauth_cache"
+EMPTY_TABLES="django_session usersessions_usersession allauth_idp_oidc_token accounts_ratecount accounts_recognisedbrowser argonauth_cache"
 
 # Two checkouts left with the same ARGONAUTH_INSTANCE would share containers, a cron file
 # and backups: the second one started would take the first one's over. Called by the

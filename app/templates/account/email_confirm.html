@@ -91,3 +91,5 @@
         <p><a class="button prominent" href="{% url 'account_login' %}">{% trans "Sign In" %}</a></p>
     {% endif %}
 {% endblock content %}
+{# The pages above that end in a Sign In button of their own need no second way back #}
+{% block way_back %}{% if confirmation and proof != "sign_in" %}{{ block.super }}{% endif %}{% endblock way_back %}

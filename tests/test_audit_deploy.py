@@ -152,6 +152,6 @@ def test_sessions_tokens_and_limit_state_are_left_out_of_dumps_and_emptied_by_a_
     left_out = re.search(r'^EMPTY_TABLES="([^"]+)"', lib, re.M).group(1).split()
     tables = {model._meta.db_table for model in apps.get_models()}
     assert set(left_out) - {"argonauth_cache"} <= tables  # every name is a real table
-    assert {"django_session", "usersessions_usersession", "allauth_idp_oidc_token"} <= set(left_out)
+    assert {"django_session", "usersessions_usersession", "allauth_idp_oidc_token", "accounts_recognisedbrowser"} <= set(left_out)
     assert "--ignore-table-data" in (REPO / "deploy" / "backup.sh").read_text()
     assert "DELETE FROM" in (REPO / "deploy" / "restore.sh").read_text()
