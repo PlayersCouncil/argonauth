@@ -272,3 +272,23 @@ def test_the_admins_labels_are_shown_in_title_case(admin_page):
     assert "Date Joined" in page.locator(".field-date_joined label").inner_text()
     page = admin_page("/admin/accounts/user/", DESKTOP)
     assert "Staff Status" in page.locator("#result_list thead").inner_text()
+
+
+# --- M4-08: two-factor set-up after the key waited too long ------------------------------
+
+@pytest.mark.django_db
+def test_a_code_for_a_key_that_has_expired_is_told_the_key_changed():
+    from unittest import mock
+
+    from tests.test_recheck_ux import activate_page, current_code
+
+    browser = signed_in_browser()
+    _, shown = activate_page(browser)
+    code = current_code(shown)
+    with mock.patch("accounts.mfa_adapter.PENDING_KEY_SECONDS", -1):  # as if the hour had passed
+        page = _text(browser.post("/accounts/2fa/totp/activate/", {"code": code}))
+    assert "The key on this page is a new one: the one your app was given has expired." in page
+    # A plain wrong code, with the key still waiting, is only that
+    _, shown = activate_page(browser)
+    page = _text(browser.post("/accounts/2fa/totp/activate/", {"code": "000000" if current_code(shown) != "000000" else "111111"}))
+    assert "That code isn't right." in page and "is a new one" not in page

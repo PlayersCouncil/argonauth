@@ -44,8 +44,28 @@ class ActivateTOTPForm(AllauthActivateTOTPForm):
             # Nothing usable was waiting (an hour passed, or the session was replaced): the
             # code is checked against a fresh key, so it is refused, and the page shows that key
             self.secret = auth.generate_totp_secret()
+            self.key_replaced = True
         # The sealed key as it was (its hour counted from when it was made), or a new one
         session[auth.SECRET_SESSION_KEY] = waiting if pending else mfa_adapter.seal_pending(self.secret)
+
+    key_replaced = False
+
+    def clean_code(self):
+        try:
+            return super().clean_code()
+        except ValidationError as error:
+            if not self.key_replaced or error.code != "incorrect_code":
+                raise
+            # The app's code was right for the key it was given, which has been replaced:
+            # "That code isn't right" alone sent people to retype a code that could never
+            # work (M4-08)
+            raise ValidationError(
+                gettext(
+                    "The key on this page is a new one: the one your app was given has expired. "
+                    "Remove that entry from your app, add this key instead, and enter the code it shows."
+                ),
+                code="key_replaced",
+            )
 
 
 class _UnreadableIsTold:
