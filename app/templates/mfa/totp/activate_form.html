@@ -1,10 +1,11 @@
 {% extends "mfa/totp/base.html" %}
-{% load allauth i18n %}
+{% load allauth i18n argonauth %}
 {% comment %}
 allauth's page, redone so that it can be completed on the phone that holds the authenticator
 app (audit X-02): a link the phone opens in that app, and the key in a box that shows all
 of it and can be selected. (It was a disabled one-line box, cut off on a phone, which iOS
-will not let anyone copy from.)
+will not let anyone copy from.) The key stays the same for the session until it is
+activated, however often the page is loaded (accounts/totp_forms.py).
 {% endcomment %}
 {% block head_title %}
     {% translate "Activate Authenticator App" %}
@@ -14,17 +15,20 @@ will not let anyone copy from.)
         {% translate "Activate Authenticator App" %}
     {% endelement %}
     {% element p %}
-        {% blocktranslate %}Scan this code with your authenticator app, then enter the six-digit code the app shows.{% endblocktranslate %}
+        {% blocktranslate %}Add this account to your authenticator app in one of these ways, then enter the six-digit code the app shows.{% endblocktranslate %}
     {% endelement %}
     {% url 'mfa_activate_totp' as action_url %}
     {% element form form=form method="post" action=action_url %}
         {% slot body %}
-            {% element img src=totp_svg_data_uri alt=form.secret tags="mfa,totp,qr" %}
-            {% endelement %}
+            {# First on a phone, where the app usually is; not offered with a mouse, where an otpauth: link mostly does nothing (U2-15, M2-03) #}
             <p class="totp-on-this-device">
                 {% translate "Is the app on this device?" %}
                 <a class="button secondary" id="authenticator_link" href="{{ totp_url }}">{% translate "Open It In The App" %}</a>
             </p>
+            {# The image's text describes it: the key itself would be read aloud (M-01 notes) #}
+            {% translate "QR code for your authenticator app" as qr_alt %}
+            {% element img src=totp_svg_data_uri alt=qr_alt tags="mfa,totp,qr" %}
+            {% endelement %}
             {% csrf_token %}
             {% element field id="authenticator_secret" type="textarea" rows="2" readonly=True %}
                 {% slot label %}
@@ -36,8 +40,12 @@ will not let anyone copy from.)
                     {% translate "Anyone with this key can make your codes. There is no need to keep it once the app is set up." %}
                 {% endslot %}
             {% endelement %}
-            {% element fields form=form %}
-            {% endelement %}
+            {# By hand for the label: allauth's is "Authenticator code" #}
+            <div class="field{% if form.code.errors %} has-error{% endif %}">
+                <label for="{{ form.code.id_for_label }}">{% translate "Code From The App" %}</label>
+                {% if form.code.errors %}<ul class="errorlist" id="{{ form.code.auto_id }}_error" role="alert">{% for error in form.code.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                {{ form.code|without_placeholder }}
+            </div>
         {% endslot %}
         {% slot actions %}
             {% element button type="submit" %}

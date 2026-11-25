@@ -269,6 +269,9 @@ img.qr { background: #fff; padding: .5rem; border-radius: var(--radius); width: 
 /* The authenticator key: all of it visible at any width, and selectable */
 #authenticator_secret { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .08em; word-break: break-all; resize: none; }
 .totp-on-this-device { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+/* With a mouse the app is almost never on the same machine, and an otpauth: link does
+   nothing or opens a "no app" dialog: the QR code and the key are the ways (U2-15) */
+@media (hover: hover) and (pointer: fine) { .totp-on-this-device { display: none; } }
 
 /* ---------- PC accounts ---------- */
 .system { max-width: 44rem; margin: 0 0 2.25rem; }

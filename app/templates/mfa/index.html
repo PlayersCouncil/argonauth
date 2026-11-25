@@ -8,7 +8,8 @@
     {% element h1 tags="mfa,index" %}
         {% trans "Two-Factor Authentication" %}
     {% endelement %}
-    <p>{% trans "Two-Factor Authentication is an optional additional layer of security on top of the use of your password.  You can link an authenticator app of your choice here; when set you will be prompted to provide its code whenever you log in, in addition to your password." %}</p>
+    {# Ketura's wording, with "sign in" for allauth's "log in" (U-39) #}
+    <p>{% trans "Two-Factor Authentication is an optional additional layer of security on top of the use of your password.  You can link an authenticator app of your choice here; when set you will be prompted to provide its code whenever you sign in, in addition to your password." %}</p>
     {% if "totp" in MFA_SUPPORTED_TYPES %}
         {% element panel %}
             {% slot title %}
@@ -17,11 +18,11 @@
             {% slot body %}
                 {% if authenticators.totp %}
                     {% element p %}
-                        {% translate "Authentication using an authenticator app is active." %}
+                        {% translate "On: signing in asks for a code from your authenticator app." %}
                     {% endelement %}
                 {% else %}
                     {% element p %}
-                        {% translate "An authenticator app is not active." %}
+                        {% translate "Off: no authenticator app is set up." %}
                     {% endelement %}
                 {% endif %}
             {% endslot %}
