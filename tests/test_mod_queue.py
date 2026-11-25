@@ -307,7 +307,7 @@ def test_an_admin_removes_two_factor_only_with_a_reason(frodo):
     assert two_factor.is_on(frodo) and not mail.outbox
 
     response = browser.post(url, {"reason": "Lost phone; replied from frodo@example.com"}, follow=True)
-    assert "Two-factor sign-in removed from frodo" in response.content.decode()
+    assert "Two-factor authentication removed from frodo" in response.content.decode()
     assert not two_factor.is_on(frodo)
     event = AccountEvent.objects.get(user=frodo, kind="two_factor_removed_by_admin")
     assert event.detail == "admin:root: Lost phone; replied from frodo@example.com"
