@@ -191,7 +191,7 @@ def test_an_error_mail_says_what_failed_and_where_and_carries_no_secret_at_all(a
     assert "RuntimeError: the database went away" in sent.body
     assert "client_secret, code_verifier, login, password" in sent.body
     assert "Method:          POST" in sent.body and "Status:          500" in sent.body
-    assert "URL pattern:" in sent.body and "Internal Server Error" in sent.subject
+    assert "URL pattern:" in sent.body and sent.subject.startswith("[PC Account] ERROR: Internal Server Error on ")
 
 
 def _view_with_a_secret_in_a_local(request):

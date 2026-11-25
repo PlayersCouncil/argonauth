@@ -610,6 +610,8 @@ ERROR_MAIL_INTERVAL = int(env("ARGONAUTH_ERROR_MAIL_INTERVAL", str(15 * 60)))
 if ERROR_MAIL_INTERVAL < 1:
     raise ImproperlyConfigured("ARGONAUTH_ERROR_MAIL_INTERVAL is a number of seconds, 1 or more")
 ERROR_MAIL_MAX_PER_INTERVAL = 10
+# The subject of those mails starts with this, as every mail the site sends does
+EMAIL_SUBJECT_PREFIX = ACCOUNT_EMAIL_SUBJECT_PREFIX
 
 # The cache table (argonauth/cache.py): expired rows are deleted by housekeeping, and also
 # on about one write in CACHE_PURGE_EVERY, at most CACHE_PURGE_BATCH rows at a time.
