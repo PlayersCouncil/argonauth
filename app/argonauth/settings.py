@@ -279,8 +279,9 @@ PASSWORD_WRONG_ANYWHERE = (100, 60 * 60)
 LOGIN_FAILURES_PER_ADDRESS = (10 * RATE_LIMIT_SCALE, 60)
 # Password checks of any outcome from one address (limit, seconds), so that one address
 # cannot keep the server busy hashing (right passwords at Change Password, over accounts of
-# its own). A room full of people signing in at once makes a few dozen a minute.
-PASSWORD_CHECKS_PER_ADDRESS = (60 * RATE_LIMIT_SCALE, 60)
+# its own). It is the one limit that can refuse a right password, so it is the number of people
+# behind one address who may sign in within the same minute.
+PASSWORD_CHECKS_PER_ADDRESS = (10 * RATE_LIMIT_SCALE, 60)
 # A browser that has completed a sign-in is recognised for that account (accounts/recognised.py):
 # its own wait in place of the name's. How long its cookie lasts (renewed at each sign-in;
 # RECOGNISED_COOKIE_NAME is with the other cookie names), how many one account keeps, and

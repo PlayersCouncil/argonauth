@@ -203,13 +203,14 @@ def test_ten_wrong_passwords_a_minute_from_one_address():
 
 
 def test_right_passwords_are_counted_per_address_too_but_never_reach_a_room_signing_in(settings):
-    """Q-09. Sixty password checks a minute from one address: a room full of people signing
-    in at once makes a few dozen; one address with accounts of its own cannot keep the
-    server hashing."""
-    assert django_settings.PASSWORD_CHECKS_PER_ADDRESS == (60 * django_settings.RATE_LIMIT_SCALE, 60)
-    for n in range(30):
+    """Q-09. Ten password checks a minute from one address (Ketura, 2026-11-25: sixty was
+    far more than the site's whole traffic could send from one place). Ten people behind
+    one address can sign in within the same minute; the eleventh is asked to wait, and one
+    address with accounts of its own cannot keep the server hashing."""
+    assert django_settings.PASSWORD_CHECKS_PER_ADDRESS == (10 * django_settings.RATE_LIMIT_SCALE, 60)
+    for n in range(11):
         make_user(f"player{n}")
-    assert all(guess(f"player{n}", password=PASSWORD) == "in" for n in range(30))
+    assert [guess(f"player{n}", password=PASSWORD) for n in range(11)] == ["in"] * 10 + [("network", 60)]
     settings.PASSWORD_CHECKS_PER_ADDRESS = (3, 60)
     me = make_user("mallory")
     browser = Browser(REMOTE_ADDR=ELSEWHERE)
@@ -262,7 +263,7 @@ def test_the_cookie_is_renewed_at_each_sign_in_and_kept_to_ten_an_account():
     assert response.cookies[COOKIE].value == token  # the same token, set again for another year
     assert RecognisedBrowser.objects.get(user=frodo).last_used > RecognisedBrowser.objects.get(user=frodo).made
     for n in range(12):
-        with later(7200 + n):
+        with later(7200 + 61 * n):  # a minute apart: these all come from one address
             recognised_browser(frodo)
     assert RecognisedBrowser.objects.filter(user=frodo).count() == 10
     assert not RecognisedBrowser.objects.filter(digest=recognised._digest(token)).exists()  # the oldest went
