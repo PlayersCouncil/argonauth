@@ -464,6 +464,9 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
             return context
         user = request.user
         address = self.object.email_address
+        # The form posts to the link as it was opened: its ?app= is what names the app on the
+        # page after (W-22, U4-02, M4-01). A wrong password's redirect keeps it as well.
+        context["form_action"] = request.get_full_path()
         if user.is_authenticated and user.pk != address.user_id:
             context["signed_in_as_another"] = user.username
         context["link_app"] = verification.read_link_app(request.GET.get("app"), address.pk)

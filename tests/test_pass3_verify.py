@@ -42,6 +42,17 @@ def path_of(url):
     return parts.path + (f"?{parts.query}" if parts.query else "")
 
 
+def password_form_action(page):
+    """Where the confirmation page's password form posts to, as a browser reads it."""
+    import html
+
+    for form in re.findall(r"<form\b[^>]*>.*?</form>", page.content.decode(), re.S):
+        if 'name="password"' in form:
+            action = re.search(r'action="([^"]*)"', form)
+            return html.unescape(action.group(1)) if action and action.group(1) else page.request["PATH_INFO"]
+    raise AssertionError("no password form on the page")
+
+
 def into_app(browser=None, **person):
     """A browser sent here by an app, registering. Returns (browser, the app's request)."""
     browser = browser or Browser()
@@ -125,7 +136,9 @@ def test_the_right_password_elsewhere_confirms_signs_in_there_and_names_the_app(
     phone = Browser()
     assert phone.get(STATUS).json() == {"state": "none"}
     assert waiting.get(STATUS).json() == {"state": "waiting"}
-    done = phone.post(link, {"password": PASSWORD})
+    # Posted where the page's own form posts, as a browser does (posting to the link itself
+    # carried its ?app= along, which the form once did not: W-22)
+    done = phone.post(password_form_action(phone.get(link)), {"password": PASSWORD})
     owner = User.objects.get(username="Phoner")
     assert EmailAddress.objects.get(user=owner).verified and phone.session["_auth_user_id"] == str(owner.pk)
     assert done["Location"] == link  # the link's own page, which now says what happened

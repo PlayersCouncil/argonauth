@@ -11,7 +11,6 @@
                 {# Opening the link changes nothing. Only pressing the button does, and it says what #}
                 <p class="notice">{% blocktranslate with other=signed_in_as_another %}This browser is signed in as <strong>{{ other }}</strong>, a different account. Confirming will sign {{ other }} out here.{% endblocktranslate %}</p>
             {% endif %}
-            {% url 'account_confirm_email' confirmation.key as action_url %}
             {% if proof %}
                 {# Not the browser that registered: the easy ways first (Q-07), then the proof Decision 2 asks for #}
                 {% if link_app.code %}
@@ -39,7 +38,8 @@
                 {% if proof %}
                     <p>{% blocktranslate %}Or confirm here: enter the password of <strong>{{ user_display }}</strong>. If you did not create that account, close this page: nothing has been confirmed.{% endblocktranslate %}</p>
                 {% endif %}
-                {% element form method="post" action=action_url tags="entrance" %}
+                {# Posts to the link as it was opened, ?app= and all, so that the page after names the app (W-22) #}
+                {% element form method="post" action=form_action tags="entrance" %}
                     {% slot body %}
                         {% csrf_token %}
                         {{ redirect_field }}
