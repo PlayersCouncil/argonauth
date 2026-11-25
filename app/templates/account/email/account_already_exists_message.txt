@@ -6,4 +6,6 @@
 
 {{ password_reset_url }}
 
+{% trans "If a page is asking you for a code from this email, there isn't one: you already have an account, so sign in instead." %}
+
 {% trans "If it wasn't you, ignore this email. Nothing has changed." %}{% endautoescape %}{% endblock content %}

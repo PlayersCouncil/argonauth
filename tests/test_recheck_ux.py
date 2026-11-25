@@ -352,3 +352,38 @@ def test_the_note_box_has_a_label_that_stays_in_sight():
     item = Item.objects.get()
     assert f'<label class="queue-note-label" for="note-{item.pk}">Note (Optional)</label>' in body
     assert "placeholder=" not in re.search(r"<textarea[^>]*>", body).group(0)
+
+
+# --- U-39, U-48, U2-19: plain and right words -------------------------------------------
+
+def test_privacy_names_the_providers_offered_and_spells_redbook(client):
+    words = text(main(client.get("/privacy/").content.decode()))
+    assert "Facebook" not in words and "Discord or Google" in words
+    assert "Redbook" not in words and "RedBook" in words
+
+
+@pytest.mark.parametrize("template", ["socialaccount/login_cancelled.html", "socialaccount/authentication_error.html"])
+def test_the_social_sign_in_dead_ends_say_sign_in(template, rf):
+    from django.contrib.auth.models import AnonymousUser
+    from django.template.loader import render_to_string
+
+    request = rf.get("/")
+    request.user = AnonymousUser()
+    words = text(render_to_string(template, request=request))
+    assert "log in" not in words.lower() and "login" not in words.lower() and "Sign-In" in words
+
+
+def test_an_apps_sign_out_page_says_the_other_sites_in_a_plain_sentence():
+    from django.template.loader import render_to_string
+
+    words = text(render_to_string("idp/oidc/logout.html", {"asking_app": "GEMP"}))
+    assert "The other sites you are signed in to keep you signed in until you sign out there too." in words
+
+
+def test_the_account_already_exists_email_says_there_is_no_code(client):
+    from .helpers import sign_up
+
+    make_user()
+    sign_up(client, username="frodo2", email="frodo@example.com")
+    message = next(m for m in mail.outbox if "already" in m.body)
+    assert "there isn't one" in message.body
