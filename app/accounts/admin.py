@@ -184,6 +184,28 @@ def _described(form):
     return "; ".join(parts)
 
 
+def _still_signed_in(request):
+    """Is this request's own session still there? An admin's remedy on their own account
+    signs them out everywhere too, this browser included, mid-request."""
+    from django.contrib.sessions.models import Session
+
+    key = request.session.session_key
+    return bool(key) and Session.objects.filter(session_key=key).exists()
+
+
+def _signed_out_by_own_action(request, done):
+    """The answer to an admin whose action on their own account has just signed them out
+    (audit N4-K3-05): the change stands, so the sign-in page says what was done and why
+    they are there, instead of an error about a session that ended under the request."""
+    from django.conf import settings
+    from django.contrib.auth.models import AnonymousUser
+
+    request.session.flush()  # a fresh, empty session for this browser: the old one is gone
+    request.user = AnonymousUser()
+    messages.success(request, f"{done} That is your own account, so you were signed out here too.")
+    return redirect(settings.LOGIN_URL)
+
+
 @admin.register(User)
 class ArgonauthUserAdmin(UserAdmin):
     def formfield_for_dbfield(self, db_field, request, **kwargs):
@@ -338,6 +360,8 @@ class ArgonauthUserAdmin(UserAdmin):
                 form.add_error(None, e)
             else:
                 self.log_change(request, user, f"{button}. Reason: {reason}")
+                if user.pk == request.user.pk and not _still_signed_in(request):
+                    return _signed_out_by_own_action(request, done(user))
                 self.message_user(request, done(user), messages.SUCCESS)
                 return back
         return render(
