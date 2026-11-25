@@ -90,7 +90,9 @@ class AccountEvent(models.Model):
     user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="events")
     at = models.DateTimeField(auto_now_add=True, db_index=True)
     kind = models.CharField(max_length=40)
-    detail = models.CharField(max_length=255, blank=True)
+    # Unbounded: an admin's line holds addresses and a reason, and a cut line could lose
+    # the reason (audit Q-14). events.record keeps it to a sane length.
+    detail = models.TextField(blank=True)
     ip = models.CharField(max_length=45, blank=True)
 
     class Meta:

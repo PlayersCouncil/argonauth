@@ -4,6 +4,8 @@
 
 Sign-in codes, password resets and notices about your account now go to {{ new }} only.
 
+To be safe, your PC account has been signed out on every device, so you will need to sign in again.
+
 If you asked for this, there is nothing more to do.
 
 If you did not ask for this, write to {{ contact_email }} straight away.{% endblocktranslate %}{% endautoescape %}{% endblock content %}
