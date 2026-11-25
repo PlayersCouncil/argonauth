@@ -78,7 +78,7 @@ def test_the_apps_log_blanks_links_that_are_secrets_and_names_the_visitor():
 
 def test_nginx_keeps_those_links_out_of_its_log_and_limits_every_path():
     conf = (REPO / "deploy" / "nginx" / "site.conf.template").read_text()
-    secret = re.search(r"location ~ \^/accounts/\(password/reset/key\|confirm-email\)/\. \{(.*?)\}", conf, re.S).group(1)
+    secret = re.search(r"location ~\*? \^/accounts/\(password/reset/key\|confirm-email\)/\. \{(.*?)\}", conf, re.S).group(1)
     assert "@INSTANCE@_secret_link" in secret and "$request_uri" not in conf.split("log_format")[1].split(";")[0]
     # Every proxied location has a request limit, counted per /64 for IPv6; and connections are limited
     locations = re.findall(r"location [^{]+\{([^}]*proxy_pass[^}]*)\}", conf)
