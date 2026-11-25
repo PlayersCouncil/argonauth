@@ -303,3 +303,36 @@ def test_no_atom_of_the_log_line_carries_the_secret(raw, path_info, query):
     atoms = gunicorn_conf.AccessLogger(Config()).atoms(response, request, environ, datetime.timedelta(seconds=0.1))
     for name in "rUqf":
         assert "eyJ" not in atoms[name] and "MQ" not in atoms[name], (name, atoms[name])
+
+
+# --- S-19's remainder: every `client` subcommand takes the exact ID ----------------------------
+
+@pytest.mark.parametrize("spelling", ["GEMP", "gemp ", "gémp"])
+def test_rotate_secret_needs_the_exact_client_id(spelling):
+    import io
+
+    from django.core.management import CommandError, call_command
+
+    gemp = make_client()
+    before = Client.objects.get(pk="gemp").secret
+    # As MariaDB's collation would: the near spelling finds `gemp`
+    with mock.patch.object(Client.objects, "filter", return_value=Client.objects.filter(pk=gemp.pk)), \
+         mock.patch.object(Client.objects, "get", return_value=Client.objects.get(pk=gemp.pk)), \
+         pytest.raises(CommandError, match="No client"):
+        call_command("client", "rotate-secret", spelling, stdout=io.StringIO())
+    assert Client.objects.get(pk="gemp").secret == before
+    out = io.StringIO()
+    call_command("client", "rotate-secret", "gemp", stdout=out)
+    assert Client.objects.get(pk="gemp").secret != before and "New client secret" in out.getvalue()
+
+
+def test_save_refuses_a_near_spelling_of_an_existing_client():
+    import io
+
+    from django.core.management import CommandError, call_command
+
+    gemp = make_client()
+    with mock.patch.object(Client.objects, "filter", return_value=Client.objects.filter(pk=gemp.pk)), \
+         pytest.raises(CommandError, match="already a client"):
+        call_command("client", "save", "GEMP", "--name", "X", "--redirect-uri", "https://x.example/cb", stdout=io.StringIO())
+    assert Client.objects.get(pk="gemp").name == "Gemp"
