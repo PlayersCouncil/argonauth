@@ -1,8 +1,10 @@
 """Everything that changes the queue goes through here."""
 import logging
+import re
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
 from django.template.loader import render_to_string
@@ -40,6 +42,33 @@ def add(kind, subject, title, data=None, note=""):
     return item
 
 
+# What a mail program would turn into a link: an address with a scheme or "www.", or a
+# name with a dot followed by a path
+_LINKISH = re.compile(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)\S*|\b[\w-]+(?:\.[\w-]+)+/\S*")
+QUOTE_LINES = 12
+
+
+def quoted(note):
+    """The person's own words for a mail to the admins, so that they cannot pass for the
+    mail's own (audit R-34): links removed, runs of empty lines made one, at most
+    QUOTE_LINES lines, and every line marked as quoted."""
+    lines, blank = [], False
+    for line in _LINKISH.sub(_("[link removed]"), note).splitlines():
+        line = line.rstrip()
+        if not line.strip():
+            if blank or not lines:
+                continue
+            blank = True
+        else:
+            blank = False
+        lines.append(line)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    if len(lines) > QUOTE_LINES:
+        lines = lines[:QUOTE_LINES] + [_("[more in the mod queue]")]
+    return "\n".join(f"    | {line}".rstrip() for line in lines)
+
+
 def _tell_staff(item, note):
     """The queue has the item whatever the mail does: a failure is logged, not raised."""
     for admin in staff().exclude(email=""):
@@ -50,7 +79,7 @@ def _tell_staff(item, note):
                     settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _("Mod Queue: %(title)s") % {"title": title},
                     render_to_string(
                         "modqueue/email/new_item.txt",
-                        {"item": item, "title": title, "note": note, "url": item_url(item), "site_url": settings.SITE_URL},
+                        {"item": item, "title": title, "note": quoted(note) if note else "", "url": item_url(item), "site_url": settings.SITE_URL},
                     ),
                     None,
                     [admin.email],
@@ -64,9 +93,18 @@ def _event(item, by, action, note=""):
     item.save()  # moves updated_at
 
 
+def _hold(item):
+    """The item as it is now, its row held to the end of the transaction: two admins
+    acting on one item at once take turns, and the second sees what the first did
+    (audit D-11). Refreshes `item` in place too."""
+    held = Item.objects.select_for_update().get(pk=item.pk)
+    item.status = held.status
+    return item
+
+
 @transaction.atomic
 def address(item, by, note="", action=ADDRESSED):
-    if not item.is_open:
+    if not _hold(item).is_open:
         return
     item.status = Item.ADDRESSED
     _event(item, by, action, note)
@@ -74,7 +112,7 @@ def address(item, by, note="", action=ADDRESSED):
 
 @transaction.atomic
 def reopen(item, by, note=""):
-    if item.is_open:
+    if _hold(item).is_open:
         return
     item.status = Item.OPEN
     _event(item, by, REOPENED, note)
@@ -85,13 +123,31 @@ def add_note(item, by, note):
     _event(item, by, NOTE, note)
 
 
+def already_decided(item):
+    """ "frodo approved this", for an admin who comes to an item someone has closed."""
+    last = item.events.exclude(action__in=(REQUESTED, NOTE)).select_related("user").order_by("-at", "-pk").first()
+    if last is None:
+        return _("That can't be done to this item any more. Nothing was changed, and no email was sent.")
+    labels = {d.key: d.done or d.label for d in kinds.get(item.kind).decisions}
+    labels.update({ADDRESSED: _("marked it addressed"), WITHDRAWN: _("withdrew it")})
+    return _("That can't be done to this item any more: %(name)s %(what)s first. Nothing was changed, and no email was sent.") % {
+        "name": last.user.username if last.user else _("someone"),
+        "what": labels.get(last.action, last.action),
+    }
+
+
 @transaction.atomic
 def decide(item, by, decision_key, note=""):
     """Run one of the kind's decisions on an open item. Returns the sentence for the admin.
     ValidationError from the decision passes through and nothing is changed."""
-    decision = kinds.get(item.kind).decision(decision_key)
-    if decision is None or not item.is_open:
+    kind = kinds.get(item.kind)
+    decision = kind.decision(decision_key)
+    if decision is None:
         return None
+    if not _hold(item).is_open:
+        # Someone else decided it first (two admins, or a double click): nothing is run
+        # again and nobody is emailed again
+        raise ValidationError(already_decided(item))
     said = decision.run(item, by, note.strip())
     address(item, by, note, action=decision.key)
     return said
