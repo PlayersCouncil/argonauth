@@ -23,9 +23,13 @@ map $remote_addr $@INSTANCE@_visitor {
 limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_general:10m rate=10r/s;
 # Typing a password, asking for a reset, signing up: a person does these a few times a minute
 limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_entrance:10m rate=30r/m;
-# The endpoints the apps' own servers call. Generous (an app makes all its calls from one
-# address), but not unlimited: a stranger can call them too.
-limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_apps:10m rate=20r/s;
+# The endpoints the apps' own servers call, each app making all its calls from one address.
+# Generous, but not unlimited: a stranger can call them too. Finishing a sign-in (token,
+# userinfo) and the Link API are counted apart, so that a burst of look-ups (GEMP checks a
+# few hundred profiles at once) never refuses a sign-in. The numbers: ARGONAUTH_NGINX_* in
+# docker/.env.
+limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_token:10m rate=@TOKEN_RATE@r/s;
+limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_link_api:10m rate=@LINK_API_RATE@r/s;
 # Connections open at once from one address
 limit_conn_zone $@INSTANCE@_visitor zone=@INSTANCE@_connections:10m;
 
@@ -33,6 +37,10 @@ limit_conn_zone $@INSTANCE@_visitor zone=@INSTANCE@_connections:10m;
 # verification): everything but the address after the method.
 log_format @INSTANCE@_secret_link '$remote_addr - - [$time_local] "$request_method (a secret link) $server_protocol" '
                                   '$status $body_bytes_sent "-" "$http_user_agent"';
+# And for the sign-out address, whose query string carries a whole ID token (with the
+# person's email address and username): the path without it.
+log_format @INSTANCE@_no_query '$remote_addr - - [$time_local] "$request_method $uri $server_protocol" '
+                               '$status $body_bytes_sent "-" "$http_user_agent"';
 
 # Pages link to copies of the static files named after their contents
 # (argonauth.3f2a9c1b6d70.css). Such a file never changes, so browsers may keep
@@ -95,12 +103,26 @@ server {
                 proxy_pass http://127.0.0.1:@PORT@;
         }
 
-        # The apps' own servers call these (token, userinfo, the Link API), many
-        # times a minute from one address at busy moments. The app authenticates
-        # each call and limits it per client, and cuts off an address that keeps
-        # failing to authenticate; the limit here only stops a flood.
-        location ~ ^/(identity/o/api/|api/v1/) {
-                limit_req zone=@INSTANCE@_apps burst=100 nodelay;
+        # An app sends people here to sign out, often with their ID token in the address
+        location = /identity/o/logout {
+                access_log /var/log/nginx/access.log @INSTANCE@_no_query;
+                limit_req zone=@INSTANCE@_general burst=40 nodelay;
+                include snippets/proxy.conf;
+                proxy_pass http://127.0.0.1:@PORT@;
+        }
+
+        # The apps' own servers call these, many times a minute from one address at busy
+        # moments: finishing each sign-in (token, userinfo), and the Link API. The app
+        # authenticates each call and limits it per client, and cuts off an address that
+        # keeps failing to authenticate; the limits here only stop a flood.
+        location ~ ^/identity/o/api/ {
+                limit_req zone=@INSTANCE@_token burst=@TOKEN_BURST@ nodelay;
+                include snippets/proxy.conf;
+                proxy_pass http://127.0.0.1:@PORT@;
+        }
+
+        location ^~ /api/v1/ {
+                limit_req zone=@INSTANCE@_link_api burst=@LINK_API_BURST@ nodelay;
                 include snippets/proxy.conf;
                 proxy_pass http://127.0.0.1:@PORT@;
         }

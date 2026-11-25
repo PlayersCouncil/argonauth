@@ -111,9 +111,10 @@ def test_each_instance_gets_its_own_nginx_site_with_nothing_shared(checkouts):
                 sorted(set(re.findall(r"\$(\w+_static_expires)", conf))))
 
     assert facts(main) == (["auth.lotrtcgpc.net"], ["http://127.0.0.1:1630"], [f"{checkouts['argonauth']}/docker/static/"],
-                           ["argonauth_apps", "argonauth_connections", "argonauth_entrance", "argonauth_general"], ["argonauth_static_expires"])
+                           ["argonauth_connections", "argonauth_entrance", "argonauth_general", "argonauth_link_api", "argonauth_token"], ["argonauth_static_expires"])
     assert facts(dev) == (["dev-auth.lotrtcgpc.net"], ["http://127.0.0.1:1640"], [f"{checkouts['argonauth_dev']}/docker/static/"],
-                          ["argonauth_dev_apps", "argonauth_dev_connections", "argonauth_dev_entrance", "argonauth_dev_general"],
+                          ["argonauth_dev_connections", "argonauth_dev_entrance", "argonauth_dev_general", "argonauth_dev_link_api",
+                           "argonauth_dev_token"],
                           ["argonauth_dev_static_expires"])
 
 

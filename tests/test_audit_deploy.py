@@ -81,8 +81,8 @@ def test_nginx_keeps_those_links_out_of_its_log_and_limits_every_path():
     assert "@INSTANCE@_secret_link" in secret and "$request_uri" not in conf.split("log_format")[1].split(";")[0]
     # Every proxied location has a request limit, counted per /64 for IPv6; and connections are limited
     locations = re.findall(r"location [^{]+\{([^}]*proxy_pass[^}]*)\}", conf)
-    assert len(locations) == 4 and all("limit_req zone=" in body for body in locations)
-    assert conf.count("limit_req_zone $@INSTANCE@_visitor") == 3 and "$binary_remote_addr zone" not in conf
+    assert len(locations) == 6 and all("limit_req zone=" in body for body in locations)
+    assert conf.count("limit_req_zone $@INSTANCE@_visitor") == 4 and "$binary_remote_addr zone" not in conf
     assert "limit_conn @INSTANCE@_connections" in conf and "client_body_timeout" in conf
 
 
