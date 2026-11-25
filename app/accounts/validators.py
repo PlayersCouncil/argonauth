@@ -19,13 +19,42 @@ username_charset = RegexValidator(
 username_validators = [username_charset]
 
 
+# Characters that are letters or marks to Unicode but show as nothing: the Hangul fillers,
+# the Braille blank, the combining grapheme joiner, the Khmer inherent vowels, Mongolian and
+# other variation selectors (audit R-27). Each passes as part of a "name" that looks empty.
+BLANK = frozenset(
+    [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0]
+    + list(range(0x180B, 0x1810))
+    + list(range(0xFE00, 0xFE10))
+    + list(range(0xE0100, 0xE01F0))
+)
+# Marks one letter may carry. Every written language needs few (Vietnamese two, Thai a vowel
+# and a tone mark); dozens stacked on one letter spill over the lines around the name.
+MOST_MARKS_PER_LETTER = 3
+CANNOT_BE_SHOWN = _("That contains a character that cannot be shown. Type it again without pasting.")
+
+
 def plain_text(value):
     """For names people are shown (and that apps are sent): no characters that cannot be
     seen or that rearrange what is around them. Line breaks and control codes, zero-width
-    characters, and the direction overrides that make "Gandso" read as "osdnaG" (audit R-27)."""
+    characters, the direction overrides that make "Gandso" read as "osdnaG", characters
+    that render blank, and piles of accents on one letter (audit R-27). And at least one
+    character that can be seen."""
+    marks = 0
+    visible = False
     for character in value:
-        if unicodedata.category(character) in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"):
-            raise ValidationError(_("That contains a character that cannot be shown. Type it again without pasting."), code="invisible")
+        category = unicodedata.category(character)
+        if category in ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp") or ord(character) in BLANK:
+            raise ValidationError(CANNOT_BE_SHOWN, code="invisible")
+        if category in ("Mn", "Me"):
+            marks += 1
+            if marks > MOST_MARKS_PER_LETTER:
+                raise ValidationError(CANNOT_BE_SHOWN, code="invisible")
+        else:
+            marks = 0
+            visible = visible or category[0] in "LNPS"
+    if value and not visible:
+        raise ValidationError(CANNOT_BE_SHOWN, code="invisible")
 
 
 display_name_validators = [plain_text]

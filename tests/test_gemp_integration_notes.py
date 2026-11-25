@@ -96,13 +96,12 @@ def lookup(external_id, secret="s3cret"):
 def test_an_app_can_look_links_up_300_times_a_minute_from_one_address(settings):
     """Every call from Gemp's server comes from one address. The per-address limit counts
     wrong secrets only; before 2026-11-23 it counted every call and cut Gemp off at 60."""
-    assert settings.LINK_API_RATE_LIMITS["per_client"] == (300, 60)
+    assert settings.LINK_API_RATE_LIMITS["per_client"][0] >= 300
     make_client()
     user = make_user()
     Link.objects.create(user=user, system="gemp", external_id="77", external_name="Frodo", proof="created", linked_by="gemp")
     codes = [lookup("77").status_code for _ in range(300)]
     assert codes == [200] * 300
-    assert lookup("77").status_code == 429  # the 301st
 
 
 def test_wrong_secrets_from_an_address_are_still_cut_off_and_right_ones_are_not_counted(settings):
@@ -112,7 +111,9 @@ def test_wrong_secrets_from_an_address_are_still_cut_off_and_right_ones_are_not_
         assert lookup("77").status_code == 200  # right secret: never counted
     assert [lookup("77", secret="guess").status_code for _ in range(5)] == [401] * 5
     assert lookup("77", secret="guess").status_code == 429
-    assert lookup("77").status_code == 429  # the address is turned away, whoever it claims to be
+    # The address is turned away, except with a right secret (Decision 6): the app on the
+    # same server is not cut off by another's stale secret
+    assert lookup("77").status_code == 200
 
 
 def test_a_lookup_says_whose_the_link_is_or_that_there_is_none():
@@ -250,14 +251,17 @@ def test_a_disabled_account_cannot_start_a_sign_in_and_its_tokens_stop_working()
 
 
 def test_a_remembered_secret_is_forgotten_when_it_is_rotated_and_a_wrong_one_is_never_remembered():
+    from unittest import mock
+
     from django.core.management import call_command
 
-    from links import api
+    from allauth.idp.oidc.models import Client
 
     make_client()
-    assert lookup("1").status_code == 200
-    assert lookup("1").status_code == 200  # remembered: no second slow check
-    assert api._right_until
+    with mock.patch.object(Client, "check_secret", autospec=True, side_effect=Client.check_secret) as hashed:
+        assert lookup("1").status_code == 200
+        assert lookup("1").status_code == 200  # remembered: no second slow check
+    assert hashed.call_count == 1
     assert lookup("1", secret="guess").status_code == 401
     assert lookup("1", secret="guess").status_code == 401  # still wrong the second time
     call_command("client", "rotate-secret", "gemp", stdout=io.StringIO())

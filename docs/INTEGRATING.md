@@ -86,15 +86,26 @@ discovery document at `/.well-known/openid-configuration`.
   Otherwise they sign in (or sign up) first and then bounce back.
 - Mistakes in `client_id`, `redirect_uri` or PKCE show an error page on Argonauth and are
   **not** redirected back to you. Other errors come back as `?error=...&state=...`.
+- `request` and `request_uri` (request objects) are not offered: they come back as
+  `error=request_not_supported` and `error=request_uri_not_supported`. Nor are resource
+  indicators: `resource` comes back as `error=invalid_target`, here and at the token endpoint.
 - `prompt=none` never shows a page: someone signed in at Argonauth comes back with a code,
-  anyone else with `error=login_required`.
+  anyone else with `error=login_required`. So does someone whose session is older than a
+  `max_age` you sent with it. `prompt=none` together with any other value is
+  `error=invalid_request`.
 - `prompt=login`, or `max_age=<seconds>`, asks for a fresh sign-in: the person re-enters
   their password (or signs in) before coming back. **Asking is not enough: check
-  `auth_time`.** Every ID token says when its session last signed in or re-entered a
-  password, in whole seconds. The request travels through the person's browser, which can
-  drop `prompt=login` from it; an app that needs a fresh sign-in (before something
+  `auth_time`.** The request travels through the person's browser, which can drop
+  `prompt=login` or `max_age` from it; an app that needs a fresh sign-in (before something
   destructive, or on a shared machine) must read `auth_time` from the ID token and refuse
   one that is too old. This is the one case where you do need to verify the ID token.
+- **`auth_time`** is when the browser session that asked last proved who it is: signed in
+  (by password, emailed code, Discord or Google, or by confirming the email address while
+  registering) or re-entered a password or code. Whole seconds since 1970. It belongs to
+  that session alone: signing in on another device does not move it. A session that cannot
+  say when it signed in gets ID tokens **without** `auth_time`, and any `max_age` or
+  `prompt=login` from it is asked. Treat a missing `auth_time` as "not fresh", never as
+  "no check needed".
 - A `nonce`, if you send one, is in the ID token of that sign-in as the `nonce` claim,
   unchanged. None sent, none there.
 
@@ -120,8 +131,15 @@ existing account" flow, the victim's old account is linked to the attacker's PC 
     200 {"access_token": "...", "token_type": "Bearer", "expires_in": 600, "scope": "...", "id_token": "..."}
 
 - The code works once, and for 60 seconds. There is **no refresh token**, ever.
-- A wrong client secret is `401 invalid_client`. Thirty of those in a minute from one
-  address and that address gets `429` until the minute is up. Right secrets are never counted.
+- A wrong client secret is `401 invalid_client`.
+- **Limits.** Checking a secret is deliberately slow. Your right secret is checked once and
+  then remembered for an hour: while remembered it is never refused, counted or checked
+  again, whatever anyone else sends. Every other check counts, per minute: 30 for your
+  client from one address (`ARGONAUTH_SECRET_CHECKS_PER_ADDRESS`), 120 for your client
+  from all addresses together (`ARGONAUTH_SECRET_CHECKS_PER_CLIENT`). Over either, the
+  answer is `429 {"error": "temporarily_unavailable"}` with `Retry-After` in seconds; wait
+  that long. The counts are per client, so another app on your server with a stale secret
+  never uses up yours. The same counts cover the Link API.
 - The access token lasts ten minutes. Use it now; then your own session takes over.
 
 **3. Ask who it is.**
@@ -253,19 +271,32 @@ Success body, and each error as `{"error": "...", "message": "..."}`:
 
 It answers only for your own system. Not-linked is a `200`, not a `404`.
 
-Limits: 300 calls a minute per client (lookups and assertions together), 20 assertions an
-hour per person per client; over either, `429`. There is no limit per address for an app
-that authenticates correctly. Calls that fail to authenticate (a wrong secret, a missing
-or mangled `Authorization` header) are counted against the address they come from: after
-60 in a minute that address gets `429`, whatever it sends, until the minute is up. So a
-misconfigured secret locks your server's address out of the Link API within a minute or
-so of traffic; fix the secret and wait a minute. (A local Argonauth multiplies the
-per-address numbers by `ARGONAUTH_RATE_LIMIT_SCALE`, 30 in `.env.local.example`, for the
-browser tests: you will not meet this limit locally, and will in production. In
-production nginx also holds each address to 20 requests a second on these paths.)
+Limits, each answered with `429 rate_limited` and `Retry-After` in seconds:
+
+- 1,000 calls a minute per client, lookups and assertions together
+  (`ARGONAUTH_LINK_API_CALLS_PER_CLIENT`), and 20 assertions an hour per person per client.
+- Your secret is checked as at the token endpoint, with the same counts: a right one is
+  remembered for an hour and never refused while it is; other checks count towards 30 a
+  minute for your client from one address and 120 from all addresses.
+- Calls that fail to authenticate (a wrong secret, a missing or mangled `Authorization`
+  header) are also counted against the address they come from: after 60 in a minute
+  (`ARGONAUTH_LINK_API_FAILURES_PER_ADDRESS`) that address gets `429` for anything but a
+  remembered right secret, until the minute is up. So a misconfigured secret is refused
+  within a minute or so of traffic; fix the secret and wait for `Retry-After`.
+- A local Argonauth multiplies the per-address numbers by `ARGONAUTH_RATE_LIMIT_SCALE`, 30
+  in `.env.local.example`, for the browser tests: you will not meet them locally, and may
+  in production.
+- In production nginx also limits each address, in two separate pools so that a burst of
+  look-ups never refuses a sign-in: the token and userinfo endpoints at 10 requests a
+  second with a burst of 50 (`ARGONAUTH_NGINX_TOKEN_RATE`, `ARGONAUTH_NGINX_TOKEN_BURST`),
+  the Link API at 20 a second with a burst of 400 (`ARGONAUTH_NGINX_LINK_API_RATE`,
+  `ARGONAUTH_NGINX_LINK_API_BURST`). nginx's own `429` has no `Retry-After`: wait a second.
+
+The defaults let through GEMP's heaviest use: 300 look-ups a minute, and a few hundred at
+once when it checks profiles. All of these are set in Argonauth's `docker/.env`.
 `gemp` has no limit on links per person, so `422 over_limit` never comes back for it.
-A lookup is one indexed read. The first call from a client in five minutes also pays for
-a full check of its secret (about a tenth of a second); after that the check is remembered.
+A lookup is one indexed read. The first call from a client in an hour also pays for a full
+check of its secret (about a tenth of a second); after that the check is remembered.
 
 ## Not Built Yet
 

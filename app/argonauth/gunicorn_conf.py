@@ -4,17 +4,21 @@ Two things differ from gunicorn's default. The address logged is the visitor's, 
 nginx reports it, where the default logs the Docker gateway on every line. And the links
 that are themselves secrets (a password-reset link, an email-verification link) are
 logged without the secret part: anyone who could read the log could otherwise use one
-that had not been used yet (audit R-21).
+that had not been used yet (audit R-21). The same for the ID token in an app's sign-out
+address.
 """
 import re
 
 from gunicorn.glogging import Logger
 
 SECRET_LINKS = re.compile(r"(/accounts/(?:password/reset/key|confirm-email)/)[^/?\s]+")
+# An app's sign-out address carries the person's whole ID token (email address, username)
+# in its query string: logged without it
+SIGN_OUT_QUERY = re.compile(r"(/identity/o/logout)\?[^\s\"]*")
 
 
 def without_secrets(text):
-    return SECRET_LINKS.sub(r"\1-", text)
+    return SIGN_OUT_QUERY.sub(r"\1?-", SECRET_LINKS.sub(r"\1-", text))
 
 
 class AccessLogger(Logger):
@@ -23,6 +27,8 @@ class AccessLogger(Logger):
         for name in ("r", "U", "f"):  # request line, path, referer
             if isinstance(atoms.get(name), str):
                 atoms[name] = without_secrets(atoms[name])
+        if environ.get("PATH_INFO") == "/identity/o/logout" and atoms.get("q"):
+            atoms["q"] = "-"  # the query string on its own
         return atoms
 
 

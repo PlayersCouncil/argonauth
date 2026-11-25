@@ -66,7 +66,7 @@ def test_a_wrong_password_is_hashed_exactly_once(login):
 def test_wrong_client_secrets_at_the_token_endpoint_are_cut_off_per_address():
     make_client()
     form = {"grant_type": "authorization_code", "code": "x", "redirect_uri": "https://app.example/callback", "code_verifier": "x" * 43}
-    limit = settings.TOKEN_CLIENT_AUTH_FAILURES[0]
+    limit = settings.CLIENT_SECRET_CHECKS["per_address"][0]
 
     def post(ip, **extra):
         return Browser(REMOTE_ADDR=ip).post("/identity/o/api/token", {**form, **extra.pop("body", {})}, **extra).status_code

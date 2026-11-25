@@ -30,8 +30,9 @@ class ArgonauthOIDCAdapter(DefaultOIDCAdapter):
 
     def populate_id_token(self, id_token, client, scopes, **kwargs):
         """`auth_time`: when the person last signed in or re-entered a password or code in
-        the browser session that asked. Noted on the authorization code by oidc/views.py.
-        An app that needs a fresh sign-in checks this, not just that it asked for one."""
+        the browser session that asked (oidc/freshness.py), noted on the authorization code
+        by oidc/views.py. Left out, never guessed, when that session cannot say. An app that
+        needs a fresh sign-in checks this, not just that it asked for one."""
         from allauth.idp.oidc.internal.oauthlib.utils import get_validator_context
 
         super().populate_id_token(id_token, client, scopes, **kwargs)

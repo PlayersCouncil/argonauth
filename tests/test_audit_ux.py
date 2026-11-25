@@ -263,9 +263,20 @@ def test_sign_out_says_what_it_does_not_cover_and_can_be_backed_out_of():
 def test_an_apps_sign_out_page_names_the_app():
     from oidc.clients import save_client
 
-    save_client(client_id="redbook", name="Red Book", redirect_uris=["https://rb.example/cb"], post_logout_uris=["https://rb.example/out"])
+    _, secret = save_client(client_id="redbook", name="Red Book", redirect_uris=["https://rb.example/cb"], post_logout_uris=["https://rb.example/out"])
     browser = signed_in()
+    # A client_id alone is a link anyone can write: the page does not claim the app did anything
     page = browser.get("/identity/o/logout", {"client_id": "redbook", "post_logout_redirect_uri": "https://rb.example/out"}).content.decode()
+    assert "has signed you out" not in page and ">Stay Signed In<" in page.replace("\n", "").replace("  ", "")
+    # An ID token Red Book was given (here someone else's, so the page still asks) shows it was Red Book
+    from .helpers import authorize, code_from, redeem
+
+    other = Browser()
+    other.force_login(make_user("sam"))
+    response, verifier = authorize(other, client_id="redbook", scope="openid profile", redirect="https://rb.example/cb")
+    hint = redeem(Browser(), code_from(response), verifier, client_id="redbook", secret=secret, redirect="https://rb.example/cb")
+    assert hint.status_code == 200, hint.content
+    page = browser.get("/identity/o/logout", {"id_token_hint": hint.json()["id_token"], "post_logout_redirect_uri": "https://rb.example/out"}).content.decode()
     assert '<strong translate="no">Red Book</strong> has signed you out.' in page and ">Stay Signed In<" in page.replace("\n", "").replace("  ", "")
 
 
