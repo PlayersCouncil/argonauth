@@ -15,6 +15,9 @@
                 {# Not the browser that registered: the easy ways first (Q-07), then the proof Decision 2 asks for #}
                 {% if link_app.code %}
                     <p>{% blocktranslate with app=link_app.name %}<strong>Registered from <span translate="no">{{ app }}</span>?</strong> The easiest way: go back to the page you registered on, in that browser, and type the code from this email there.{% endblocktranslate %}</p>
+                {% elif adding %}
+                    {# An address added on Email Addresses, not a sign-up (U4-14) #}
+                    <p>{% blocktranslate %}<strong>Added this address in another browser?</strong> The easiest way: open this link in that browser.{% endblocktranslate %}</p>
                 {% else %}
                     <p>{% blocktranslate %}<strong>Registered in another browser?</strong> The easiest way: open this link in that browser.{% endblocktranslate %}</p>
                 {% endif %}
@@ -54,9 +57,12 @@
                         <button type="submit" class="button prominent"{% if password_wait %} data-countdown="{{ password_wait.seconds }}" data-countdown-words="{{ password_wait.words }}"{% endif %}>{% trans "Confirm" %}</button>
                     {% endslot %}
                 {% endelement %}
-                {% if proof %}
+                {% if proof and adding %}
                     <p class="aside"><a href="{% url 'account_reset_password' %}">{% trans "Forgot your password?" %}</a></p>
                     {% if sign_in_url %}<p><a href="{{ sign_in_url }}">{% trans "Or sign in to that account first" %}</a></p>{% endif %}
+                {% elif proof %}
+                    {# A new sign-up: its password cannot be reset until its address is confirmed, and a reset from here mailed "No PC account uses this address" (M4-03) #}
+                    <p class="aside">{% if link_app.code %}{% trans "Don't know the password? Type the code from this email on the page you registered on: it needs no password." %}{% else %}{% trans "Don't know the password? Open this link in the browser you registered in: there it needs no password." %}{% endif %} {% blocktranslate with url=register_url %}If you can't, <a href="{{ url }}">register again</a>.{% endblocktranslate %}</p>
                 {% endif %}
             {% endif %}
         {% else %}

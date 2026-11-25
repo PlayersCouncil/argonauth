@@ -115,7 +115,13 @@ class ResetPasswordForm(AllauthResetPasswordForm):
             users = [owner.user]
         else:
             waiting = (getattr(context.request, "session", None) or {}).get(verification.SESSION_KEY) or {}
-            users = [user for user in emails.unverified_only_accounts(email) if str(user.pk) == waiting.get("user")]
+            unfinished = emails.unverified_only_accounts(email)
+            users = [user for user in unfinished if str(user.pk) == waiting.get("user")]
+            if unfinished and not users and context.request is not None:
+                # From another browser (the phone that opened the link, say): no reset link,
+                # and the mail that goes in its place must not tell someone who has just
+                # registered that no account uses the address (M4-03; adapter.send_mail)
+                context.request.argonauth_sign_up_waiting = True
         self.users = [user for user in users if user.is_active]
         return self.cleaned_data["email"]
 

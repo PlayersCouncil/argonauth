@@ -236,6 +236,12 @@ class AccountAdapter(DefaultAccountAdapter):
                 request.session.pop(self.HELD_BACK, None)
             if template_prefix in self.NEVER_WANTED_TWICE and not allow("mail-unwanted", email.lower(), *settings.UNWANTED_MAIL_PER_RECIPIENT):
                 return
+        if template_prefix == "account/email/unknown_account":
+            # Read only by whoever has the mailbox, so it may say what the page may not: that a
+            # sign-up for this address is waiting to be confirmed (accounts/allauth_forms.py,
+            # ResetPasswordForm; M4-03)
+            request = self.request or allauth_context.request
+            context["sign_up_waiting"] = bool(getattr(request, "argonauth_sign_up_waiting", False))
         if getattr(self, "_code_for_this_mail", ""):
             context = {
                 **context,

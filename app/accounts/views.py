@@ -504,9 +504,13 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
             here = request.get_full_path()
             context["link_path"] = here
             # Signing in first works only for an account that can sign in: one with a
-            # confirmed address. A new account cannot until this one is (M3-01).
-            if EmailAddress.objects.filter(user=owner, verified=True).exists():
+            # confirmed address. A new account cannot until this one is (M3-01), nor can its
+            # password be reset (M4-03). The page words it as an address added (U4-14).
+            context["adding"] = EmailAddress.objects.filter(user=owner, verified=True).exists()
+            if context["adding"]:
                 context["sign_in_url"] = f"{reverse('account_login')}?{urlencode({'next': here})}"
+            else:
+                context["register_url"] = reverse("account_signup")
             context["providers"] = sorted(
                 {account.get_provider().name: account.provider for account in SocialAccount.objects.filter(user=owner)}.items()
             )

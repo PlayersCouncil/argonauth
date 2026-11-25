@@ -328,3 +328,40 @@ def test_you_already_have_an_account_says_the_wait_counts_it_down_and_keeps_a_re
     assert '<ul class="errorlist nonfield"' not in refused
     assert re.search(r'name="pw-password" value="correct horse battery staple"', refused)
     assert _countdown(refused) is not None
+
+
+# --- M4-03, U4-14: the confirmation page for a new sign-up and for an added address -----------
+
+
+def test_a_new_sign_ups_link_elsewhere_offers_no_password_reset_and_says_what_works():
+    sign_up(Browser(), username="NewOne", email="newone@example.org")
+    page = Browser().get(_link_in(mail.outbox[-1])).content.decode()
+    assert "Forgot your password?" not in page
+    assert "Don't know the password? Open this link in the browser you registered in: there it needs no password." in page
+    assert "If you can't, <a href=\"/accounts/signup/\">register again</a>." in page
+    assert "Registered in another browser?" in page
+
+
+def test_an_added_addresss_link_elsewhere_says_added_and_offers_the_reset():
+    from allauth.account.models import EmailConfirmationHMAC
+
+    frodo = make_user("frodo")
+    added = EmailAddress.objects.create(user=frodo, email="second@example.org", verified=False, primary=False)
+    page = Browser().get(f"/accounts/confirm-email/{EmailConfirmationHMAC.create(added).key}/").content.decode()
+    assert "<strong>Added this address in another browser?</strong> The easiest way: open this link in that browser." in page
+    assert "Registered in another browser?" not in page
+    assert "Forgot your password?" in page
+
+
+def test_forgot_password_from_another_browser_tells_the_mailbox_a_sign_up_is_waiting():
+    sign_up(Browser(), username="Forgetful", email="forgetful@example.org")
+    mail.outbox.clear()
+    phone, stranger = Browser(), Browser()
+    answers = [b.post("/accounts/password/reset/", {"email": e}) for b, e in ((phone, "forgetful@example.org"), (stranger, "nobody@example.org"))]
+    assert [a["Location"] for a in answers] == ["/accounts/password/reset/done/"] * 2
+    waiting, unknown = mail.outbox
+    assert "A sign-up with this address is waiting to be confirmed" in waiting.body
+    assert "No PC account uses this address" not in waiting.body
+    assert "No PC account uses this address" in unknown.body
+    assert "A sign-up with this address is waiting" not in unknown.body
+    assert waiting.subject == unknown.subject
