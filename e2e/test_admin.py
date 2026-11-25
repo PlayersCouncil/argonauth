@@ -163,7 +163,7 @@ def test_admin_removes_a_lost_two_factor_with_a_reason(page: Page, base_url, mem
     expect(admin_page.locator(".field-two_factor .readonly")).to_have_text("On")
     # What the admin checks first: the right password, and no completed sign-in after it
     admin_page.get_by_role("link", name="Account Log").click()
-    expect(admin_page.locator("#result_list tbody tr").first.locator(".field-kind")).to_have_text("password_accepted")
+    expect(admin_page.locator("#result_list tbody tr").first.locator(".field-what code")).to_have_text("password_accepted")
     admin_page.go_back()
 
     admin_page.get_by_role("link", name="Remove Two-Factor").click()
@@ -176,7 +176,7 @@ def test_admin_removes_a_lost_two_factor_with_a_reason(page: Page, base_url, mem
     expect(admin_page.locator(".errorlist")).to_be_visible()  # and so does the server
     admin_page.fill("#id_reason", "Browser test: lost phone, replied from the account's address")
     admin_page.locator("input[type=submit]").click()
-    expect(admin_page.locator(".messagelist .success")).to_contain_text("Two-factor sign-in removed")
+    expect(admin_page.locator(".messagelist .success")).to_contain_text("Two-factor authentication removed")
     expect(admin_page.locator(".field-two_factor .readonly")).to_have_text("Off")
     expect(admin_page.get_by_role("link", name="Remove Two-Factor")).to_have_count(0)
 

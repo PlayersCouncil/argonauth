@@ -198,7 +198,7 @@ complete list of what is scheduled for Argonauth:
 |---|---|---|---|
 | 03:30 daily | `deploy/backup.sh` | Dumps the database to `/srv/argonauth/backups`, keeps 30, copies to the DO Space if configured | No new backups. Nothing else breaks |
 | 04:10 daily | `manage.py prune_unverified` | Deletes accounts that never verified an email address in 7 days | Unverified sign-ups pile up and squat on usernames |
-| 04:20 daily | `manage.py housekeeping` | Deletes expired sessions, app tokens, rate-limit rows, cache rows and username holds; Link API look-ups and failed calls older than 90 days (links made, refused or removed are kept for good); and account-log lines older than `ARGONAUTH_ACCOUNT_LOG_DAYS` (two years), except those recording what an admin did to the account, which stay as long as the account | Those tables grow; nothing visible for months. (The cache also clears out its own expired rows as it is written to, so it stays small even then) |
+| 04:20 daily | `manage.py housekeeping` | Deletes expired sessions, app tokens, rate-limit rows, cache rows and username holds; recognised browsers unused for a year; Link API look-ups and failed calls older than 90 days (links made, refused or removed are kept for good); and account-log lines older than `ARGONAUTH_ACCOUNT_LOG_DAYS` (two years), except those recording what an admin did to the account, which stay as long as the account | Those tables grow; nothing visible for months. (The cache also clears out its own expired rows as it is written to, so it stays small even then) |
 
 To check they ran, or see why one failed:
 

@@ -100,12 +100,13 @@ def test_verifying_on_another_device_moves_the_waiting_tab_on(page: Page, base_u
     expect(phone.locator("main")).to_contain_text(f"enter the password of {person.username}")
     phone.fill("#id_password", person.password)
     phone.locator("main form button[type=submit]").click()
-    expect(phone).to_have_url(re.compile(r"/accounts/login/"))
+    # The password was theirs: confirmed, and the phone is signed in
+    expect(phone).to_have_url(base_url + "/")
+    expect(phone.locator("h1")).to_have_text("Profile")
     assert not [e for e in errors if "status of 4" not in e]
-    # The tab that was waiting
-    page.reload()
-    expect(page).to_have_url(re.compile(r"/accounts/login/"))
-    expect(page.locator(".messages")).to_contain_text("Your email address is verified. Sign in to carry on.")
+    # The tab that was waiting moves on by itself, signed in, with nothing pressed
+    expect(page).to_have_url(base_url + "/", timeout=20000)
+    expect(page.locator("h1")).to_have_text("Profile")
 
 
 def test_someone_elses_verification_link_signs_nobody_out_by_being_opened(page: Page, base_url, member, mail, elsewhere):

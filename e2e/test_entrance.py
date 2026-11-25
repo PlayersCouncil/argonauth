@@ -232,26 +232,56 @@ def test_sign_in_never_leaves_for_another_site(page: Page, base_url, member, tar
     expect(page).to_have_url(base_url + "/")
 
 
-def test_wrong_passwords_must_wait_longer_each_time_and_the_right_one_then_gets_in(page: Page, base_url, member):
+def _wrong(browser, base_url, login):
+    sign_in(browser, base_url, login, "not the password")
+    expect(browser.locator(".field.has-error, .errorlist").first).to_be_visible()
+
+
+def test_wrong_passwords_must_wait_longer_each_time_and_the_right_one_then_gets_in(page: Page, base_url, member, elsewhere):
     """ENT-15, as decided on 2026-11-24: no lockout. Three free tries, then a wait that
-    doubles (1, 2, 4 ... 60 seconds), by the name typed and where it is typed from."""
+    doubles (1, 2, 4 ... 60 seconds), by the name typed and where it is typed from.
+    `elsewhere` is a browser that has never signed in to this account."""
+    fresh = elsewhere
+    for n in range(3):
+        _wrong(fresh, base_url, member.username)
+        expect(fresh.locator("main")).not_to_contain_text("Too many")
+    # The third wrong one starts the wait, and says so there and then
+    expect(fresh.locator("main")).to_contain_text(re.compile(r"Try again in \d seconds?"))
+    time.sleep(1.2)
+    _wrong(fresh, base_url, member.username)  # the fourth: 2 seconds
+    time.sleep(2.2)
+    _wrong(fresh, base_url, member.username)  # the fifth: 4 seconds
+    # Inside those 4 seconds even the right password is not looked at, and the page says that
+    sign_in(fresh, base_url, member.username, member.password)
+    expect(fresh.locator("h1")).not_to_have_text("Profile")
+    expect(fresh.locator("main")).to_contain_text("We haven't checked that password.")
+    expect(fresh.locator("main")).to_contain_text(re.compile(r"Too many wrong passwords\. Try again in \d+ seconds?, or use"))
+    expect(fresh.locator("#id_password")).to_have_value(member.password)  # still in its box
+    button = fresh.locator("main form button[type=submit]").first
+    expect(button).to_be_disabled()
+    expect(button).to_have_text(re.compile(r"^Sign In \(\d+\)$"))
+    # The address is a name of its own: the wait on the username says nothing about it
+    _wrong(fresh, base_url, member.email)
+    expect(fresh.locator("main")).not_to_contain_text("We haven't checked")
+
+    time.sleep(4.2)
+    sign_in(fresh, base_url, member.username, member.password)
+    expect(fresh.locator("h1")).to_have_text("Profile", timeout=5000)
+
+
+def test_a_browser_that_has_signed_in_before_has_one_wait_of_its_own(page: Page, base_url, member):
+    """Decision 8: this browser has completed a sign-in to the account, so it is recognised
+    for it. Its wrong passwords are counted against the browser, whichever of the account's
+    names is typed, and what anyone else does to those names does not reach it."""
     sign_out(page, base_url)
     for _ in range(3):
-        sign_in(page, base_url, member.username, "not the password")
-        expect(page.locator(".field.has-error, .errorlist").first).to_be_visible()
-        expect(page.locator("main")).not_to_contain_text("Too many")
-    # Now even the right password is told to wait, and for how long
-    sign_in(page, base_url, member.username, member.password)
-    expect(page.locator("h1")).not_to_have_text("Profile")
-    expect(page.locator("main")).to_contain_text(re.compile(r"Too many wrong passwords\. Try again in 1 second, or use"))
-    page.goto(base_url + "/")
-    expect(page).to_have_url(re.compile(r"/accounts/login/"))
-    # The address is a name of its own: waiting on the username says nothing about it
-    sign_in(page, base_url, member.email, "not the password")
-    expect(page.locator("main")).not_to_contain_text("Too many")
-
-    time.sleep(1.5)
-    sign_in(page, base_url, member.username, member.password)
+        _wrong(page, base_url, member.username)
+    time.sleep(1.2)
+    _wrong(page, base_url, member.username)  # 2 seconds, for this browser
+    sign_in(page, base_url, member.email, member.password)  # the other name, the same wait
+    expect(page.locator("main")).to_contain_text("We haven't checked that password.")
+    time.sleep(2.2)
+    sign_in(page, base_url, member.email, member.password)
     expect(page.locator("h1")).to_have_text("Profile", timeout=5000)
 
 
@@ -346,9 +376,10 @@ def test_a_verification_link_verifies_only_its_own_account(page: Page, base_url,
     expect(elsewhere.locator("main")).to_contain_text("Enter the account's password to confirm this address.")
     elsewhere.fill("#id_password", person.password)
     submit(elsewhere)
-    # ...and is signed out, since the link was somebody else's
-    expect(elsewhere).to_have_url(re.compile(r"/accounts/login/"))
-    expect(elsewhere.locator(".messages")).to_contain_text(person.email)
+    # Whoever knows that password is that person: confirmed, and this browser is now theirs, not frodo's
+    expect(elsewhere).to_have_url(base_url + "/")
+    expect(elsewhere.locator(".top-user")).not_to_have_text("Frodo Baggins")
+    sign_out(elsewhere, base_url)
     sign_in(elsewhere, base_url, "frodo", "argonauth-dev-password")
     elsewhere.goto(base_url + "/accounts/email/")
     expect(elsewhere.locator("table.rows")).to_be_visible()
@@ -356,10 +387,11 @@ def test_a_verification_link_verifies_only_its_own_account(page: Page, base_url,
 
     # It verified the account it was sent to, which can now sign in
     sign_in(page, base_url, person.username, person.password)
+    page.goto(base_url + "/")
     expect(page.locator("h1")).to_have_text("Profile")
-    # Opened a second time: spent
+    # Opened a second time: it says what is so, not "expired"
     page.goto(link)
-    expect(page.locator("main")).to_contain_text(re.compile("already been used, or has expired", re.I))
+    expect(page.locator("main")).to_contain_text(f"{person.email} is confirmed")
 
 
 def test_a_reset_link_works_once_and_not_when_altered(page: Page, base_url, member, mail):

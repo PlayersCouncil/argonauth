@@ -289,7 +289,7 @@ def test_someone_elses_address_cannot_be_verified_and_nothing_gives_them_away(pa
     # The email goes to the address's real owner. Following it verifies nothing.
     mail.wait_for_count("frodo@example.com", before + 1)
     elsewhere.goto(mail.link("frodo@example.com", r"http://\S+/accounts/confirm-email/\S+"))
-    expect(elsewhere.locator("main")).to_contain_text("another account has already confirmed it")
+    expect(elsewhere.locator("main")).to_contain_text("that address is already confirmed on a PC account")
     expect(elsewhere.locator("main form button[type=submit]")).to_have_count(0)
     page.goto(base_url + "/accounts/email/")
     expect(email_row(page, "frodo@example.com").locator(".badge.unverified")).to_be_visible()
@@ -355,7 +355,7 @@ def test_recovery_codes_show_how_many_are_left_and_can_be_replaced(page: Page, b
     """ADM-10 and ACC-16"""
     secret, codes = enable_two_factor(page, base_url)
     page.goto(base_url + "/accounts/2fa/")
-    expect(page.locator("main")).to_contain_text("There are 10 out of 10 recovery codes available.")
+    expect(page.locator("main")).to_contain_text("10 of your 10 recovery codes are still unused.")
 
     sign_out(page, base_url)
     sign_in(page, base_url, member.username, member.password)
@@ -363,7 +363,7 @@ def test_recovery_codes_show_how_many_are_left_and_can_be_replaced(page: Page, b
     submit(page)
     expect(page.locator("h1")).to_have_text("Profile")
     page.goto(base_url + "/accounts/2fa/")
-    expect(page.locator("main")).to_contain_text("There are 9 out of 10 recovery codes available.")
+    expect(page.locator("main")).to_contain_text("9 of your 10 recovery codes are still unused.")
 
     page.get_by_role("link", name="Generate").click()
     reenter_password(page)
@@ -371,7 +371,7 @@ def test_recovery_codes_show_how_many_are_left_and_can_be_replaced(page: Page, b
     new_codes = page.locator("#recovery_codes").input_value().split()
     assert len(new_codes) == 10 and not set(new_codes) & set(codes)
     page.goto(base_url + "/accounts/2fa/")
-    expect(page.locator("main")).to_contain_text("There are 10 out of 10 recovery codes available.")
+    expect(page.locator("main")).to_contain_text("10 of your 10 recovery codes are still unused.")
 
     # A spent code and a replaced code are both refused; a new one works
     sign_out(page, base_url)

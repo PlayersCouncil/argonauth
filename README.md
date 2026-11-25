@@ -185,11 +185,12 @@ All of these are also reachable from the droplet as `docker exec argonauth pytho
 | Unlink | Admin, Links, open the link, Delete. A reason is required and recorded. Tell the app's admins too: the app keeps its own note |
 | See who tried to claim what | Admin, Link events. Filter outcome "conflict" for accounts two people have claimed |
 | Answer a username change request | **Mod Queue** (top bar, for staff; `/moderation/`). Approve makes the change and emails the person; Decline emails them your note. Every new item is emailed to all staff. Addressed items stay under "Addressed" |
-| Remove someone's lost two-factor | Admin, Users, the person, **Remove Two-Factor** (shown while they have it on). A reason is required. See "Removing Someone's Two-Factor" below |
-| Help someone whose mailbox is gone | Admin, Users, the person, **Replace Email Address**. The address typed becomes the account's one address, verified, on the admin's word; the others are removed. Refused if another account has verified it. Both the old and the new address are told |
-| Remove a hijacked or unwanted provider login | Admin, Users, the person, **Remove Connected Login**. Refused if it is the person's only way in: give them a password first |
+| Remove someone's lost two-factor | Admin, Users, the person, **Remove Two-Factor** (shown while they have it on). A reason is required. It signs nobody out: if someone else may be signed in as them, untick Active, save, then tick it again and save. See "Removing Someone's Two-Factor" below |
+| Help someone whose mailbox is gone | Admin, Users, the person, **Replace Email Address**. The address typed becomes the account's one address, verified, on the admin's word; the others are removed. Refused if another account has verified it. Both the old and the new address are told. They are signed out everywhere (every session and app token; recognised browsers are forgotten) |
+| Remove a hijacked or unwanted provider login | Admin, Users, the person, **Remove Connected Login**. Refused if it is the person's only way in: give them a password first. They are signed out everywhere, so whoever used the login is out too |
 | Rename someone | Admin, Users, the person, **Change Username** (the username on the form is read-only). The old name is held, exactly as after an approved request |
-| Delete an account | Only one with no links: unlink first (Links, Delete, with a reason). `erase_account` is the usual way to remove a person |
+| Delete an account | Only one with no links: unlink first (Links, Delete, with a reason). It ends the account's sessions and app tokens, removes its mod-queue items, and is noted in the erasure list for restores. `erase_account` is the usual way to remove a person |
+| Release a held old username | Admin, Reserved Names, the name, **Release This Name**, with a reason; recorded on the account it was held for |
 | Reserve a word as a username | Add it to `RESERVED_USERNAMES` in settings, then `manage.py import_reserved_names`. Gemp player names are not reserved |
 | Remove someone's data on request | `manage.py erase_account <ID, username or email>`. Keeps a disabled shell with the ID and links |
 | Clear out never-verified sign-ups | `manage.py prune_unverified` (daily, by cron: `deploy/README.md`) |
@@ -214,6 +215,9 @@ a Discord or Google login to someone, or see or replace anyone's authenticator f
 form. Those were silent ways into any account. The account's "Email address" field is a
 read-only copy of the primary address. To help someone whose verification mail never
 arrives, check the mail log first; if the mailbox is gone, use Replace Email Address.
+Holds on old usernames can be looked at, not edited. An admin's own password is changed on
+the site's Change Password page (the admin's own link goes there), and password sign-in
+cannot be switched off for an account that has no connected login.
 
 The admin is Django's own, wearing the site's header, footer and colours
 (`app/templates/admin/base_site.html`, `app/static/argonauth-admin.css`). The link that reads

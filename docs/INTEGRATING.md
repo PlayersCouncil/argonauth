@@ -211,7 +211,10 @@ expire by itself (minutes, not days), since many will never complete.
 - `locale` is one of `en`, `fr`, `cs`, `pl`, `pt-br`.
 - Reading claims from userinfo means you need no JWT library. The `id_token` is a normal
   signed one (RS256, keys at `/.well-known/jwks.json`) if you would rather verify that;
-  it never contains `links`.
+  it never contains `links`. The signing key can be changed (`deploy/README.md`, "Changing
+  The Signing Key"): if you verify ID tokens, fetch the key set again when you meet a `kid`
+  you do not know, and do not keep the key set longer than the endpoint's `Cache-Control`
+  says (an hour).
 - Username, display name and email all change. Overwrite your copies at every login.
 
 **The person is `sub`, and only `sub`.** Never find or adopt one of your own accounts
