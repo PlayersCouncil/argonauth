@@ -408,3 +408,7 @@ main { overflow-wrap: break-word; }
 
 /* ---------- a button that waits (verification email: Send Again) ---------- */
 button[data-countdown]:disabled { opacity: .6; cursor: default; }
+
+/* The confirmation link's page names the account twice, and usernames of 30 characters
+   with no break are allowed: they wrap rather than push the page sideways (M3-05) */
+.gate-body p strong { overflow-wrap: anywhere; }

@@ -38,6 +38,48 @@
     tick();
   });
 
+  // --- The "verify your email" page moves on by itself (M-06) ---------------------------
+  // <div data-waiting-status="/accounts/confirm-email/status/">: while the tab is in view,
+  // asks every few seconds (less often the longer it waits) whether the address has been
+  // confirmed somewhere else, or this sign-up replaced; then reloads, and the page itself
+  // carries on (to the app, if there was one). Nothing is asked while the tab is hidden; on
+  // coming back into view it asks at once.
+  (function () {
+    var box = document.querySelector("[data-waiting-status]");
+    if (!box || !window.fetch) {
+      return;
+    }
+    var url = box.dataset.waitingStatus, delay = 3000, timer = null, done = false;
+    function later() {
+      clearTimeout(timer);
+      if (!done && document.visibilityState === "visible") {
+        timer = setTimeout(ask, delay);
+        delay = Math.min(Math.round(delay * 1.5), 30000);
+      }
+    }
+    function ask() {
+      fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" }, cache: "no-store" })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (answer) {
+          if (answer && answer.state && answer.state !== "waiting") {
+            done = true;
+            window.location.reload();
+          } else {
+            later();
+          }
+        }, later);
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        delay = 3000;
+        ask();
+      } else {
+        clearTimeout(timer);
+      }
+    });
+    later();
+  })();
+
   // Tables: each cell learns its column's heading, which the phone layout prints in
   // front of it (argonauth.css). A column whose heading is only for screen readers
   // ("Actions") gets none.
