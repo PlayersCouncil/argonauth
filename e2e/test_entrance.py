@@ -232,25 +232,27 @@ def test_sign_in_never_leaves_for_another_site(page: Page, base_url, member, tar
     expect(page).to_have_url(base_url + "/")
 
 
-def test_five_wrong_passwords_lock_the_account_for_a_while(page: Page, base_url, member):
-    """ENT-15. The lock is 20 seconds on a dev machine (docker/.env), 5 minutes in production."""
+def test_wrong_passwords_must_wait_longer_each_time_and_the_right_one_then_gets_in(page: Page, base_url, member):
+    """ENT-15, as decided on 2026-11-24: no lockout. Three free tries, then a wait that
+    doubles (1, 2, 4 ... 60 seconds), by the name typed and where it is typed from."""
     sign_out(page, base_url)
-    for _ in range(5):
+    for _ in range(3):
         sign_in(page, base_url, member.username, "not the password")
         expect(page.locator(".field.has-error, .errorlist").first).to_be_visible()
-    started = time.time()
-    # Now even the right password waits
+        expect(page.locator("main")).not_to_contain_text("Too many")
+    # Now even the right password is told to wait, and for how long
     sign_in(page, base_url, member.username, member.password)
     expect(page.locator("h1")).not_to_have_text("Profile")
-    expect(page.locator("main")).to_contain_text("Too many")
+    expect(page.locator("main")).to_contain_text(re.compile(r"Too many wrong passwords\. Try again in 1 second, or use"))
     page.goto(base_url + "/")
     expect(page).to_have_url(re.compile(r"/accounts/login/"))
+    # The address is a name of its own: waiting on the username says nothing about it
+    sign_in(page, base_url, member.email, "not the password")
+    expect(page.locator("main")).not_to_contain_text("Too many")
 
-    time.sleep(max(0, LOCKOUT_SECONDS + 1.5 - (time.time() - started)))
+    time.sleep(1.5)
     sign_in(page, base_url, member.username, member.password)
-    expect(page.locator("h1")).to_have_text(
-        "Profile", timeout=5000
-    ), "still locked: is ARGONAUTH_LOCKOUT_SECONDS=20 in docker/.env (see .env.local.example)?"
+    expect(page.locator("h1")).to_have_text("Profile", timeout=5000)
 
 
 def test_a_signed_in_visitor_is_sent_on_from_sign_in_and_register(page: Page, base_url, member):
@@ -340,6 +342,9 @@ def test_a_verification_link_verifies_only_its_own_account(page: Page, base_url,
     expect(elsewhere.locator("h1")).to_have_text("Profile")
     elsewhere.goto(link)
     expect(elsewhere.locator("main")).to_contain_text(person.email)
+    submit(elsewhere)  # ...not even by pressing Confirm: it asks for that account's password
+    expect(elsewhere.locator("main")).to_contain_text("Enter the account's password to confirm this address.")
+    elsewhere.fill("#id_password", person.password)
     submit(elsewhere)
     # ...and is signed out, since the link was somebody else's
     expect(elsewhere).to_have_url(re.compile(r"/accounts/login/"))

@@ -297,7 +297,8 @@ def admin_find_user(admin_page: Page, base_url, username):
     """Open a person's page in the admin."""
     admin_page.goto(f"{base_url}/admin/accounts/user/?q={username}")
     admin_page.locator("#result_list th.field-username a", has_text=username).first.click()
-    expect(admin_page.locator("#id_username")).to_have_value(username)
+    # The username is shown, not a box: it is changed with the Change Username button
+    expect(admin_page.locator(".field-username .readonly")).to_have_text(username)
 
 
 def enable_two_factor(page: Page, base_url, password=PASSWORD):

@@ -96,6 +96,9 @@ def test_verifying_on_another_device_moves_the_waiting_tab_on(page: Page, base_u
     phone = elsewhere
     errors = watch_for_errors(phone)
     phone.goto(mail.link(person.email, r"http://\S+/accounts/confirm-email/\S+"))
+    # Not the browser that registered, so the account's password is asked before Confirm works
+    expect(phone.locator("main")).to_contain_text(f"enter the password of {person.username}")
+    phone.fill("#id_password", person.password)
     phone.locator("main form button[type=submit]").click()
     expect(phone).to_have_url(re.compile(r"/accounts/login/"))
     assert not [e for e in errors if "status of 4" not in e]
