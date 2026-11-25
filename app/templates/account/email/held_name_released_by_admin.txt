@@ -1,0 +1,7 @@
+{% extends "account/email/base_message.txt" %}
+{% load i18n %}
+{% block content %}{% autoescape off %}{% blocktranslate with name=name current=user.username %}An admin has released {{ name }}, a username your PC account had before. It was being kept for you, so that nobody else could take it straight away. Anyone may now choose it.
+
+Your username is still {{ current }}, and nothing else about your account has changed.
+
+If you have any questions about this, write to {{ contact_email }}.{% endblocktranslate %}{% endautoescape %}{% endblock content %}

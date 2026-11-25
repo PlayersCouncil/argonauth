@@ -4,4 +4,6 @@
 
 Sign in with the new name or with your email address. Your password is unchanged.
 
-If you did not ask for this, write to {{ contact_email }} straight away.{% endblocktranslate %}{% endautoescape %}{% endblock content %}
+If you did not ask for this, write to {{ contact_email }} straight away.{% endblocktranslate %}{% for requested in closed %}
+
+{% blocktranslate %}Your request to become {{ requested }} was closed, since your username has now been changed.{% endblocktranslate %}{% endfor %}{% endautoescape %}{% endblock content %}

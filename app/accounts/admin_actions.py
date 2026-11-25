@@ -26,6 +26,7 @@ _SUBJECTS = (
     _noop("A Connected Login Was Removed From Your Account"),
     _noop("Your Username Was Changed By An Admin"),
     _noop("Password Sign-In Was Switched Off On Your Account"),
+    _noop("Your Old Username Can Now Be Taken By Anyone"),
 )
 
 
@@ -89,10 +90,7 @@ def replace_email(user, new, by, reason):
         user.save(update_fields=["email"])
         signout.everywhere(user, signout.EMAIL_REPLACED)
         notices.note(user, notices.ACCOUNT)  # the other sites keep a copy of the address
-        record(
-            user, "email_replaced_by_admin",
-            _line(by, f"{', '.join(removed) or '(none)'} -> {new}", reason, signed_out=True),
-        )
+        record(user, "email_replaced_by_admin", _replaced_line(by, removed, new, reason))
     told = [old_primary] if old_primary and not emails.same(old_primary, new) else []
     tell(
         user,
@@ -101,6 +99,26 @@ def replace_email(user, new, by, reason):
         {"old": old_primary, "new": new},
         to=told + [new],
     )
+
+
+def _replaced_line(by, removed, new, reason):
+    """Replace Email Address's line: "<by>. Reason: <reason>. <old>, <old> -> <new>. Signed
+    out everywhere." An account can have any number of addresses, and the line is cut at
+    events.DETAIL_MAX: the removed addresses are listed while they fit, then counted, so that
+    the new address and the end of the line are never what is cut (audit N4-K3-06)."""
+    from .events import DETAIL_MAX
+
+    def line(listed):
+        rest = len(removed) - len(listed)
+        old = ", ".join(listed) or "(none)"
+        if rest:
+            old = f"{old}, and {rest} more" if listed else f"{rest} addresses"
+        return _line(by, f"{old} -> {new}", reason, signed_out=True)
+
+    listed = list(removed)
+    while listed and len(line(listed)) > DETAIL_MAX:
+        listed.pop()
+    return line(listed)
 
 
 def can_lose(user, account):
@@ -145,13 +163,22 @@ def change_username(user, new, by, reason):
         user.refresh_from_db()
         if new == user.username:
             raise ValidationError(_("That is their username already."))
+        # The rename closes any open request of theirs for another name: they are told (U4-16)
+        from modqueue.models import Item
+
+        from .username_requests import KIND
+
+        closed = [
+            item.data.get("requested", "")
+            for item in Item.objects.filter(kind=KIND, subject=user, status=Item.OPEN).order_by("pk")
+        ]
         previous = rename(user, new, by=by)
         record(user, "username_changed_by_admin", _line(by, f"{previous} -> {new}", reason))
     tell(
         user,
         "Your Username Was Changed By An Admin",
         "account/email/username_changed_by_admin.txt",
-        {"previous": previous},
+        {"previous": previous, "closed": [name for name in closed if name]},
     )
 
 
@@ -180,7 +207,7 @@ def password_form_used(user, by, request=None):
 def release_held_name(hold, by, reason):
     """Let anyone take an old username that is being held for the account that had it
     (ReservedName, source "held"). On that account's log, with the admin and the reason
-    (audit Q-16). Returns False if the hold had already gone."""
+    (audit Q-16), and the person is emailed. Returns False if the hold had already gone."""
     from .models import ReservedName
 
     with transaction.atomic():
@@ -190,6 +217,13 @@ def release_held_name(hold, by, reason):
         if not deleted:
             return False
         record(user, "held_name_released_by_admin", _line(by, f"{hold.name} may now be taken by anyone", reason))
+    # Whoever takes it next could pass as them to people who knew the old name: they are told
+    tell(
+        user,
+        "Your Old Username Can Now Be Taken By Anyone",
+        "account/email/held_name_released_by_admin.txt",
+        {"name": hold.name},
+    )
     return True
 
 
@@ -199,8 +233,13 @@ def delete_account(user):
     shell; this removes the account and everything of its own. Signed out everywhere
     first (sessions, app tokens, recognised browsers), and its mod-queue items go too,
     as on erasure. The account's ID is noted in the erasure list, so that a restore from
-    a dump made before now names it among the accounts to remove again. The admin's
-    own history keeps the deletion, with the admin's name (Django writes it)."""
+    a dump made before now names it among the accounts to remove again.
+
+    What it leaves is what erasure leaves (W-21, audit K3): the admin's own history keeps
+    the deletion itself (who, when, the reason, and the account's ID: accounts/admin.py,
+    log_deletions), but its earlier entries about the account, which name it ("Frodo Baggins
+    (frodo)") and quote admins' reasons, go; and the link log keeps its rows but not the
+    reasons admins typed for this account (R-33)."""
     from links.models import Link
     from modqueue.models import Item
 
@@ -214,4 +253,22 @@ def delete_account(user):
         signout.everywhere(user, signout.DELETED)
         notices.note(user, notices.ERASED)  # to the other sites a deleted account is an erased one
         Item.objects.filter(subject=user).delete()
+        _forget_in_the_histories(user)
         user.delete()
+
+
+REASON_DELETED = "(reason removed when the account was deleted)"
+
+
+def _forget_in_the_histories(user):
+    """The names and reasons about `user` in the admin's history and the link log, taken out
+    as erasure takes them (accounts/erasure.py), except the line of the deletion itself."""
+    from django.contrib.admin.models import DELETION, LogEntry
+    from django.contrib.contenttypes.models import ContentType
+
+    from links.models import LinkEvent
+
+    LinkEvent.objects.filter(user=user, action="admin").exclude(proof="").update(proof=REASON_DELETED)
+    LogEntry.objects.filter(
+        content_type=ContentType.objects.get_for_model(type(user)), object_id=str(user.pk)
+    ).exclude(action_flag=DELETION).delete()
