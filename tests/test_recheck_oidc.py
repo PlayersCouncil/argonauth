@@ -393,7 +393,7 @@ def test_the_sign_out_address_is_logged_without_its_query_string(tmp_path):
         "GET /identity/o/logout?- HTTP/1.1"
     assert blank("GET /identity/o/logout HTTP/1.1") == "GET /identity/o/logout HTTP/1.1"
     conf = render_nginx(tmp_path).stdout
-    logout = re.search(r"location = /identity/o/logout \{(.*?)\}", conf, re.S).group(1)
+    logout = re.search(r"location (?:= |~\*? \^)/identity/o/logout \{(.*?)\}", conf, re.S).group(1)
     assert "argonauth_no_query" in logout and "limit_req zone=" in logout
 
 

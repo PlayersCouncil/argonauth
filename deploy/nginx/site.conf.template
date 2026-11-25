@@ -38,8 +38,9 @@ limit_conn_zone $@INSTANCE@_visitor zone=@INSTANCE@_connections:10m;
 log_format @INSTANCE@_secret_link '$remote_addr - - [$time_local] "$request_method (a secret link) $server_protocol" '
                                   '$status $body_bytes_sent "-" "$http_user_agent"';
 # And for the sign-out address, whose query string carries a whole ID token (with the
-# person's email address and username): the path without it.
-log_format @INSTANCE@_no_query '$remote_addr - - [$time_local] "$request_method $uri $server_protocol" '
+# person's email address and username): its name only, neither the path as sent (which
+# could hide a query in percent-encoding) nor the query.
+log_format @INSTANCE@_no_query '$remote_addr - - [$time_local] "$request_method /identity/o/logout (query not logged) $server_protocol" '
                                '$status $body_bytes_sent "-" "$http_user_agent"';
 
 # Pages link to copies of the static files named after their contents
@@ -87,24 +88,32 @@ server {
                 expires $@INSTANCE@_static_expires;
         }
 
-        # Where passwords and codes are submitted
-        location ~ ^/accounts/(login|signup|password/reset|connect-existing|reauthenticate|2fa/authenticate) {
-                limit_req zone=@INSTANCE@_entrance burst=15 nodelay;
-                include snippets/proxy.conf;
-                proxy_pass http://127.0.0.1:@PORT@;
-        }
-
         # A password-reset or verification link is a secret until it is used: its address
-        # is kept out of the access log. (The app's own log blanks it too.)
-        location ~ ^/accounts/(password/reset/key|confirm-email)/. {
+        # is kept out of the access log. (The app's own log blanks it too.) This location
+        # comes first: nginx serves a request from the first regex location that matches,
+        # and an entrance pattern below must never get to log one of these. Locations are
+        # matched against the decoded path, so a percent-encoded link lands here too, and
+        # without regard to case, so that no spelling of one is logged in full.
+        location ~* ^/accounts/(password/reset/key|confirm-email)/. {
                 access_log /var/log/nginx/access.log @INSTANCE@_secret_link;
                 limit_req zone=@INSTANCE@_entrance burst=15 nodelay;
                 include snippets/proxy.conf;
                 proxy_pass http://127.0.0.1:@PORT@;
         }
 
-        # An app sends people here to sign out, often with their ID token in the address
-        location = /identity/o/logout {
+        # Where passwords and codes are submitted. Each pattern ends where its page's address
+        # does (or where its sub-pages begin), so that it cannot take a longer address meant
+        # for another location.
+        location ~ ^/accounts/(login|signup|password/reset|connect-existing|reauthenticate|2fa/authenticate)(/|/code/|/code/confirm/)?$ {
+                limit_req zone=@INSTANCE@_entrance burst=15 nodelay;
+                include snippets/proxy.conf;
+                proxy_pass http://127.0.0.1:@PORT@;
+        }
+
+        # An app sends people here to sign out, often with their ID token in the address.
+        # A pattern, not an exact match, so that every spelling of the address (a trailing
+        # slash, capitals, percent-encoding) is logged without what follows it.
+        location ~* ^/identity/o/logout {
                 access_log /var/log/nginx/access.log @INSTANCE@_no_query;
                 limit_req zone=@INSTANCE@_general burst=40 nodelay;
                 include snippets/proxy.conf;

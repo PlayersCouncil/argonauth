@@ -12,12 +12,18 @@
     <p>{% blocktranslate %}We keep your username, display name(s), your email addresses, language preference and password. If you sign in via a third party account such as Discord or Google, the ID and email address that service gives us for you are stored, along with the various other account-related details it sends with them (for example your username, avatar and language setting on that service). We do not ask for your real name, birthday, or picture (though you are free to use your real name as your display name if you decide to do so).{% endblocktranslate %}</p>
     <p>{% blocktranslate %}We also keep a list of all older accounts you have linked: GEMP, the wiki, the PC forum, and The Last Homely House / CobraCards.  If you had to prove ownership of those accounts, the proof is also stored.  You and the PC admins can see that list, but it is otherwise private and not shared publicly.{% endblocktranslate %}</p>
     <p>{% blocktranslate %}For security purposes we also track when and from which IP address you sign in, and a record of account changes (display name changes, account links, recovery email address changes, and so on).{% endblocktranslate %}</p>
+    <p>{% blocktranslate %}That record is kept for two years. The lines in it about something a PC admin did to your account are kept for as long as the account exists.{% endblocktranslate %}</p>
+
+    <h2>{% trans "Cookies" %}</h2>
+    <p>{% blocktranslate %}This site uses cookies to keep you signed in, to protect its forms, and to remember your language.{% endblocktranslate %}</p>
+    <p>{% blocktranslate %}One cookie stays after you sign out. It holds a random token that lets this browser be recognised as one that has signed in to your account before, so that you are not shut out when strangers guess at your password. It grants nothing else: it does not sign you in. It lasts about a year from when it was last used, and is forgotten when your password changes.{% endblocktranslate %}</p>
 
     <h2>{% trans "What We Share" %}</h2>
     <p>{% blocktranslate %}Nothing is sold, shared with advertisers, or used for tracking. There are no analytics on the PC network of sites.{% endblocktranslate %}</p>
 
     <h2 id="removal">{% trans "Removing Your Data" %}</h2>
-    <p>{% blocktranslate %}If you wish to have your account deactivated or removed, email <a href="mailto:accounts@lotrtcgpc.net">accounts@lotrtcgpc.net</a> from an address on your account. An admin will erase your email addresses, names and sign-in methods. Your account ID and its links are kept, with nothing personal attached, so that nobody else can later claim your old accounts.  Publicly published information, such as posts on RedBook or replays on GEMP, are part of the community's heritage and will not be removed.{% endblocktranslate %}</p>
+    <p>{% blocktranslate %}If you wish to have your account deactivated or removed, email <a href="mailto:accounts@lotrtcgpc.net">accounts@lotrtcgpc.net</a> from an address on your account. An admin will erase your email addresses, names and sign-in methods. Your account ID and its links are kept, with nothing personal attached, so that nobody else can later claim your old accounts.  Anything you have made public, such as posts on RedBook or replays on GEMP, is part of the community's heritage and will not be removed.{% endblocktranslate %}</p>
+    <p>{% blocktranslate %}A list of erasures is also kept, so that an erasure can be made again if a backup is ever restored. It holds the time of each erasure and the account's ID, and nothing else.{% endblocktranslate %}</p>
     <p>{% blocktranslate %}Nightly backups of all of this are kept for 30 days, so once your account is erased, it is gone from them within 30 days as they age out.{% endblocktranslate %}</p>
     {% if not user.is_authenticated %}
         <p><a class="button secondary" href="{% url 'account_login' %}">{% trans "Back To Sign In" %}</a></p>

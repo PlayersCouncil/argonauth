@@ -15,6 +15,11 @@ on:
 permissions:
   contents: read
 
+# Each action is pinned to a commit, not a tag, so that a tag moved upstream cannot change
+# what runs here; the comment beside it names the release. To move to a newer release,
+# look up its commit (git ls-remote https://github.com/actions/checkout refs/tags/v4.4.0)
+# and put that commit and the release's name in place of both.
+
 jobs:
   test:
     runs-on: ubuntu-24.04

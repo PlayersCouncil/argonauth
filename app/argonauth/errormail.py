@@ -16,11 +16,24 @@ the verification mails depend on. So, here:
 Counting uses the limiter's table (argonauth/ratelimit.py), so the four threads and any
 restart share one count. If the database is what is failing, counting falls back to a
 count in this process, so that a database outage is one mail, not one per request.
+
+What a mail says is built here from a short list of things known to be safe (`report`),
+not by Django's report with its secrets blanked. Django's blanking of the form depends on
+the view having marked its fields sensitive, which has not happened when the failure is
+before the view (a database blip in a middleware) or on a view nobody marked: then the
+typed password, or an app's client secret, went to the admins in clear (audit Q-12). So
+a mail never carries a value from the form, the cookies, the headers or the query string,
+nor the path as typed (a reset or confirmation link is a secret), nor the traceback's
+local variables.
 """
+import logging
 import threading
 import time
+import traceback
 
 from django.conf import settings
+from django.urls import resolve
+from django.utils.functional import empty
 from django.utils.log import AdminEmailHandler
 
 from argonauth import ratelimit
@@ -71,9 +84,101 @@ def decide(kind):
         return _decide_in_memory(kind)
 
 
+class QuietClientErrors(logging.Filter):
+    """For the console: a refusal of the visitor's request (a 4xx) is one line, without the
+    traceback of the exception that refused it. A stranger can send thousands of malformed
+    bodies, and each traceback is forty lines pushing real ones out of the rotated logs."""
+
+    def filter(self, record):
+        status = getattr(record, "status_code", None)
+        if status is not None and 400 <= status < 500 and record.exc_info:
+            record = logging.makeLogRecord({**record.__dict__, "exc_info": None, "exc_text": None})
+        return record
+
+
+class WithoutSecretLinks(logging.Filter):
+    """For the console: Django names the path of a refused or failed request in its log line
+    ("Forbidden (CSRF cookie not set.): /accounts/password/reset/key/..."), and a reset or
+    confirmation link's path is itself the secret. Blanked here as gunicorn's access log
+    blanks it (argonauth/gunicorn_conf.py)."""
+
+    def filter(self, record):
+        from argonauth.gunicorn_conf import without_secrets
+
+        if isinstance(record.args, tuple) and record.args:
+            args = tuple(without_secrets(a) if isinstance(a, str) else a for a in record.args)
+            if args != record.args:
+                record = logging.makeLogRecord({**record.__dict__, "args": args})
+        return record
+
+
 def is_mailed(record):
     status = getattr(record, "status_code", None)
     return status is None or status >= 500
+
+
+def _url_pattern(request):
+    """The page's URL pattern ("accounts/password/reset/key/<uidb36>-<key>/"), never the path
+    as typed. Found again if the failure came before Django had looked it up."""
+    match = getattr(request, "resolver_match", None)
+    if match is None:
+        try:
+            match = resolve(request.path_info)
+        except Exception:  # noqa: BLE001  (Resolver404, or anything: a report must not fail for this)
+            return "(no page)"
+    return match.route or match.view_name or "(no page)"
+
+
+def _user_id(request):
+    """The signed-in account's ID if it is already known, without asking the database
+    (which may be the thing that failed)."""
+    user = request.__dict__.get("user")
+    wrapped = getattr(user, "_wrapped", user)
+    if wrapped is not None and wrapped is not empty and getattr(wrapped, "is_authenticated", False) is True:
+        return str(wrapped.pk)
+    cached = getattr(getattr(request, "session", None), "_session_cache", None)
+    if isinstance(cached, dict) and cached.get("_auth_user_id"):
+        return str(cached["_auth_user_id"])
+    return "-"
+
+
+def _form_field_names(request):
+    """The names of the fields posted, never their values. Read only if the form was read
+    already: reading it here could fail the same way the request did."""
+    if request.method != "POST" or "_post" not in request.__dict__:
+        return "-"
+    names = sorted(set(request._post.keys()))
+    shown = ", ".join(name[:40] for name in names[:30])
+    return (shown + (f", and {len(names) - 30} more" if len(names) > 30 else "")) or "(none)"
+
+
+def report(record):
+    """(subject, body) of the mail for `record`, from the allowlist above only."""
+    request = getattr(record, "request", None)
+    exc_type, exc, tb = record.exc_info if record.exc_info else (None, None, None)
+    if request is not None:
+        pattern = _url_pattern(request)
+        # Django logs a failed request as "%s: %s" % (reason, path): the reason only
+        what = str(record.args[0]) if record.msg == "%s: %s" and record.args else "Failure"
+        subject = f"{record.levelname}: {what} on {pattern}"
+        lines = [
+            f"Status:          {getattr(record, 'status_code', '-')}",
+            f"Method:          {request.method}",
+            f"URL pattern:     {pattern}",
+            f"Account ID:      {_user_id(request)}",
+            f"Form fields:     {_form_field_names(request)} (names only; values are never mailed)",
+        ]
+    else:
+        subject = f"{record.levelname}: {record.getMessage()}"
+        lines = [f"Logged by:       {record.name}", f"Message:         {record.getMessage()}"]
+    if exc_type is not None:
+        # The exceptions (with any they were raised from) and the code's lines, never the
+        # values of local variables
+        lines += ["", "Traceback (without local variables):",
+                  "".join(traceback.format_exception(exc_type, exc, tb)).rstrip()]
+    # One line, as a mail header must be
+    subject = subject.replace("\n", "\\n").replace("\r", "\\r")[:200]
+    return subject, "\n".join(lines)
 
 
 class ThrottledAdminEmailHandler(AdminEmailHandler):
@@ -85,7 +190,8 @@ class ThrottledAdminEmailHandler(AdminEmailHandler):
             return
         _local.suppressed = suppressed
         try:
-            super().emit(record)
+            subject, body = report(record)
+            self.send_mail(subject, body, fail_silently=True)
         finally:
             _local.suppressed = 0
 

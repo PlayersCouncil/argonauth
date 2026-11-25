@@ -115,6 +115,8 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # Before anything reads a form: one in an unreadable character set is a 400 (audit Q-20)
+    "argonauth.errorpages.UnreadableCharsetMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.middleware.AccountLanguageMiddleware",
@@ -346,8 +348,13 @@ MFA_ADAPTER = "accounts.mfa_adapter.MFAAdapter"  # secrets encrypted in the data
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = "Player's Council"  # the label in the person's authenticator app
 MFA_RECOVERY_CODE_COUNT = 10
-# One authenticator key per session while it is being set up, not a new one on every page load
-MFA_FORMS = {"activate_totp": "accounts.totp_forms.ActivateTOTPForm"}
+# One authenticator key per session while it is being set up, not a new one on every page
+# load; and a second factor that cannot be read is told to the person, not a server error
+MFA_FORMS = {
+    "activate_totp": "accounts.totp_forms.ActivateTOTPForm",
+    "authenticate": "accounts.totp_forms.AuthenticateForm",
+    "reauthenticate": "accounts.totp_forms.ReauthenticateForm",
+}
 USERSESSIONS_TRACK_ACTIVITY = True
 
 # Social logins are methods attached to an account, never the account.
@@ -590,7 +597,7 @@ if env("ARGONAUTH_MFA_KEY") is None and LOCAL:
     SECOND_FACTOR_KEY = _hashlib.sha256(f"argonauth.local-mfa-key\0{SECRET_KEY}".encode()).hexdigest()
 else:
     SECOND_FACTOR_KEY = env_required("ARGONAUTH_MFA_KEY")
-    if not LOCAL and len(SECOND_FACTOR_KEY) < 50:
+    if not LOCAL and len(SECOND_FACTOR_KEY.strip()) < 50:  # sixty spaces are not a key
         raise ImproperlyConfigured("ARGONAUTH_MFA_KEY must be at least 50 characters")
     if not LOCAL and SECOND_FACTOR_KEY == SECRET_KEY:
         raise ImproperlyConfigured("ARGONAUTH_MFA_KEY must not be the same as ARGONAUTH_SECRET_KEY")
@@ -598,6 +605,29 @@ else:
 # write; `manage.py reencrypt_second_factors` moves every row onto the current key, and then
 # these are removed.
 SECOND_FACTOR_KEY_FALLBACKS = [k.strip() for k in env("ARGONAUTH_MFA_KEY_OLD", "").split(",") if k.strip()]
+# A second factor stored in the clear is refused: anyone able to write to the database could
+# otherwise plant one they know. A dev machine whose database has such rows from before
+# encryption may allow them, and then run `manage.py reencrypt_second_factors` once.
+SECOND_FACTOR_PLAINTEXT_ACCEPTED = env_bool("ARGONAUTH_MFA_ACCEPT_PLAINTEXT")
+if SECOND_FACTOR_PLAINTEXT_ACCEPTED and not LOCAL:
+    raise ImproperlyConfigured("ARGONAUTH_MFA_ACCEPT_PLAINTEXT is for local development only")
+
+# The signing key before the current one, for a while after the signing key is changed
+# (deploy/README.md, "Changing The Signing Key"): a file beside the current key that is
+# there only during the change. While it is there it is published in the key set
+# (/.well-known/jwks.json) and still verifies what it signed, the ID tokens apps send back
+# when someone signs out among them; it never signs anything. Tokens are always signed with
+# the current key, which is given a date of issue for that (allauth signs with the latest
+# issued; a key without one counts as oldest).
+SIGNING_KEY_OLD_FILE = Path(env("ARGONAUTH_SIGNING_KEY_OLD_FILE", str(SIGNING_KEY_FILE.with_name("oidc_signing_key.old.pem"))))
+if IDP_OIDC_PRIVATE_KEY and SIGNING_KEY_OLD_FILE.is_file():
+    _old_signing_key = SIGNING_KEY_OLD_FILE.read_text()
+    if _old_signing_key.strip() == IDP_OIDC_PRIVATE_KEY.strip():
+        raise ImproperlyConfigured(f"{SIGNING_KEY_OLD_FILE} is the same key as {SIGNING_KEY_FILE}: make a new key first")
+    IDP_OIDC_PRIVATE_KEYS = [
+        {"pem": IDP_OIDC_PRIVATE_KEY, "issued_at": "2000-01-01T00:00:00+00:00"},
+        {"pem": _old_signing_key},
+    ]
 
 # Mail to ADMINS about failing pages (argonauth/errormail.py): at most one mail for each
 # kind of failure (the exception and the page it happened on) in this many seconds, and at
@@ -607,6 +637,8 @@ ERROR_MAIL_INTERVAL = int(env("ARGONAUTH_ERROR_MAIL_INTERVAL", str(15 * 60)))
 if ERROR_MAIL_INTERVAL < 1:
     raise ImproperlyConfigured("ARGONAUTH_ERROR_MAIL_INTERVAL is a number of seconds, 1 or more")
 ERROR_MAIL_MAX_PER_INTERVAL = 10
+# The subject of those mails starts with this, as every mail the site sends does
+EMAIL_SUBJECT_PREFIX = ACCOUNT_EMAIL_SUBJECT_PREFIX
 
 # The cache table (argonauth/cache.py): expired rows are deleted by housekeeping, and also
 # on about one write in CACHE_PURGE_EVERY, at most CACHE_PURGE_BATCH rows at a time.
@@ -628,9 +660,13 @@ ERASURE_LIST_FILE = SIGNING_KEY_FILE.parent / "erasures.log"
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "filters": {"require_debug_false": {"()": "django.utils.log.RequireDebugFalse"}},
+    "filters": {"require_debug_false": {"()": "django.utils.log.RequireDebugFalse"},
+                "quiet_client_errors": {"()": "argonauth.errormail.QuietClientErrors"},
+                "without_secret_links": {"()": "argonauth.errormail.WithoutSecretLinks"}},
     "handlers": {
-        "console": {"class": "logging.StreamHandler"},
+        # A refused request (4xx) is one line here, without a traceback; and the path of a
+        # reset or confirmation link is blanked, as in the access log
+        "console": {"class": "logging.StreamHandler", "filters": ["quiet_client_errors", "without_secret_links"]},
         # Replaces Django's own mail_admins handler: throttled, and never for a 4xx
         "mail_admins": {"level": "ERROR", "filters": ["require_debug_false"],
                         "class": "argonauth.errormail.ThrottledAdminEmailHandler"},

@@ -105,6 +105,7 @@ def _rows_in_every_form(settings):
             Authenticator.objects.create(user=user, type=Authenticator.Type.RECOVERY_CODES, data={"seed": sealed("ab" * 40), "used_mask": 0})
         people[name] = user
     settings.SECOND_FACTOR_KEY_FALLBACKS = [old_key]
+    settings.SECOND_FACTOR_PLAINTEXT_ACCEPTED = True  # a dev database with rows from before encryption
     return people, old_key
 
 
@@ -139,7 +140,8 @@ def test_the_reencrypt_command_fails_and_changes_nothing_when_a_row_cannot_be_re
     assert {row.pk: row.data for row in Authenticator.objects.filter(user=people["oldkey"])} == before
 
 
-def test_a_second_factor_stored_in_the_clear_is_encrypted_when_it_is_next_used():
+def test_a_second_factor_stored_in_the_clear_is_encrypted_when_it_is_next_used(settings):
+    settings.SECOND_FACTOR_PLAINTEXT_ACCEPTED = True  # a dev database that allows it (third pass)
     frodo = make_user()
     Authenticator.objects.create(user=frodo, type=Authenticator.Type.TOTP, data={"secret": SECRET})
     assert _signs_in_with_code(frodo, SECRET)
@@ -342,12 +344,13 @@ def test_housekeeping_prunes_old_account_log_lines_but_keeps_admin_actions(setti
 
 # --- S-15, R-33: erasure and restores -------------------------------------------------------------
 
-def test_an_erasure_is_noted_outside_the_database_with_no_personal_data(settings, tmp_path):
+def test_an_erasure_is_noted_outside_the_database_with_no_personal_data(settings, tmp_path, django_capture_on_commit_callbacks):
     from accounts.erasure import erase
 
     settings.ERASURE_LIST_FILE = tmp_path / "erasures.log"
     frodo = make_user()
-    erase(frodo)
+    with django_capture_on_commit_callbacks(execute=True):  # the line is written when the erasure commits
+        erase(frodo)
     line = settings.ERASURE_LIST_FILE.read_text()
     assert re.fullmatch(rf"\d{{4}}-\d\d-\d\dT\d\d:\d\d:\d\dZ {frodo.pk}\n", line), line
     assert "frodo" not in line.lower()
@@ -382,7 +385,7 @@ def test_a_restore_warns_asks_and_lists_the_erasures_to_make_again(checkout):
     root, shims = checkout
     dump = root / "backups" / "argonauth-2026-12-01T0330Z.sql.gz"
     dump.parent.mkdir()
-    dump.write_bytes(gzip.compress(b"-- a dump\n"))
+    dump.write_bytes(gzip.compress(b"CREATE TABLE t (i int);\n-- Dump completed on 2026-12-01  3:30:00\n"))
     (root / "docker" / "secrets" / "erasures.log").write_text(
         "2026-11-30T10:00:00Z 11111111-1111-1111-1111-111111111111\n"
         "2026-12-01T03:30:40Z 22222222-2222-2222-2222-222222222222\n"
@@ -394,7 +397,7 @@ def test_a_restore_warns_asks_and_lists_the_erasures_to_make_again(checkout):
     assert done.returncode == 0, done.stderr
     assert "2 account(s) were erased after this dump" in done.stdout
     for account in ("22222222-2222-2222-2222-222222222222", "33333333-3333-3333-3333-333333333333"):
-        assert f"docker exec argonauth python manage.py erase_account {account} --yes" in done.stdout
+        assert f"docker compose run --rm argonauth python manage.py erase_account {account} --yes" in done.stdout
     assert "11111111" not in done.stdout
 
 

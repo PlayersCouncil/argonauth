@@ -14,19 +14,33 @@ REASON_ERASED = "(reason removed when the account was erased)"
 def _note_for_restores(user):
     """One line in settings.ERASURE_LIST_FILE: when, and which account ID. A restore brings
     an erased account back, and deploy/restore.sh lists from this file the erasures to make
-    again (audit S-15). Inside the erasure's transaction: if the line cannot be written,
-    nothing is erased, and the error says why. Skipped only where the folder does not exist
-    (a test run, a dev machine without the containers)."""
+    again (audit S-15). Written when the erasure's transaction commits, so that an erasure
+    rolled back is not listed as made. Whether the file can be written is checked before,
+    inside the transaction: if it cannot, nothing is erased, and the error says why. Skipped
+    only where the folder does not exist (a test run, a dev machine without the containers)."""
     import logging
+    import os
 
     from django.conf import settings
 
+    log = logging.getLogger(__name__)
     path = settings.ERASURE_LIST_FILE
     if not path.parent.is_dir():
-        logging.getLogger(__name__).warning("erasure of %s not noted: %s does not exist", user.pk, path.parent)
+        log.warning("erasure of %s not noted: %s does not exist", user.pk, path.parent)
         return
-    with open(path, "a", encoding="ascii") as file:
-        file.write(f"{timezone.now():%Y-%m-%dT%H:%M:%SZ} {user.pk}\n")
+    if not os.access(path if path.exists() else path.parent, os.W_OK):
+        raise PermissionError(f"cannot write {path}, where erasures are noted for restores; nothing was erased")
+    line = f"{timezone.now():%Y-%m-%dT%H:%M:%SZ} {user.pk}\n"
+
+    def write():
+        try:
+            with open(path, "a", encoding="ascii") as file:
+                file.write(line)
+        except OSError as error:
+            # Erased, but not noted: an admin must add the line by hand (it is in this message)
+            log.error("erasure of %s made but not noted in %s (%s); add this line to it: %s", user.pk, path, error, line.strip())
+
+    transaction.on_commit(write)
 
 
 @transaction.atomic

@@ -91,7 +91,12 @@ def test_authenticator_secrets_and_recovery_seeds_are_encrypted_in_the_database(
 
     adapter = get_adapter()
     assert adapter.decrypt(Authenticator.objects.get(user=frodo, type="totp").data["secret"]) == SECRET
+    # A row in the clear is refused, unless a dev machine allows it (third pass)
+    with pytest.raises(ValueError, match="in the clear"):
+        adapter.decrypt("PLAINFROMBEFORE")
+    settings.SECOND_FACTOR_PLAINTEXT_ACCEPTED = True
     assert adapter.decrypt("PLAINFROMBEFORE") == "PLAINFROMBEFORE"
+    settings.SECOND_FACTOR_PLAINTEXT_ACCEPTED = False
     # After the second-factor key is changed, the old one (ARGONAUTH_MFA_KEY_OLD) still reads it...
     sealed = adapter.encrypt(SECRET)
     settings.SECOND_FACTOR_KEY_FALLBACKS = [settings.SECOND_FACTOR_KEY]

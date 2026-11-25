@@ -41,7 +41,7 @@ What has and has not been tried is at the end, under "What Was Tested".
 
     cp .env.prod.example .env
     chmod 600 .env
-    nano .env                       # fill in every blank; the file says how to make the secret key
+    nano .env                       # fill in what the file asks for; it says how to make the keys
 
     mkdir -p database static secrets
     chown 10001:10001 static secrets
@@ -57,10 +57,17 @@ What has and has not been tried is at the end, under "What Was Tested".
 Each of those `run` lines is a step the container refuses to do by itself: it will not
 start with unapplied migrations or without a signing key, and its log says which.
 
+Some lines in `.env` stay empty on a working server: the two `_OLD` keys (filled only while
+a key is being changed), `ARGONAUTH_MFA_ACCEPT_PLAINTEXT` (refused on a server), the
+`ARGONAUTH_LINK_URL_*` addresses until each app has its link page, and
+`ARGONAUTH_BACKUP_S3_URI` unless dumps are also copied to a Space.
+
 **Back up two files now, somewhere that is not this droplet**: `docker/secrets/oidc_signing_key.pem`
 and `docker/.env`. They are not in the nightly backup. Losing the key breaks every app's
 logins until each is reconfigured; losing `.env` loses the database password and
-`ARGONAUTH_MFA_KEY`, without which nobody's two-factor sign-in can be read.
+`ARGONAUTH_MFA_KEY`, without which nobody's two-factor sign-in can be read. The backup
+passphrase joins them later ("Backups"). Together these are **the off-droplet bundle**; what
+it opens, and what to do if it leaks, is under "Changing The Secret Keys".
 
 Then, in order:
 
@@ -71,8 +78,8 @@ Then, in order:
     docker exec -it argonauth python manage.py create_admin YOURNAME you@example.com
 
     # Each app that will sign people in (prints its secret once)
-    docker exec argonauth python manage.py client save redbook --name "Red Book" --visible tlhh --visible cc --visible gemp:primary --redirect-uri https://redbook.lotrtcgpc.net/login/callback --post-logout-uri https://redbook.lotrtcgpc.net/
-    docker exec argonauth python manage.py client save gemp --name "Gemp" --system gemp --visible gemp --redirect-uri https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/callback --post-logout-uri https://play.lotrtcgpc.net/gemp-lotr/ng/login
+    docker exec argonauth python manage.py client save redbook --name "RedBook" --visible tlhh --visible cc --visible gemp:primary --redirect-uri https://redbook.lotrtcgpc.net/login/callback --post-logout-uri https://redbook.lotrtcgpc.net/
+    docker exec argonauth python manage.py client save gemp --name "GEMP" --system gemp --visible gemp --redirect-uri https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/callback --post-logout-uri https://play.lotrtcgpc.net/gemp-lotr/ng/login
 
 The Gemp export is `SELECT id, name FROM player` saved as CSV with a header row (DBeaver's
 default export works; its leading apostrophes on names starting with `-` are undone).
@@ -105,9 +112,13 @@ What it does beyond proxying:
   headers and each part of its body. Without this one address trickling request bodies
   could hold every connection nginx has, for the other sites on the droplet too.
 - Keeps password-reset and email-verification links out of the access log: each is a
-  secret until used. Those requests are logged as "(a secret link)". **The log file named
-  in that `location` is `/var/log/nginx/access.log`: change it in the generated file if
-  the droplet logs elsewhere.**
+  secret until used. Those requests are logged as "(a secret link)", however the address is
+  written (percent-encoded, in capitals, with doubled slashes): nginx picks the location from
+  the decoded address, and that location comes first in the file. An app's sign-out address,
+  whose query carries the person's ID token, is logged as "/identity/o/logout (query not
+  logged)". **The log file named in those two `location`s is `/var/log/nginx/access.log`:
+  change it in the generated file if the droplet logs elsewhere.** (The app's own log,
+  `docker logs argonauth`, blanks the same parts.)
 - Refuses request bodies over 64 KB.
 
 **The app believes `X-Real-IP`.** That is how it tells visitors apart behind nginx, and it
@@ -145,7 +156,7 @@ Everything that would otherwise collide is named after the instance:
 | Cron file, logrotate file, cron log | `/etc/cron.d/<instance>`, `/etc/logrotate.d/<instance>`, `/var/log/<instance>-cron.log` |
 | Backups | `<checkout>/backups/<instance>-<UTC time>.sql.gz` |
 | nginx rate-limit zones | `<instance>_general`, `<instance>_entrance`, `<instance>_token`, `<instance>_link_api` |
-| Browser cookies | The first keeps `sessionid` etc.; a named one uses `<instance>_sessionid` etc. |
+| Browser cookies | The first uses `__Host-sessionid`, `__Host-csrftoken` and the like; a named one puts its name after the prefix, `__Host-<instance>_sessionid` and so on (without `__Host-` on a dev machine over plain http) |
 
 Kept apart by being in different folders: the database files, the collected static files, the
 signing key (`docker/database`, `static`, `secrets`), and `.env` with its own secrets. **Give
@@ -160,7 +171,7 @@ that says `docker exec argonauth ...` is `docker exec argonauth_dev ...` there, 
 
 Three things to decide for a dev instance in particular:
 
-- **Mail.** With real SMTP settings it sends real email, under the same "[Argonauth]" subject
+- **Mail.** With real SMTP settings it sends real email, under the same "[PC Account]" subject
   as the real one. Give it a sender that says dev, or point it at a mail catcher.
 - **Discord and Google** each need the dev callback address added to the application (or a
   separate application), or sign-in through them fails there.
@@ -257,7 +268,16 @@ A restore replaces the database:
     cd /srv/argonauth/docker
     docker compose stop argonauth
     ../deploy/restore.sh /srv/argonauth/backups/argonauth-<time>.sql.gz
+    # the erasures it lists, and the second-factor key if it changed (below), then:
     docker compose up -d
+
+The script first decrypts the dump (with `ARGONAUTH_BACKUP_PASSPHRASE_FILE`) into a
+root-only file beside the backups and checks it: that gpg succeeded, that it is a whole
+gzip file, and that it ends as a complete dump does. If any of that fails (a wrong
+passphrase, a dump cut short, the wrong file) it says what, says that nothing was changed,
+and exits with an error; the database and everyone's sessions are as they were. If the
+database itself then refuses the dump part-way, it says so: fix what the message says and
+run the restore again before starting the app.
 
 **It undoes everything since the dump, and nobody is told.** `restore.sh` says so and asks
 for the word `restore` before it starts. What comes back:
@@ -268,11 +288,14 @@ for the word `restore` before it starts. What comes back:
   dump, `restore.sh` lists the erasures made since it, each with the command that makes it
   again, for example:
 
-      docker exec argonauth python manage.py erase_account 3f2a9c1b-... --yes
+      cd /srv/argonauth/docker
+      docker compose run --rm argonauth python manage.py erase_account 3f2a9c1b-... --yes
 
-  Run them once the app is up, before announcing that the site is back. If the dump's
+  Run them before starting the app (`docker compose run` works with the app stopped), so
+  that nobody can sign in to an erased account in between. If the dump's
   file name has been changed, the script cannot tell its date and lists every erasure on
-  record; an account that the dump already had erased just says so.
+  record; an account that the dump already had erased, or that the dump does not have at
+  all, is refused by that command with a message, and nothing changes.
 - **Old passwords.** A password changed or reset since the dump works again, including
   one changed because it was stolen. Tell everyone who changed a password in that window
   (the account log of the live site, if it can still be read, has `password_changed` and
@@ -285,18 +308,46 @@ for the word `restore` before it starts. What comes back:
 Everybody is signed out by a restore, and app tokens are gone: a session that was signed
 out, or belonged to a password since changed, does not come back with the old data.
 
+**The second-factor key.** The authenticator secrets and recovery codes in a dump are
+sealed under the `ARGONAUTH_MFA_KEY` that was in force when the dump was made. If the key
+has been changed since, the restored rows cannot be read with the new one: each person with
+two-factor is told at sign-in that their two-factor cannot be read and to write to
+accounts@lotrtcgpc.net, and is not let in (the log has a warning naming the account). So:
+
+1. Before starting the app, put the key that was in force when the dump was made into
+   `ARGONAUTH_MFA_KEY_OLD` in `docker/.env` (it is why retired keys are kept: "Changing The
+   Secret Keys").
+2. Move every row onto the current key, still with the app stopped:
+
+       cd /srv/argonauth/docker
+       docker compose run --rm argonauth python manage.py reencrypt_second_factors
+
+   It must say `0 unreadable`.
+3. Empty `ARGONAUTH_MFA_KEY_OLD` again, and start the app: `docker compose up -d`.
+
+`restore.sh` prints this reminder at the end. If the retired key is lost, the rows cannot
+be read by anyone: remove two-factor from those accounts (`remove_two_factor`; each person
+is emailed) so that they can set it up again.
+
 `docker/secrets/erasures.log` is in the folder that is copied off the droplet by hand
 with the signing key. A copy taken before an erasure does not have it: after restoring
 the droplet itself from scratch, check the requests you answered as well.
 
 ## Changing The Secret Keys
 
-Two keys in `docker/.env`, for different things:
+Two keys in `docker/.env`, and one in a file of its own, for different things:
 
 | Key | What it does | If it changes with nothing else done |
 |---|---|---|
 | `ARGONAUTH_SECRET_KEY` | Signs sessions, the links and codes in emails, and sign-up forms | Everybody is signed out; every reset link, confirmation link and emailed code already sent stops working |
-| `ARGONAUTH_MFA_KEY` | Encrypts authenticator secrets and recovery codes in the database | Nobody's two-factor can be read: sign-ins that need a code fail with an error naming this section |
+| `ARGONAUTH_MFA_KEY` | Encrypts authenticator secrets and recovery codes in the database | Nobody's two-factor can be read: each person with it is told so at sign-in, and not let in |
+| `docker/secrets/oidc_signing_key.pem` | Signs the ID tokens apps are given | See "Changing The Signing Key" below |
+
+**The off-droplet bundle.** The runbook has three things copied off the droplet together:
+`docker/.env` (both keys above, the database and mail passwords, the Discord and Google
+secrets), `docker/secrets/oidc_signing_key.pem`, and the backup passphrase. Whoever holds
+the bundle can do anything the keys allow, and read every dump. Keep it in one place you
+trust, and treat it as one thing: if any copy of it may have been seen, all of it has been.
 
 Make a new key with:
 
@@ -329,8 +380,20 @@ and `docker compose up -d` again; anyone who has not visited in that month signs
    could not read. It must say `0 unreadable` (it fails, and names the rows, otherwise).
    It is safe to run again.
 4. Empty `ARGONAUTH_MFA_KEY_OLD` in `docker/.env`, and `docker compose up -d`.
+5. **Keep the retired key**, off the droplet with the bundle and dated, for as long as a dump
+   made before today may still be wanted: 30 days, the dumps' lifetime
+   (`ARGONAUTH_BACKUP_KEEP`). Restoring such a dump needs it ("Restoring"). After that,
+   destroy it.
 
 ### After a leak
+
+What leaked decides what to change:
+
+| What may have been seen | Change |
+|---|---|
+| `docker/.env` alone | Steps 1 to 6 below |
+| The off-droplet bundle, or the droplet itself (root, a disk image, a snapshot) | All of it: steps 1 to 6, then "After a leak" under "Changing The Signing Key", then a new backup passphrase (below); and treat every dump as read |
+| A dump alone | Nothing here; see "What old dumps still give away" |
 
 Treat both keys as known if `docker/.env`, or anything holding a copy of it, may have been
 seen. The difference from a routine change: the old secret key is **not** kept, because
@@ -346,7 +409,10 @@ old dump.
 3. `docker exec argonauth python manage.py reencrypt_second_factors`, which must say
    `0 unreadable`.
 4. Empty `ARGONAUTH_MFA_KEY_OLD` in `docker/.env`, and `docker compose up -d`. From here the
-   leaked keys open nothing on the live site.
+   leaked keys open nothing on the live site. Keep a dated copy of the leaked
+   `ARGONAUTH_MFA_KEY` with the bundle for 30 days all the same: a dump made before today can
+   only be restored with it (and is then re-encrypted, "Restoring"). It is known already, so
+   keeping it gives nothing away that the old dumps do not.
 5. End every session, so that the "where you're signed in" lists are emptied too:
 
        docker exec argonauth python manage.py end_all_sessions --yes
@@ -369,11 +435,81 @@ not change those secrets themselves.
   passphrase, which is not in `.env`), the dumps are as safe as that passphrase. They age
   out within 30 days; to be rid of them sooner, delete the ones made before the leak once a
   new night's dump exists (locally and in the Space), at the cost of those restore points.
+  **This does not hold if the bundle or the droplet leaked**: the passphrase was in it, so
+  every dump, the Space's included, has been read; the next point applies.
 - If a dump or the database itself may have been read too, treat every second factor as
   known: remove two-factor from every account that has it (the admin's Remove Two-Factor,
   or `remove_two_factor` on the droplet; each person is emailed) and ask them to set it up
   again. Treat password hashes as exposed as well: weak passwords can be guessed from them
   offline, so ask people to change their passwords.
+
+**A new backup passphrase** (when the bundle or the droplet leaked):
+
+    umask 077; python3 -c "import secrets; print(secrets.token_urlsafe(48))" > /root/argonauth-backup-passphrase.new
+    mv /root/argonauth-backup-passphrase.new /root/argonauth-backup-passphrase
+    /srv/argonauth/deploy/backup.sh          # a first dump under the new one, now, in the foreground
+
+Dumps made before this stay encrypted with the old passphrase: keep the old one with the
+bundle only for as long as you keep those dumps, and delete those dumps (locally and in the
+Space) as soon as you can do without them. Then copy the new bundle off the droplet,
+and destroy the old copies of it.
+
+## Changing The Signing Key
+
+The signing key (`docker/secrets/oidc_signing_key.pem`) signs the ID token each app is given
+at sign-in. Its public half is published at `https://auth.lotrtcgpc.net/.well-known/jwks.json`,
+where apps that check ID tokens fetch it (and may keep it for up to an hour). GEMP and
+RedBook take what they need from userinfo over the back channel, so for them an ID token
+matters in two places: an app that checks `auth_time` reads it from the ID token, and an
+app's sign-out link sends the ID token back (`id_token_hint`) so that the person is signed
+out at once.
+
+The app reads the key at start. While a second file, `docker/secrets/oidc_signing_key.old.pem`,
+exists beside it, the key in that file is published as well and still verifies what it
+signed, but never signs anything: every new token is signed with the current key.
+
+### On principle, with no reason to think it is known
+
+All from the droplet's shell, one at a time, in the foreground:
+
+    docker exec argonauth mv /srv/secrets/oidc_signing_key.pem /srv/secrets/oidc_signing_key.old.pem
+    docker exec argonauth python manage.py generate_signing_key
+    cd /srv/argonauth/docker && docker compose restart argonauth
+    curl -s https://auth.lotrtcgpc.net/.well-known/jwks.json      # two keys now
+
+Then sign in to GEMP and RedBook once each, and sign out from each, to see that both still
+work. Copy the new key off the droplet with the bundle.
+
+What the apps see: ID tokens from now on carry the new key's ID (`kid`). An app that checks
+ID tokens and still holds the key set from before the change meets a key it does not know;
+the usual libraries fetch the key set again when that happens, and one that does not
+refuses sign-ins for up to an hour. ID tokens issued before the change still verify, so
+sign-out links keep signing people out at once.
+
+**A month later** (or once the apps' own sessions from before the change have run out),
+remove the old key and restart:
+
+    docker exec argonauth rm /srv/secrets/oidc_signing_key.old.pem
+    cd /srv/argonauth/docker && docker compose restart argonauth
+
+### After a leak
+
+Whoever holds the leaked key can sign ID tokens that every app checking them accepts, so
+it must stop being published at once; there is no overlap:
+
+    docker exec argonauth rm -f /srv/secrets/oidc_signing_key.old.pem
+    docker exec argonauth mv /srv/secrets/oidc_signing_key.pem /srv/secrets/oidc_signing_key.leaked.pem
+    docker exec argonauth python manage.py generate_signing_key
+    cd /srv/argonauth/docker && docker compose restart argonauth
+    curl -s https://auth.lotrtcgpc.net/.well-known/jwks.json      # one key, a new kid
+    docker exec argonauth rm /srv/secrets/oidc_signing_key.leaked.pem
+
+What the apps see: every ID token issued before the change is refused. An app that checks
+ID tokens must fetch the key set again (restart it if it keeps the key set for longer than
+the hour it is told to). A sign-out link that sends an old ID token no longer signs the
+person out at once: they are asked to confirm. GEMP's and RedBook's own sessions are not
+ended; to end them, sign everybody out there as well. Then copy the new key off the droplet
+with the rest of the new bundle.
 
 ## When It Stops Answering
 
@@ -385,7 +521,15 @@ error: without it nobody is told. At most one mail is sent for each kind of fail
 error and the page it happened on) every `ARGONAUTH_ERROR_MAIL_INTERVAL` seconds (15
 minutes), and at most ten of all kinds in that time; the next mail of a kind says how many
 like it were not sent. Requests refused as the visitor's own fault (4xx) are never mailed,
-so a stranger cannot fill the mailbox. Everything is still in `docker logs argonauth`.
+so a stranger cannot fill the mailbox. Everything is still in `docker logs argonauth`
+(a refused request there is one line, without a traceback).
+
+A mail says what failed and where, and nothing a person typed: the exception and its
+traceback (the lines of code, not the values they held), the method, the page's URL
+pattern (`accounts/password/reset/key/<uidb36>-<key>/`, never the address as typed), the
+status, the names of the fields posted (never their values), and the account's ID if it
+was known. No password, app secret, cookie, header or query string is ever in one. Mails
+start with "[PC Account]".
 
 The app container is capped at 1 GB. Four password checks at once, the most there can
 be, take about 550 MB with the app itself (`app/argonauth/hashers.py` has the sum), and
@@ -403,8 +547,33 @@ it may not be this container: check `free -m` before blaming the app.
     docker compose up -d
     sudo ../deploy/install-cron.sh        # only if deploy/ changed; safe to run anyway
 
+If the pull changed `deploy/nginx/site.conf.template` (`git diff --stat HEAD@{1} -- deploy/nginx`
+lists it), write the site file again and check it before nginx uses it. Skipping this
+leaves the droplet on the old file without a word: the limits' zone names, for one, have
+changed before now.
+
+    cd /etc/nginx/sites-available
+    cp auth.lotrtcgpc.net.conf /root/auth.lotrtcgpc.net.conf.before          # the file in use now
+    /srv/argonauth/deploy/nginx-conf.sh > auth.lotrtcgpc.net.conf
+    diff /root/auth.lotrtcgpc.net.conf.before auth.lotrtcgpc.net.conf         # what changes
+    nginx -t && systemctl reload nginx
+
+If `nginx -t` fails, nothing is reloaded and nginx keeps serving with the file it last
+loaded: put the old one back (`cp /root/auth.lotrtcgpc.net.conf.before auth.lotrtcgpc.net.conf`)
+until the new one is fixed. If the droplet logs elsewhere than `/var/log/nginx/access.log`,
+make that change again in the new file ("nginx").
+
 Signing in is unavailable for the few seconds the container restarts. People already
 signed in to Gemp or Red Book are not affected: apps keep their own sessions.
+
+**Upgrade notes.** Things an upgrade changes that an operator must act on:
+
+- *Second factors stored in the clear are refused.* Rows from before encryption existed
+  (only ever on development databases) no longer sign anyone in: their owners are told
+  their two-factor cannot be read. Before upgrading a database that may have such rows,
+  run `docker exec argonauth python manage.py reencrypt_second_factors` on the old version;
+  it must say `0 unreadable`. A dev machine can allow them for one run of that command with
+  `ARGONAUTH_MFA_ACCEPT_PLAINTEXT=1` (refused on a server).
 
 **Monthly**, to pick up fixes in the base image: `docker compose build --pull --no-cache`
 then `docker compose up -d`. The Python base image is pinned by digest in the
@@ -502,6 +671,12 @@ Tried, on a Linux machine with Docker 29, nginx 1.24 and MariaDB 11.4 (not the d
   passwords at the running container, with 100 MiB hashes in 1 GB (72 MiB idle, 480 MiB at
   the peak, 75 MiB five seconds later; in 256 MB, two at once killed the worker); the container
   health check.
+
+- After the third pass: the rendered site file run through nginx 1.24 by the test suite
+  (`tests/test_pass3_ops.py`), with every spelling of a reset, confirmation and sign-out
+  address, checking what reaches the access log; `restore.sh` with a wrong passphrase, a
+  dump cut short and a file that is not a dump (nothing touched in each case), with a
+  stand-in for `docker`.
 
 Not tried:
 
