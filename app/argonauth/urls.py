@@ -8,9 +8,23 @@ from allauth.account.decorators import secure_admin_login
 
 from accounts import views
 
+
+def _admin_login(request, extra_context=None):
+    """/admin/login/ never shows or processes Django's own admin login form. That form
+    checks a password outside the site's sign-in (no wait, no count) and, if right, signs
+    the browser in as that staff account with no second step (audit N4-K3-02, W-09). A
+    signed-in staff member is sent to the admin (or a safe `next`); everyone else is
+    handled by secure_admin_login, around this: sent to the site's sign-in, or 403."""
+    from django.shortcuts import redirect
+
+    from allauth.account.utils import get_next_redirect_url
+
+    return redirect(get_next_redirect_url(request) or "admin:index")
+
+
 # The admin signs in through the ordinary sign-in page, so its rate limits and
-# the two-factor step apply; Django's own admin login form is never shown.
-admin.site.login = secure_admin_login(admin.site.login)
+# the two-factor step apply; Django's own admin login form is never shown or processed.
+admin.site.login = secure_admin_login(_admin_login)
 # The admin wears the site's header, footer and colours (templates/admin/base_site.html)
 admin.site.site_title = "PC Accounts Admin"
 admin.site.site_header = "PC Accounts Admin"
