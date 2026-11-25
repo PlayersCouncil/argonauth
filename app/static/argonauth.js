@@ -16,16 +16,51 @@
 
   // <button data-countdown="60">Send Again</button>: disabled for that many seconds,
   // showing them run down ("Send Again (42)"), then itself again.
+  // With data-countdown-words="0 seconds|1 second|...|60 seconds" (the time said in the
+  // page's own language, for each count), the sentence in its form's error list that gives
+  // the wait ("Try again in 60 seconds") counts down with it. Only those words change, and
+  // a screen reader is not told each second (they are taken out of the alert's announcing).
+  function countingWords(button, words) {
+    var form = button.form;
+    var phrase = words[words.length - 1];
+    if (!form || !phrase) {
+      return null;
+    }
+    var lists = form.querySelectorAll(".errorlist");
+    for (var i = 0; i < lists.length; i++) {
+      var walker = document.createTreeWalker(lists[i], NodeFilter.SHOW_TEXT);
+      var node;
+      while ((node = walker.nextNode())) {
+        var at = node.nodeValue.indexOf(phrase);
+        if (at >= 0) {
+          var middle = node.splitText(at);
+          middle.splitText(phrase.length);
+          var span = document.createElement("span");
+          span.setAttribute("aria-live", "off");
+          span.textContent = phrase;
+          middle.parentNode.replaceChild(span, middle);
+          return span;
+        }
+      }
+    }
+    return null;
+  }
+
   Array.prototype.forEach.call(document.querySelectorAll("button[data-countdown]"), function (button) {
     var label = button.textContent;
     var seconds = parseInt(button.dataset.countdown, 10);
     var until = Date.now() + 1000 * seconds;
+    var words = button.dataset.countdownWords ? button.dataset.countdownWords.split("|") : [];
+    var sentence = countingWords(button, words);
     // As wide from the start as its widest count, so that it does not change width (and
     // move what is beside it) every second (U2-04)
     button.textContent = label + " (" + seconds + ")";
     button.style.minWidth = button.getBoundingClientRect().width + "px";
     function tick() {
-      var left = Math.ceil((until - Date.now()) / 1000);
+      var left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      if (sentence && words[left] !== undefined) {
+        sentence.textContent = words[left];
+      }
       if (left > 0) {
         button.disabled = true;
         button.textContent = label + " (" + left + ")";

@@ -81,8 +81,8 @@ class ResetPasswordForm(AllauthResetPasswordForm):
 
 class ChangePasswordForm(AllauthChangePasswordForm):
     def clean_oldpassword(self):
-        # Checked the way a sign-in is, so that wrong guesses here count toward the same
-        # five-per-account lockout. allauth compares the password directly, which gave
+        # Checked the way a sign-in is, so that wrong guesses here meet the same growing
+        # wait (accounts/throttle.py). allauth compares the password directly, which gave
         # whoever held a signed-in browser five guesses a minute for ever (audit R-26).
         if not get_adapter().reauthenticate(self.user, self.cleaned_data.get("oldpassword", "")):
             raise get_adapter().validation_error("enter_current_password")
