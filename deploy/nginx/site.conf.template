@@ -23,6 +23,11 @@ map $remote_addr $@INSTANCE@_visitor {
 limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_general:10m rate=10r/s;
 # Typing a password, asking for a reset, signing up: a person does these a few times a minute
 limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_entrance:10m rate=30r/m;
+# The page that waits for a sign-up's email to be confirmed asks every few seconds whether it
+# has been. Counted apart from the entrance, so that someone waiting for their mail (or a
+# room of people registering together behind one address) is never refused Sign In for it:
+# five a second is ten waiting browsers asking every two seconds.
+limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_waiting:10m rate=5r/s;
 # The endpoints the apps' own servers call, each app making all its calls from one address.
 # Generous, but not unlimited: a stranger can call them too. Finishing a sign-in (token,
 # userinfo) and the Link API are counted apart, so that a burst of look-ups (GEMP checks a
@@ -33,6 +38,17 @@ limit_req_zone $@INSTANCE@_visitor zone=@INSTANCE@_link_api:10m rate=@LINK_API_R
 # Connections open at once from one address
 limit_conn_zone $@INSTANCE@_visitor zone=@INSTANCE@_connections:10m;
 
+# The ordinary access log line: nginx's "combined", except that a Referer naming a secret
+# link (the page someone came from was one) is written as "(a secret link)". Browsers are
+# told to send only this site's name as the Referer (Referrer-Policy below); this is for
+# those that do not listen.
+map $http_referer $@INSTANCE@_referer {
+        default                                                    $http_referer;
+        ""                                                         "-";
+        "~*(confirm-email|password(/|%2f)reset(/|%2f)key)(/|%2f)."   "(a secret link)";
+}
+log_format @INSTANCE@_ordinary '$remote_addr - $remote_user [$time_local] "$request" '
+                               '$status $body_bytes_sent "$@INSTANCE@_referer" "$http_user_agent"';
 # The access log line for links that are themselves secrets (password reset, email
 # verification): everything but the address after the method.
 log_format @INSTANCE@_secret_link '$remote_addr - - [$time_local] "$request_method (a secret link) $server_protocol" '
@@ -50,7 +66,14 @@ map $args $@INSTANCE@_link_in_query {
         default                                                    0;
         "~*(confirm-email|password(/|%2f)reset(/|%2f)key)(/|%2f)."   1;
 }
-map $@INSTANCE@_link_in_query $@INSTANCE@_no_link_in_query {
+# The server's own log lines (below) are also what nginx writes for a request it refuses
+# before choosing a location (a request line too long, a header too big, a bad header):
+# those are matched on the whole request line as it was sent, query included.
+map $request $@INSTANCE@_link_in_request {
+        default                                                    0;
+        "~*(confirm-email|password(/|%2f)reset(/|%2f)key)(/|%2f)."   1;
+}
+map $@INSTANCE@_link_in_request $@INSTANCE@_no_link_in_request {
         default 1;
         1       0;
 }
@@ -65,7 +88,7 @@ map $uri $@INSTANCE@_static_expires {
 
 server {
         server_name @HOST@;
-        include snippets/ssl-example.org.conf;
+        include @SSL_SNIPPET@;
 
         # Forms and JSON only; nothing is uploaded here
         client_max_body_size 64k;
@@ -73,8 +96,27 @@ server {
 
         # The ordinary log line, except for a request whose query carries a secret link
         # (the maps above). The locations below that set their own log line keep theirs.
-        access_log /var/log/nginx/access.log combined if=$@INSTANCE@_no_link_in_query;
-        access_log /var/log/nginx/access.log @INSTANCE@_secret_link if=$@INSTANCE@_link_in_query;
+        access_log /var/log/nginx/access.log @INSTANCE@_ordinary if=$@INSTANCE@_no_link_in_request;
+        access_log /var/log/nginx/access.log @INSTANCE@_secret_link if=$@INSTANCE@_link_in_request;
+
+        # The error log. nginx writes the whole request line (and the Referer) into it when a
+        # limit refuses a request or the app does not answer (a restart, an upgrade, a hang).
+        # For a secret link that would put the key in /var/log/nginx/error.log while it is
+        # still unused, so the locations that carry one log only what is critical
+        # ("error_log ... crit"), and a request whose query carries one is served by the
+        # location below that does the same. The access log still shows such a request, its
+        # status (429, 502, 504) included, as "(a secret link)".
+        if ($@INSTANCE@_link_in_query) {
+                return 418;
+        }
+        error_page 418 = @@INSTANCE@_link_in_query;
+        location @@INSTANCE@_link_in_query {
+                access_log /var/log/nginx/access.log @INSTANCE@_secret_link;
+                error_log /var/log/nginx/error.log crit;
+                limit_req zone=@INSTANCE@_entrance burst=15 nodelay;
+                include snippets/proxy.conf;
+                proxy_pass http://127.0.0.1:@PORT@;
+        }
         # One address may hold a few connections open, and must send its request promptly:
         # otherwise a single address trickling request bodies can use up every connection
         # nginx has, for this site and the others on the droplet.
@@ -95,7 +137,10 @@ server {
         add_header Strict-Transport-Security "max-age=31536000" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
-        add_header Referrer-Policy "same-origin" always;
+        # Only this site's name, never a whole address, goes out as the Referer: a page
+        # reached from a confirmation or reset page would otherwise be sent its key.
+        # (Not "no-referrer": a form posted under it says it comes from nowhere, and is refused.)
+        add_header Referrer-Policy "strict-origin" always;
 
         # CSS, JS and the admin's assets: written by the app into this folder at
         # start (collectstatic), served here without touching the app.
@@ -113,7 +158,17 @@ server {
         # without regard to case, so that no spelling of one is logged in full.
         location ~* ^/accounts/(password/reset/key|confirm-email)/. {
                 access_log /var/log/nginx/access.log @INSTANCE@_secret_link;
+                error_log /var/log/nginx/error.log crit;
                 limit_req zone=@INSTANCE@_entrance burst=15 nodelay;
+                include snippets/proxy.conf;
+                proxy_pass http://127.0.0.1:@PORT@;
+        }
+
+        # The waiting page's question "has my address been confirmed yet?". Its address holds
+        # no secret, and an exact match is chosen before any pattern below. Its own limit.
+        location = /accounts/confirm-email/status/ {
+                access_log /var/log/nginx/access.log @INSTANCE@_ordinary;
+                limit_req zone=@INSTANCE@_waiting burst=30 nodelay;
                 include snippets/proxy.conf;
                 proxy_pass http://127.0.0.1:@PORT@;
         }
@@ -132,6 +187,7 @@ server {
         # slash, capitals, percent-encoding) is logged without what follows it.
         location ~* ^/identity/o/logout {
                 access_log /var/log/nginx/access.log @INSTANCE@_no_query;
+                error_log /var/log/nginx/error.log crit;
                 limit_req zone=@INSTANCE@_general burst=40 nodelay;
                 include snippets/proxy.conf;
                 proxy_pass http://127.0.0.1:@PORT@;

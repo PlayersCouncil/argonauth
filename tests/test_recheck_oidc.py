@@ -360,7 +360,8 @@ def render_nginx(tmp_path, extra=""):
     root = tmp_path / "argonauth"
     shutil.copytree(repo / "deploy", root / "deploy")
     (root / "docker").mkdir()
-    (root / "docker" / ".env").write_text("ARGONAUTH_SITE_URL=https://auth.example.org\nARGONAUTH_PORT=8000\n" + extra)
+    (root / "docker" / ".env").write_text("ARGONAUTH_SITE_URL=https://auth.example.org\nARGONAUTH_PORT=8000\n"
+                                          "ARGONAUTH_NGINX_SSL_SNIPPET=snippets/ssl-example.conf\n" + extra)
     return subprocess.run(["sh", str(root / "deploy" / "nginx-conf.sh")], capture_output=True, text=True)
 
 

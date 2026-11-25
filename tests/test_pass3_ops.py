@@ -21,7 +21,8 @@ def _render_site(root):
     """The site file as deploy/nginx-conf.sh writes it for a checkout at `root`."""
     shutil.copytree(REPO / "deploy", root / "deploy")
     (root / "docker").mkdir()
-    (root / "docker" / ".env").write_text("ARGONAUTH_PORT=1\nARGONAUTH_SITE_URL=https://auth.example.test\n")
+    (root / "docker" / ".env").write_text("ARGONAUTH_PORT=1\nARGONAUTH_SITE_URL=https://auth.example.test\n"
+                                          "ARGONAUTH_NGINX_SSL_SNIPPET=snippets/ssl-example.conf\n")
     return subprocess.run(["sh", str(root / "deploy" / "nginx-conf.sh")], capture_output=True, text=True, check=True).stdout
 
 
@@ -119,7 +120,7 @@ def test_real_nginx_writes_no_secret_to_its_access_log(tmp_path):
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     (tmp_path / "snippets").mkdir()
-    (tmp_path / "snippets" / "ssl-example.org.conf").write_text(f"listen 127.0.0.1:{port};\n")
+    (tmp_path / "snippets" / "ssl-example.conf").write_text(f"listen 127.0.0.1:{port};\n")
     (tmp_path / "snippets" / "proxy.conf").write_text("")
     log = tmp_path / "access.log"
     (tmp_path / "site.conf").write_text(site.replace("/var/log/nginx/access.log", str(log)))
@@ -307,7 +308,8 @@ def test_gunicorn_logs_no_secret_however_the_link_is_encoded(raw, path, query, l
 
 import gzip  # noqa: E402
 
-DUMP_SQL = b"CREATE TABLE t (i int);\nINSERT INTO t VALUES (1);\n-- Dump completed on 2026-12-01  3:30:00\n"
+DUMP_SQL = (b"CREATE DATABASE `argonauth`;\nUSE `argonauth`;\n"
+            b"CREATE TABLE t (i int);\nINSERT INTO t VALUES (1);\n-- Dump completed on 2026-12-01  3:30:00\n")
 
 
 @pytest.fixture
