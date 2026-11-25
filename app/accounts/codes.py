@@ -46,9 +46,15 @@ def issue(request, purpose, bound_to, lifetime=LIFETIME):
     """Start (or restart) a code for `purpose`, good for `bound_to` only and for
     `lifetime` seconds. Returns the code to send."""
     code = "".join(secrets.choice("0123456789") for _ in range(DIGITS))
-    request.session[f"code:{purpose}"] = {
-        "digest": _digest(purpose, bound_to, code), "for": str(bound_to), "at": time.time(), "life": lifetime,
-    }
+    key = f"code:{purpose}"
+    state = {"digest": _digest(purpose, bound_to, code), "for": str(bound_to), "at": time.time(), "life": lifetime}
+    before = _state(request, purpose, bound_to)
+    if before is not None:
+        # Kept only to say "that code was replaced by a newer email" when the first email's
+        # code is typed after Send Again (U2-10); never accepted. Forgotten when it would
+        # have run out.
+        state["replaced"] = {"digest": before["digest"], "until": before["at"] + before.get("life", LIFETIME)}
+    request.session[key] = state
     return code
 
 
@@ -70,6 +76,17 @@ def check(request, purpose, code, bound_to):
         del request.session[key]
         return True
     return False
+
+
+def was_replaced(request, purpose, code, bound_to):
+    """Is `code` the code this one replaced (an older email's), still within its time? Checks
+    nothing and counts nothing: for choosing the words after `check` has said no."""
+    state = request.session.get(f"code:{purpose}") or {}
+    before = state.get("replaced")
+    if not before or time.time() >= before["until"] or not hmac.compare_digest(str(state.get("for", "")), str(bound_to)):
+        return False
+    code = "".join(ch for ch in str(code) if ch.isdigit())
+    return hmac.compare_digest(before["digest"], _digest(purpose, bound_to, code))
 
 
 def discard(request, purpose):

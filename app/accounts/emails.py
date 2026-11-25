@@ -58,20 +58,56 @@ def accounts_for_sign_in(email):
     return [owner.user] if owner else unverified_only_accounts(email)[-1:]
 
 
+# Marks a confirmation link whose sign-up was dropped, so that opening it says so (Q-08)
+REPLACED = "sign-up-replaced"
+
+
+def was_replaced(address_pk):
+    """Was the address row `address_pk` (now gone) a sign-up dropped for a newer one?"""
+    from argonauth import ratelimit
+
+    return ratelimit.seconds_left(REPLACED, f"address:{address_pk}") > 0
+
+
 def drop_older_waiting_sign_ups(email, keep=None):
     """Called when a new sign-up (`keep`) has just typed `email`: of the sign-ups waiting
     on it, only the newest WAITING_SIGN_UPS_PER_ADDRESS are kept, the new one among them.
     The others are deleted; they were never verified, so nobody could have used them.
     (The cost, accepted: two junk sign-ups with someone's address drop that person's own
-    unfinished one, and they register again.) Returns how many went."""
-    waiting = [
-        user for user in unverified_only_accounts(email)
-        # Only what an unfinished sign-up is: never signed in, not staff, nothing linked
-        if user.last_login is None and not user.is_staff and not user.is_superuser and not user.links.exists()
-        and (keep is None or user.pk != keep.pk)
-    ]
-    room = WAITING_SIGN_UPS_PER_ADDRESS - (1 if keep is not None else 0)
-    dropped = waiting[:len(waiting) - room] if len(waiting) > room else []
-    for user in dropped:
-        user.delete()
+    unfinished one, and they register again.) Returns how many went.
+
+    Sign-ups that arrive together each run this. The address's rows are locked first, so
+    the runs take turns and each counts what the one before it left: unlocked, ten at once
+    left three (re-check, Info). Only sign-ups older than `keep` are ever dropped; `keep`
+    itself never is, here (its own request is still using it); a later run drops it if
+    two newer ones have arrived meanwhile."""
+    from django.db import transaction
+
+    from argonauth import ratelimit
+    from allauth.account.models import EmailAddress
+
+    with transaction.atomic():
+        list(EmailAddress.objects.select_for_update().filter(email=email.lower()).values_list("pk", flat=True))
+        waiting = [
+            user for user in unverified_only_accounts(email)
+            # Only what an unfinished sign-up is: never signed in, not staff, nothing linked
+            if user.last_login is None and not user.is_staff and not user.is_superuser and not user.links.exists()
+            and (keep is None or user.pk != keep.pk)
+        ]
+        room = WAITING_SIGN_UPS_PER_ADDRESS - (1 if keep is not None else 0)
+        dropped = waiting[:len(waiting) - room] if len(waiting) > room else []
+        if keep is not None:
+            # Never one newer than `keep`: that one's own run decides about `keep`
+            dropped = [user for user in dropped if (user.date_joined, user.pk) < (keep.date_joined, keep.pk)]
+        lifetime = _link_lifetime()
+        for user in dropped:
+            for pk in EmailAddress.objects.filter(user=user).values_list("pk", flat=True):
+                ratelimit.hold(REPLACED, f"address:{pk}", lifetime)
+            user.delete()
     return len(dropped)
+
+
+def _link_lifetime():
+    from allauth.account import app_settings
+
+    return 60 * 60 * 24 * app_settings.EMAIL_CONFIRMATION_EXPIRE_DAYS

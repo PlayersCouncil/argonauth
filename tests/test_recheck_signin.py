@@ -229,12 +229,14 @@ def test_a_link_opened_in_another_browser_confirms_nothing_until_the_accounts_pa
     assert "enter the password of <strong>Frodo</strong>" in page and 'name="password"' in page
     assert "If you did not create that account, close this page" in page
     for sent in ({}, {"password": ""}, {"password": WRONG}):
-        answer = victim.post(link, sent)
+        # Each refusal is shown by the page the POST redirects to (Q-07: Back never resends it)
+        answer = victim.post(link, sent, follow=True)
         assert answer.status_code == 200 and not EmailAddress.objects.get(email="frodo@example.com").verified
     assert "That isn&#x27;t the password for this account." in answer.content.decode()
     assert victim.post(link, {"password": PASSWORD}).status_code == 302
     assert EmailAddress.objects.get(email="frodo@example.com").verified
-    assert "_auth_user_id" not in victim.session  # confirmed, but nobody is signed in by it
+    # The right password was just proved here: that browser is signed in by it (Q-07)
+    assert victim.session["_auth_user_id"] == str(User.objects.get(username="Frodo").pk)
 
 
 def test_wrong_passwords_on_the_confirmation_page_wait_like_any_others():
@@ -245,7 +247,7 @@ def test_wrong_passwords_on_the_confirmation_page_wait_like_any_others():
     victim = Browser(REMOTE_ADDR=ELSEWHERE)
     for _ in range(3):
         victim.post(link, {"password": WRONG})
-    assert "Try again in 1 second" in victim.post(link, {"password": PASSWORD}).content.decode()
+    assert "Try again in 1 second" in victim.post(link, {"password": PASSWORD}, follow=True).content.decode()
 
 
 def test_the_browser_that_registered_and_one_signed_in_to_the_account_just_press_confirm(client):

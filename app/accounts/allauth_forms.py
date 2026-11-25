@@ -50,6 +50,21 @@ class TakenMeansVerified:
         self.account_already_exists = emails.verified_owner(value) is not None
         return get_adapter().validate_unique_email(value)
 
+    def note_for_waiting_page(self, request, kind=None):
+        """What the "we have sent you an email" page needs when no account is made: the
+        address as this form cleaned it (a read-only box is not posted by a browser: Q-06),
+        and whether the address has an owner ("taken") or the form was a bot's ("decoy").
+        Read by accounts/verification.py, waiting_on."""
+        request.argonauth_signup_email = (self.cleaned_data.get("email") or "").strip()
+        request.argonauth_signup_kind = kind or ("taken" if getattr(self, "account_already_exists", False) else "decoy")
+
+    def try_save(self, request):
+        from allauth.account import app_settings
+
+        honeypot = app_settings.SIGNUP_FORM_HONEYPOT_FIELD
+        self.note_for_waiting_page(request, "decoy" if honeypot and self.cleaned_data.get(honeypot) else None)
+        return super().try_save(request)
+
 
 class SocialSignupForm(TakenMeansVerified, AllauthSocialSignupForm):
     """The form after a first sign-in with a provider. Where the provider gave an email
@@ -165,6 +180,7 @@ class SignupForm(TakenMeansVerified, AllauthSignupForm):
         # One note, one sign-up: a note cannot be fetched once and used for a stream of them
         value = self.data.get("rendered") or ""
         if settings.SIGNUP_MIN_SECONDS and not cache.add(_used_key(value), 1, settings.SIGNUP_MAX_SECONDS):
+            self.note_for_waiting_page(request, "decoy")
             return None, get_adapter().respond_email_verification_sent(request, None)
         if getattr(self, "account_already_exists", False):
             # No account is made for an address that has one, so no password is hashed,

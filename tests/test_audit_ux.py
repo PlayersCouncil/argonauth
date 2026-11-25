@@ -61,25 +61,26 @@ def test_confirming_in_the_browser_that_registered_signs_in_and_carries_on_to_th
     assert "code=" in browser.get(request)["Location"]  # and the app gets its sign-in
 
 
-def test_confirming_anywhere_else_verifies_and_signs_nobody_in():
+def test_confirming_anywhere_else_verifies_signs_in_there_and_moves_the_waiting_tab_on():
+    # (Was "...signs nobody in": Q-07 has the right password sign that browser in, and the
+    # tab that registered carry on by itself into the app.)
+    from urllib.parse import urlsplit
+
     browser, request, link = register_on_the_way_into_an_app()
     phone = Browser()
     done = phone.post(link, {"password": PASSWORD})  # not the browser that registered: the password is asked
-    assert done["Location"] == "/accounts/login/" and "_auth_user_id" not in phone.session
-    # The tab that registered stops waiting, and sends the person on by way of the sign-in page
-    for moved in (browser.get("/accounts/confirm-email/"), browser.post("/accounts/confirm-email/send-again/")):
-        assert moved.status_code == 302 and moved["Location"].startswith("/accounts/login/?next=")
-        break
-    sign_in = moved["Location"]
-    assert "verified" in browser.get(sign_in).content.decode()
-    assert browser.post(sign_in, {"login": "Frodo", "password": PASSWORD, "next": request})["Location"] == request
+    assert done["Location"].startswith(urlsplit(link).path) and "_auth_user_id" in phone.session
+    assert "Go back to <strong translate=\"no\">Gemp</strong>" in phone.get(done["Location"]).content.decode()
+    # The tab that registered stops waiting, and carries on to the app, signed in
+    moved = browser.get("/accounts/confirm-email/")
+    assert moved.status_code == 302 and moved["Location"] == request and "_auth_user_id" in browser.session
     assert not mail.outbox[1:]  # nothing further was mailed
 
 
 def test_the_waiting_page_offers_the_way_on_for_someone_who_used_another_device():
     browser, request, _ = register_on_the_way_into_an_app()
     page = browser.get("/accounts/confirm-email/").content.decode()
-    assert re.search(r'Opened the link on another device\?\s*<a href="/accounts/login/\?next=[^"]+">Sign in here</a>', page)
+    assert re.search(r'Opened the link on another device\?\s*<a href="/accounts/confirm-email/">Carry on here</a>', page)
 
 
 # --- X-05: a form from a page that has gone out of date ---------------------------------------------
@@ -125,7 +126,9 @@ def test_opening_another_accounts_verification_link_signs_nobody_out_until_confi
     sam.post(link)  # sam is not that account: without its password the button does nothing
     assert not EmailAddress.objects.get(email="frodo@example.com").verified and "_auth_user_id" in sam.session
     sam.post(link, {"password": PASSWORD})
-    assert EmailAddress.objects.get(email="frodo@example.com").verified and "_auth_user_id" not in sam.session
+    # Signed out as sam, and (the password was just proved: Q-07) signed in as the account confirmed
+    frodo = EmailAddress.objects.get(email="frodo@example.com")
+    assert frodo.verified and sam.session["_auth_user_id"] == str(frodo.user_id)
 
 
 def test_ones_own_link_says_nothing_about_signing_out(client):
@@ -144,7 +147,8 @@ def test_a_link_opened_a_second_time_says_what_to_do(client):
     link = verification_link()
     client.post(link)
     page = Browser().get(link).content.decode()
-    assert "already been used, or has expired" in page and 'href="/accounts/login/"' in page
+    # Says what became of it (M3-01): not "already used, or expired"
+    assert "<strong>frodo@example.com</strong> is confirmed" in page and 'href="/accounts/login/"' in page
 
 
 # --- U-04, U-17, M-11: forms ---------------------------------------------------------------------------

@@ -69,8 +69,8 @@ def test_the_link_in_the_same_email_still_works_from_another_browser():
     link = re.search(r"https?://\S+/accounts/confirm-email/\S+", mail.outbox[-1].body).group(0)
     assert Browser().post(link, {"password": PASSWORD}).status_code == 302
     assert EmailAddress.objects.get(email="frodo@example.com").verified
-    # ...and the waiting tab moves on, code box and all
-    assert browser.post(ENTER, {"code": code_in(mail.outbox[-1])})["Location"].startswith("/accounts/login/?next=")
+    # ...and the waiting tab moves on, code box and all, into the app (Q-07)
+    assert browser.post(ENTER, {"code": code_in(mail.outbox[-1])})["Location"].startswith("/identity/o/authorize?")
 
 
 def test_a_wrong_code_says_so_and_five_of_them_end_that_code():
@@ -113,14 +113,14 @@ def test_wrong_codes_for_one_account_are_bounded_across_every_code_sent(settings
                 said.append(browser.post(ENTER, {"code": "000000"}, follow=True).content.decode())
     refused = ["Too many wrong codes today" in page for page in said]
     # Twenty guesses were weighed (four codes' worth); the twentieth wrong one is told so
-    assert refused.index(True) == verification.WRONG_CODES_A_DAY - 1 and "Use the link in the email instead." in said[20]
+    assert refused.index(True) == verification.WRONG_CODES_A_DAY - 1 and "The link in the email still works." in said[20]
     with mock.patch("time.time", return_value=start + 7 * (settings.RESEND_SECONDS + 5)):
         outbox = len(mail.outbox)
         browser.post("/accounts/confirm-email/send-again/")
         # The email still goes, with its link, but carries no code: one would only be refused
         assert len(mail.outbox) == outbox + 1 and code_in(mail.outbox[-1]) is None
         page = browser.get("/accounts/confirm-email/").content.decode()
-        assert "no code will work until tomorrow. The link in the email still works." in page
+        assert "no code will work for this address until tomorrow. The link in the email still works." in page
         assert 'id="verification-code-form"' not in page
     assert not EmailAddress.objects.get(email="frodo@example.com").verified
 

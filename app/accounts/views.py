@@ -6,21 +6,23 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import translation
 from django.utils.http import urlencode
 from django.utils.translation import gettext as _
+from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
 from allauth.account import views as allauth_account
 from allauth.account.adapter import get_adapter
+from allauth.account.internal.flows import email_verification
 from allauth.account.internal.flows import login as login_flow
-from allauth.account.models import Login
+from allauth.account.models import EmailAddress, EmailConfirmationHMAC, Login
 from allauth.socialaccount.models import SocialAccount, SocialLogin
 
 from argonauth.ratelimit import address_key, allow, client_ip
@@ -176,37 +178,73 @@ def connect_existing_view(request):
     )
 
 
-def _verified_on_another_device(request):
-    """The link was opened somewhere else while this tab sat waiting: nothing is left to
-    wait for here, so on to the sign-in page (and from there to wherever they were going)."""
-    url = verification.sign_in_url(request)
-    request.session.pop(verification.SESSION_KEY, None)
-    messages.success(request, _("Your email address is verified. Sign in to carry on."))
-    return redirect(url)
+CODE_ERROR = "argonauth_verification_code_error"
 
 
+def _back_to_own_link(request):
+    """A sign-in that came from this account's own confirmation link, with the address not
+    yet confirmed, ends here (allauth's "verify your email" step) rather than back at the
+    link. That browser has now shown the account is its own (the password, or its provider
+    sign-in), which is what the link asks for: so back to the link, where Confirm is now one
+    press (M3-01, U3-03). The redirect for that one link only, of that account."""
+    from allauth.account.internal.stagekit import unstash_login
+
+    login = unstash_login(request, peek=True)
+    state = request.session.get(verification.SESSION_KEY) or {}
+    if login is None or login.user is None or not login.redirect_url or str(login.user.pk) != str(state.get("user")):
+        return None
+    match = ConfirmEmail.match_link(login.redirect_url)
+    if match is None:
+        return None
+    confirmation = EmailConfirmationHMAC.from_key(match)
+    if confirmation is None or confirmation.email_address.user_id != login.user.pk:
+        return None
+    return redirect(login.redirect_url)
+
+
+@never_cache
 def verification_sent(request):
     """allauth's "we have sent you an email" page, with a Send Again button on it."""
     if verification.verified_elsewhere(request):
-        return _verified_on_another_device(request)
-    if request.user.is_authenticated and not verification.waiting(request):
+        return verification.carry_on(request)
+    back = _back_to_own_link(request)
+    if back is not None:
+        return back
+    waiting = verification.waiting(request)
+    if request.user.is_authenticated and not waiting:
         # Reached with Back after confirming: there is nothing left to wait for
         return redirect(settings.LOGIN_REDIRECT_URL)
+    # A wrong code is said beside the box (and the box gets the cursor: argonauth.js), not
+    # at the top of the page (U2-10, M2-05). Anything else the page says in place of the box.
+    code_error = request.session.pop(CODE_ERROR, None)
     return render(
         request,
         "account/verification_sent.html",
-        {"waiting": verification.waiting(request), "sign_in_url": verification.sign_in_url(request)},
+        {
+            "waiting": waiting,
+            "code_error": code_error if waiting and waiting["code"] else None,
+            "sign_in_url": verification.sign_in_url(request),
+            "held_back_sentence": get_adapter(request).held_back_sentence(),
+        },
     )
+
+
+@never_cache
+def verification_status(request):
+    """For the waiting page's script (argonauth.js): has the address been confirmed
+    somewhere else? This browser's own sign-up only; one small read (M-06)."""
+    return JsonResponse({"state": verification.poll(request)})
 
 
 @require_POST
 def verification_send_again(request):
     if verification.verified_elsewhere(request):
-        return _verified_on_another_device(request)
-    email = verification.send_again(request)
-    if email:
-        # The same words whether or not anything went out (see accounts/verification.py)
-        messages.info(request, _("Verification email sent again to %(email)s.") % {"email": email})
+        return verification.carry_on(request)
+    result = verification.send_again(request)
+    if result and result[1] == "sent":
+        # One notice, in the site's words, whatever the address (allauth's own is not shown:
+        # accounts/adapter.py, add_message). What else happened, the page says.
+        messages.info(request, _("Verification email sent again to %(email)s.") % {"email": result[0]})
     return redirect("account_email_verification_sent")
 
 
@@ -214,11 +252,12 @@ def verification_send_again(request):
 def verification_code(request):
     """The code box on the waiting page (accounts/verification.py)."""
     if verification.verified_elsewhere(request):
-        return _verified_on_another_device(request)
+        return verification.carry_on(request)
     response, error = verification.enter_code(request, request.POST.get("code", ""))
     if response is not None:
         return response
-    messages.error(request, error)
+    if error:
+        request.session[CODE_ERROR] = error
     return redirect("account_email_verification_sent")
 
 
@@ -257,8 +296,12 @@ def csrf_failure(request, reason=""):
     return render(request, "403_csrf.html", {"again": request.get_full_path()}, status=403)
 
 
+PROOF_ERROR = "argonauth_confirm_proof_error"
+
+
+@method_decorator(sensitive_post_parameters("password"), name="dispatch")
 class ConfirmEmail(allauth_account.ConfirmEmailView):
-    """allauth's page for a verification link, with two differences.
+    """allauth's page for a verification link, with these differences.
 
     Opening the link changes nothing. allauth signed out whoever was signed in as soon
     as the link was opened, before anything was confirmed (audit R-22); the page now says
@@ -273,25 +316,87 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
     here), or one signed in to the account. Anywhere else the page asks for the
     account's password first, which the owner of the mailbox does not have unless the
     account is theirs. An account with no password (made with a provider) is asked to
-    sign in first. The emailed code, typed in the registering browser, needs none of
-    this (accounts/verification.py)."""
+    sign in with its provider first, and comes back here (views._back_to_own_link).
+    The emailed code, typed in the registering browser, needs none of this
+    (accounts/verification.py).
+
+    The page leads with the easy way out (back to the browser that registered, and the
+    code there), because the other browser is usually a phone's mail app (Q-07). The right
+    password confirms AND signs in, through allauth's ordinary sign-in so that two-factor
+    still asks; a password just proved is not asked for again. The app's sign-in request
+    cannot be carried here: it belongs to the browser that began it (its state and PKCE
+    are the app's, in that browser), so this browser lands on the link's own page, which
+    names the app and sends the person back to it. The registering browser moves on by
+    itself (argonauth.js, verification.carry_on).
+
+    A link opened again later says what became of it: confirmed, replaced by a newer
+    sign-up (Q-08), run out, or not a link at all."""
+
+    @staticmethod
+    def match_link(url):
+        """The key, if `url` is a confirmation link of this site (a path); else None."""
+        from urllib.parse import urlsplit
+
+        from django.urls import Resolver404, resolve
+
+        parts = urlsplit(url or "")
+        if parts.scheme or parts.netloc:
+            return None
+        try:
+            found = resolve(parts.path)
+        except Resolver404:
+            return None
+        return found.kwargs.get("key") if found.url_name == "account_confirm_email" else None
 
     def get(self, *args, **kwargs):
         self.pressed = False
         return super().get(*args, **kwargs)
 
     def post(self, *args, **kwargs):
+        from allauth.account.internal.stagekit import unstash_login
+
         self.pressed = True
+        here = self.request.get_full_path()
         try:
             confirmation = self.get_object()
         except Http404:
-            return super().post(*args, **kwargs)  # allauth's own answer for a dead link
-        if not self._belongs_here(confirmation):
-            error = self._prove(confirmation.email_address.user)
-            if error:
-                self.object = confirmation
-                return self.render_to_response(self.get_context_data(proof_error=error))
-        return super().post(*args, **kwargs)
+            return redirect(here)  # the page says what became of the link
+        if not confirmation.email_address.can_set_verified():
+            return redirect(here)
+        if self._belongs_here(confirmation):
+            login = unstash_login(self.request, peek=True)
+            if login is not None and self.match_link(login.redirect_url):
+                # The sign-in began from this link (with a provider, say) and ends on its
+                # page, which says the address is confirmed: not twice (adapter.add_message)
+                self.request.argonauth_link_page_says_it = True
+            return super().post(*args, **kwargs)
+        owner = confirmation.email_address.user
+        error = self._prove(owner)
+        if error:
+            # Shown beside the box by the page this redirects to: Back and reload then
+            # never offer to send the form again (U3-09)
+            self.request.session[PROOF_ERROR] = {"key": self.kwargs["key"], "error": error}
+            return redirect(here)
+        return self._confirm_and_sign_in(confirmation, owner)
+
+    def _confirm_and_sign_in(self, confirmation, owner):
+        request = self.request
+        if request.user.is_authenticated:
+            self.logout()  # signed in as someone else: the page said this would happen
+        app = verification.read_link_app(request.GET.get("app"), confirmation.email_address.pk)
+        if app:
+            request.argonauth_link_page_says_it = True
+        # allauth's own confirming (which would also resume a sign-in of this account that
+        # this browser had begun: then that is where it goes)
+        address, response = email_verification.verify_email_and_resume(request, confirmation)
+        if not address:
+            return redirect(request.get_full_path())
+        if response is not None:
+            return response
+        # With an app: the link's own page, which now names the app. Otherwise the account's home.
+        onward = request.get_full_path() if app else settings.LOGIN_REDIRECT_URL
+        login = Login(user=owner, redirect_url=onward, email=address.email)
+        return login_flow.perform_password_login(request, {"username": owner.get_username()}, login)
 
     def _belongs_here(self, confirmation):
         owner = confirmation.email_address.user_id
@@ -321,14 +426,67 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
         if self.pressed:
             super().logout_other_user(confirmation)
 
+    def _dead_link(self):
+        """What became of a link that confirms nothing now."""
+        from django.core import signing
+
+        from allauth.account import app_settings
+
+        from . import emails
+
+        try:
+            pk = signing.loads(self.kwargs["key"], salt=app_settings.SALT, max_age=verification._link_lifetime())
+        except signing.SignatureExpired:
+            pk = signing.loads(self.kwargs["key"], salt=app_settings.SALT)
+        except signing.BadSignature:
+            return {"dead": "broken"}
+        address = EmailAddress.objects.filter(pk=pk).select_related("user").first() if isinstance(pk, int) else None
+        if address is None:
+            return {"dead": "replaced" if isinstance(pk, int) and emails.was_replaced(pk) else "broken"}
+        if not address.verified:
+            can_sign_in = EmailAddress.objects.filter(user=address.user, verified=True).exists()
+            return {"dead": "expired_added" if can_sign_in else "expired"}
+        user = self.request.user
+        return {
+            "dead": "confirmed",
+            "confirmed_email": address.email,
+            "confirmed_account": address.user.get_username(),
+            "signed_in_as_owner": user.is_authenticated and user.pk == address.user_id,
+            "link_app": verification.read_link_app(self.request.GET.get("app"), address.pk),
+        }
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        user = self.request.user
-        if self.object and user.is_authenticated and user.pk != self.object.email_address.user_id:
+        request = self.request
+        if not self.object:
+            context.update(self._dead_link())
+            context["register_url"] = reverse("account_signup")
+            return context
+        user = request.user
+        address = self.object.email_address
+        if user.is_authenticated and user.pk != address.user_id:
             context["signed_in_as_another"] = user.username
-        if self.object and not self._belongs_here(self.object):
-            owner = self.object.email_address.user
+        context["link_app"] = verification.read_link_app(request.GET.get("app"), address.pk)
+        if not self._belongs_here(self.object):
+            owner = address.user
             context["proof"] = "password" if owner.has_usable_password() else "sign_in"
-            context["proof_form"] = ConnectPasswordForm()
-            context["sign_in_url"] = f"{reverse('account_login')}?{urlencode({'next': self.request.path})}"
+            form = ConnectPasswordForm()
+            stored = request.session.pop(PROOF_ERROR, None) if request.method == "GET" else None
+            if stored and stored.get("key") == self.kwargs["key"]:
+                # The refusal from the POST before, as the box's own error, so that it is
+                # beside the box and the box gets the cursor (argonauth.js; U3-09, M3-09)
+                from django.forms.utils import ErrorDict
+
+                form._errors = ErrorDict({"password": form.error_class([stored["error"]])})
+            context["proof_form"] = form
+            context["owner_username"] = owner.get_username()
+            here = request.get_full_path()
+            context["link_path"] = here
+            # Signing in first works only for an account that can sign in: one with a
+            # confirmed address. A new account cannot until this one is (M3-01).
+            if EmailAddress.objects.filter(user=owner, verified=True).exists():
+                context["sign_in_url"] = f"{reverse('account_login')}?{urlencode({'next': here})}"
+            context["providers"] = sorted(
+                {account.get_provider().name: account.provider for account in SocialAccount.objects.filter(user=owner)}.items()
+            )
         return context
