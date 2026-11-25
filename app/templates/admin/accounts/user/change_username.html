@@ -1,0 +1,9 @@
+{% extends "admin/accounts/user/action.html" %}
+{% block explain %}
+    <p>
+        The username becomes the one you type, and the person is emailed. Their old name, {{ original.username }}, is
+        held for them for a while, as when a username request is approved, so that nobody else can take it at once
+        to pass as them. Apps are told the new name the next time the person signs in.
+    </p>
+    <p>For a request from the person, approve it in the mod queue instead.</p>
+{% endblock %}

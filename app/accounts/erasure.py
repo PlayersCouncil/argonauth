@@ -8,6 +8,8 @@ from allauth.usersessions.models import UserSession
 
 from .models import AccountEvent, ReservedName
 
+REASON_ERASED = "(reason removed when the account was erased)"
+
 
 @transaction.atomic
 def erase(user):
@@ -33,6 +35,12 @@ def erase(user):
     from allauth.idp.oidc.models import Token
 
     Token.objects.filter(user=user).delete()
+    # The link log keeps every attempt for good, but an admin's typed reason for linking or
+    # unlinking this account often names the person's email address (audit R-33). The rows
+    # stay, so the link history is whole; only the reason goes.
+    from links.models import LinkEvent
+
+    LinkEvent.objects.filter(user=user, action="admin").exclude(proof="").update(proof=REASON_ERASED)
 
     user.username = f"erased-{user.pk.hex[:20]}"
     user.display_name = "(erased)"

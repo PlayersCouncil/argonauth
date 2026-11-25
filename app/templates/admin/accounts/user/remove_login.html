@@ -1,0 +1,11 @@
+{% extends "admin/accounts/user/action.html" %}
+{% block explain %}
+    <p>
+        For a connected login that was taken over, or that the person no longer wants. The login is removed from
+        the account and can no longer be used to sign in to it, and the person is emailed.
+    </p>
+    <p>
+        A login cannot be removed if it is their only way to sign in (no password and no other login): give them
+        a password first.
+    </p>
+{% endblock %}

@@ -3,7 +3,7 @@ from django.apps import apps
 from django.contrib import admin, messages
 from django.contrib.auth.models import Group
 from django.contrib.auth.admin import UserAdmin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import redirect, render
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
@@ -17,9 +17,10 @@ from allauth.socialaccount.models import SocialAccount, SocialApp, SocialToken
 from allauth.usersessions.admin import UserSessionAdmin
 from allauth.usersessions.models import UserSession
 
-from . import two_factor
+from . import admin_actions, two_factor
 from .events import record
 from .models import AccountEvent, ReservedName, User
+from .validators import USERNAME_HINT, USERNAME_MAX_LENGTH, username_validators
 
 
 class LookOnly:
@@ -74,12 +75,50 @@ class Sessions(LookOnly, UserSessionAdmin):
     exclude = ("session_key",)
 
 
-class RemoveTwoFactorForm(forms.Form):
-    reason = forms.CharField(
-        widget=forms.Textarea(attrs={"rows": 3, "cols": 60}),
-        max_length=200,
-        help_text="What you checked and how the person proved who they are. Kept in the account log.",
+def _reason(help_text):
+    return forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 3, "cols": 60}), max_length=200, help_text=help_text
     )
+
+
+class RemoveTwoFactorForm(forms.Form):
+    reason = _reason("What you checked and how the person proved who they are. Kept in the account log.")
+
+
+class ReplaceEmailForm(forms.Form):
+    email = forms.EmailField(label="New Email Address", help_text="Their new address. It is marked verified on your word.")
+    reason = _reason("Why, what you checked, and how the person proved who they are. Kept in the account log.")
+
+
+class RemoveLoginForm(forms.Form):
+    account = forms.ModelChoiceField(queryset=None, label="Connected Login", empty_label=None)
+    reason = _reason("Why it is being removed, and who asked. Kept in the account log.")
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        from allauth.socialaccount.models import SocialAccount
+
+        self.fields["account"].queryset = SocialAccount.objects.filter(user=user).order_by("pk")
+        self.fields["account"].label_from_instance = lambda a: f"{admin_actions.provider_name(a)} ({a.uid})"
+
+
+class ChangeUsernameForm(forms.Form):
+    username = forms.CharField(
+        label="New Username", max_length=USERNAME_MAX_LENGTH, validators=username_validators, help_text=USERNAME_HINT
+    )
+    reason = _reason("Why the name is being changed, and who asked. Kept in the account log.")
+
+
+def _described(form):
+    """The fields an admin changed on the user form, old and new, for the account log."""
+    parts = []
+    for name in form.changed_data:
+        old, new = form.initial.get(name), form.cleaned_data.get(name)
+        if name in ("groups", "user_permissions"):
+            old = ", ".join(sorted(str(o) for o in (old or []))) or "none"
+            new = ", ".join(sorted(str(o) for o in (new or []))) or "none"
+        parts.append(f"{name}: {old} -> {new}")
+    return "; ".join(parts)
 
 
 @admin.register(User)
@@ -108,6 +147,37 @@ class ArgonauthUserAdmin(UserAdmin):
     def two_factor(self, obj):
         return "On" if two_factor.is_on(obj) else "Off"
 
+    def get_readonly_fields(self, request, obj=None):
+        # A rename goes through Change Username, which takes a reason, holds the old
+        # name and tells the person (audit N-RC-02). The box is only for a new account.
+        fields = super().get_readonly_fields(request, obj)
+        return (*fields, "username") if obj is not None else fields
+
+    def save_related(self, request, form, formsets, change):
+        """Whatever an admin changes on this form is in the account log with their name
+        (Ketura, 2026-11-24). After the groups and permissions are saved, so that they
+        are in it too."""
+        super().save_related(request, form, formsets, change)
+        by = f"admin:{request.user.username}"
+        if not change:
+            record(form.instance, "created_by_admin", by, request=request)
+        elif form.changed_data:
+            record(form.instance, "changed_by_admin", f"{by}: {_described(form)}", request=request)
+
+    def get_deleted_objects(self, objs, request):
+        """An account with links is not deleted from here: the links would go with it,
+        and with them the promise that nobody else can claim those old accounts (audit
+        D-09). Each link is listed as what is in the way; unlinking one, with a reason,
+        is in the link log. The deletion itself is in the admin's own history."""
+        deleted, counts, perms_needed, protected = super().get_deleted_objects(objs, request)
+        from links.models import Link
+
+        for link in Link.objects.filter(user__in=list(objs)).select_related("user"):
+            protected.append(
+                f"Link {link} of {link.user.username}: unlink it first (Their Links, then Delete, with a reason)"
+            )
+        return deleted, counts, perms_needed, protected
+
     def get_search_results(self, request, queryset, search_term):
         # Searching through emails and links joins tables: one row per person all the same.
         # Addresses are stored in lower case and compared exactly (migration 0009), so an
@@ -126,47 +196,99 @@ class ArgonauthUserAdmin(UserAdmin):
         if user is not None and request.method == "POST":
             user.refresh_from_db()
             if user.password != before:
-                record(user, "password_set_by_admin", f"admin:{request.user.username}", request=request)
-                two_factor.tell(user, "Your Password Was Changed By An Admin", "account/email/password_set_by_admin.txt")
+                # Set, or switched off: recorded and worded as whichever it was (N-RC-03)
+                admin_actions.password_form_used(user, f"admin:{request.user.username}", request)
         return response
 
     def get_urls(self):
+        def page(suffix, view, name):
+            return path(f"<path:object_id>/{suffix}/", self.admin_site.admin_view(view), name=f"accounts_user_{name}")
+
         return [
-            path(
-                "<path:object_id>/remove-two-factor/",
-                self.admin_site.admin_view(self.remove_two_factor),
-                name="accounts_user_remove_two_factor",
-            ),
+            page("remove-two-factor", self.remove_two_factor, "remove_two_factor"),
+            page("replace-email", self.replace_email, "replace_email"),
+            page("remove-login", self.remove_login, "remove_login"),
+            page("change-username", self.change_username, "change_username"),
         ] + super().get_urls()
 
     def change_view(self, request, object_id, form_url="", extra_context=None):
         user = self.get_object(request, object_id)
-        extra_context = {**(extra_context or {}), "two_factor_on": bool(user and two_factor.is_on(user))}
+        extra_context = {
+            **(extra_context or {}),
+            "two_factor_on": bool(user and two_factor.is_on(user)),
+            "has_logins": bool(user and user.socialaccount_set.exists()),
+        }
         return super().change_view(request, object_id, form_url, extra_context)
 
-    def remove_two_factor(self, request, object_id):
-        """Someone has lost their authenticator and recovery codes. Never without a reason."""
+    def _action(self, request, object_id, *, form_class, template, button, act, done, refuse=None, form_kwargs=None):
+        """One action on an account (Remove Two-Factor and its siblings): the account is
+        found, the form asks for what is needed and a reason, `act(user, form, by, reason)`
+        does it (a ValidationError is shown on the form, and nothing is changed), and the
+        admin's own history records it with the reason. `refuse(user)` gives a sentence
+        when the action does not apply to this account."""
         user = self.get_object(request, object_id)
         if user is None or not self.has_change_permission(request, user):
             raise PermissionDenied
         back = redirect("admin:accounts_user_change", user.pk)
-        if not two_factor.is_on(user):
-            self.message_user(request, f"{user.username} has no two-factor sign-in to remove.", messages.WARNING)
+        why_not = f"{user.username} has been erased." if user.erased_at else (refuse(user) if refuse else None)
+        if why_not:
+            self.message_user(request, why_not, messages.WARNING)
             return back
-        form = RemoveTwoFactorForm(request.POST or None)
+        form = form_class(request.POST or None, **(form_kwargs(user) if form_kwargs else {}))
         if request.method == "POST" and form.is_valid():
             reason = form.cleaned_data["reason"].strip()
-            two_factor.remove(user, f"admin:{request.user.username}", reason)
-            self.log_change(request, user, f"Removed two-factor sign-in. Reason: {reason}")
-            self.message_user(
-                request, f"Two-factor sign-in removed from {user.username}. They have been emailed.", messages.SUCCESS
-            )
-            return back
+            try:
+                act(user, form, f"admin:{request.user.username}", reason)
+            except ValidationError as e:
+                form.add_error(None, e)
+            else:
+                self.log_change(request, user, f"{button}. Reason: {reason}")
+                self.message_user(request, done(user), messages.SUCCESS)
+                return back
         return render(
             request,
-            "admin/accounts/user/remove_two_factor.html",
+            template,
             {**self.admin_site.each_context(request), "opts": self.model._meta, "original": user, "form": form,
-             "title": f"Remove two-factor sign-in from {user.username}"},
+             "button": button, "title": f"{button}: {user.username}",
+             "addresses": user.emailaddress_set.order_by("-primary", "email")},
+        )
+
+    def remove_two_factor(self, request, object_id):
+        """Someone has lost their authenticator and recovery codes. Never without a reason."""
+        return self._action(
+            request, object_id, form_class=RemoveTwoFactorForm, template="admin/accounts/user/remove_two_factor.html",
+            button="Remove Two-Factor",
+            refuse=lambda user: None if two_factor.is_on(user) else f"{user.username} has no two-factor sign-in to remove.",
+            act=lambda user, form, by, reason: two_factor.remove(user, by, reason),
+            done=lambda user: f"Two-factor sign-in removed from {user.username}. They have been emailed.",
+        )
+
+    def replace_email(self, request, object_id):
+        """Someone's mailbox is gone (audit S-12)."""
+        return self._action(
+            request, object_id, form_class=ReplaceEmailForm, template="admin/accounts/user/replace_email.html",
+            button="Replace Email Address",
+            act=lambda user, form, by, reason: admin_actions.replace_email(user, form.cleaned_data["email"], by, reason),
+            done=lambda user: f"{user.username}'s address is now {user.email}. The old and new addresses have been emailed.",
+        )
+
+    def remove_login(self, request, object_id):
+        """A connected login was hijacked, or is unwanted (audit S-12)."""
+        return self._action(
+            request, object_id, form_class=RemoveLoginForm, template="admin/accounts/user/remove_login.html",
+            button="Remove Connected Login", form_kwargs=lambda user: {"user": user},
+            refuse=lambda user: None if user.socialaccount_set.exists() else f"{user.username} has no connected login.",
+            act=lambda user, form, by, reason: admin_actions.remove_connected_login(user, form.cleaned_data["account"], by, reason),
+            done=lambda user: f"Connected login removed from {user.username}. They have been emailed.",
+        )
+
+    def change_username(self, request, object_id):
+        """Renaming someone from the admin (audit N-RC-02)."""
+        return self._action(
+            request, object_id, form_class=ChangeUsernameForm, template="admin/accounts/user/change_username.html",
+            button="Change Username",
+            act=lambda user, form, by, reason: admin_actions.change_username(user, form.cleaned_data["username"], by, reason),
+            done=lambda user: f"The username is now {user.username}; the old one is held. They have been emailed.",
         )
 
 

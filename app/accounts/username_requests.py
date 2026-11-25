@@ -17,6 +17,7 @@ from django.utils.translation import gettext_lazy
 from modqueue import kinds, queue
 from modqueue.models import Item
 
+from .events import record
 from .reserved import check_username_available, hold_previous_username
 
 KIND = "username_change"
@@ -76,17 +77,29 @@ def _tell(user, subject, template, context):
         )
 
 
+def rename(user, new):
+    """Change `user`'s username to `new`, the one way any username is changed: an approved
+    request, or an admin's Change Username. Checks that `new` is free (ValidationError if
+    not), stamps `username_changed_at`, and holds the old name for the account for a
+    while, so that nobody can take it straight away to pass as them (audit N-RC-02).
+    Writes no log line of its own beyond the plain "username_changed": each caller records
+    who did it. Returns the previous name."""
+    check_username_available(new, user)
+    previous = user.username
+    user.username = new
+    user.username_changed_at = timezone.now()
+    user.save()
+    hold_previous_username(user, previous)
+    return previous
+
+
 def _approve(item, by, note):
     user, requested = item.subject, item.data["requested"]
     if user is None or user.erased_at:
         raise ValidationError(_("That account no longer exists. Mark the item addressed instead."))
     # The name was free when it was asked for; it may not be by now
-    check_username_available(requested, user)
-    previous = user.username
-    user.username = requested
-    user.username_changed_at = timezone.now()
-    user.save()
-    hold_previous_username(user, previous)
+    previous = rename(user, requested)
+    record(user, "username_request_approved", f"admin:{getattr(by, 'username', by)}: {previous} -> {requested}")
     _tell(
         user,
         lambda: _("Your New Username Is %(name)s") % {"name": requested},

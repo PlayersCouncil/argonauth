@@ -109,6 +109,14 @@ ul.messagelist li { color: var(--text); }
    dark page. */
 .remove-two-factor textarea { box-sizing: border-box; width: 100%; max-width: var(--measure); font-size: 1rem; }
 .remove-two-factor .submit-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; }
+/* The other actions on an account's page (Replace Email Address, Remove Connected Login,
+   Change Username) are laid out the same way, with their boxes and pickers filling the
+   column too. */
+.admin-action textarea,
+.admin-action input[type="text"],
+.admin-action input[type="email"],
+.admin-action select { box-sizing: border-box; width: 100%; max-width: var(--measure); font-size: 1rem; }
+.admin-action .submit-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; }
 a.button.cancel-button:link, a.button.cancel-button:visited {
   display: inline-block;
   padding: 10px 15px;

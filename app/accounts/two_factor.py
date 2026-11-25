@@ -38,16 +38,18 @@ def remove(user, by, reason):
     return True
 
 
-def tell(user, subject, template):
+def tell(user, subject, template, context=None, to=None):
     """Email a person, in their language, about something an admin did to their account.
-    `subject` in English: it is translated here."""
-    if not user.email:
+    `subject` in English: it is translated here. `to`: the addresses to write to, when
+    not (only) the account's own, as when the address itself is what was replaced."""
+    to = [address for address in (to or [user.email]) if address]
+    if not to:
         return
     with translation.override(user.language):
-        send_mail(
-            settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _(subject),
-            render_to_string(template, {"user": user, "site_url": settings.SITE_URL}),
-            None,
-            [user.email],
-            fail_silently=True,
+        subject = settings.ACCOUNT_EMAIL_SUBJECT_PREFIX + _(subject)
+        body = render_to_string(
+            template,
+            {**(context or {}), "user": user, "site_url": settings.SITE_URL, "contact_email": settings.CONTACT_EMAIL},
         )
+    for address in to:  # one mail each: no address is shown to the other
+        send_mail(subject, body, None, [address], fail_silently=True)

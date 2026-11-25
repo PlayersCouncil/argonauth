@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+{% load admin_urls i18n %}
+{% comment %}
+    One page for each thing an admin does to an account from its page (Remove Two-Factor,
+    Replace Email Address, Remove Connected Login, Change Username): what it does, what to
+    check first, the form with its required reason, and the button. The form's class gives
+    it the layout that fits a phone (argonauth-admin.css).
+{% endcomment %}
+{% block breadcrumbs %}
+    <div class="breadcrumbs">
+        <a href="{% url 'admin:index' %}">Home</a>
+        &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+        &rsaquo; <a href="{% url opts|admin_urlname:'change' original.pk %}">{{ original }}</a>
+        &rsaquo; {{ button }}
+    </div>
+{% endblock %}
+{% block content %}
+    {% block explain %}{% endblock %}
+    <form method="post" class="{% block form_class %}admin-action{% endblock %}">
+        {% csrf_token %}
+        {{ form.as_div }}
+        <div class="submit-row">
+            <input type="submit" class="default" value="{{ button }}">
+            {# A real button to look at, not dark text on a dark page (M-14) #}
+            <a href="{% url opts|admin_urlname:'change' original.pk %}" class="button cancel-button">{% translate "Cancel" %}</a>
+        </div>
+    </form>
+{% endblock %}
