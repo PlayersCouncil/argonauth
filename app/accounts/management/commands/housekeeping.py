@@ -2,14 +2,16 @@
 what anyone can do; it removes rows that have already stopped meaning anything."""
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.cache import cache
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
+from django.db.models import Q
 from django.utils import timezone
 
 from allauth.idp.oidc.models import Token
 
-from accounts.models import ReservedName
+from accounts.models import AccountEvent, ReservedName
 from argonauth import ratelimit
 
 # The Link API log keeps every link made, refused or removed for good. What it also
@@ -17,9 +19,22 @@ from argonauth import ratelimit
 # calls that failed to authenticate; those are kept this long.
 LINK_LOG_NOISE_KEPT = timedelta(days=90)
 
+# Lines of an account's log that record what an admin did to the account, kept for as long
+# as the account (the rest go after ACCOUNT_LOG_KEPT, a setting). An admin action's kind
+# ends in "_by_admin"; enabling, disabling and renaming are only ever done by an admin.
+ADMIN_ACTION_KINDS = ("enabled", "disabled", "username_changed")
+
+
+ADMIN_ACTIONS = Q(kind__endswith="_by_admin") | Q(kind__in=ADMIN_ACTION_KINDS)
+
+
+def prune(rows, older_than, field="at"):
+    """Delete the rows (a queryset) from before `older_than` ago; returns how many went."""
+    return rows.filter(**{f"{field}__lt": timezone.now() - older_than}).delete()[0]
+
 
 class Command(BaseCommand):
-    help = "Delete expired sessions, app tokens, rate-limit state and username holds, and old Link API look-ups"
+    help = "Delete expired sessions, app tokens, rate-limit state and username holds, old Link API look-ups and old account-log lines"
 
     def handle(self, *args, **options):
         call_command("clearsessions")
@@ -29,10 +44,10 @@ class Command(BaseCommand):
         cached = cache.delete_expired() if hasattr(cache, "delete_expired") else 0
         from links.models import LinkEvent
 
-        noise, _ = LinkEvent.objects.filter(
-            action__in=("auth", "lookup"), at__lt=timezone.now() - LINK_LOG_NOISE_KEPT
-        ).delete()
+        noise = prune(LinkEvent.objects.filter(action__in=("auth", "lookup")), LINK_LOG_NOISE_KEPT)
+        account_log = prune(AccountEvent.objects.exclude(ADMIN_ACTIONS), settings.ACCOUNT_LOG_KEPT)
         self.stdout.write(
             f"housekeeping: expired sessions cleared; {tokens} expired token(s), {holds} lapsed name hold(s), "
-            f"{counters + cached} expired limit row(s), {noise} old Link API look-up(s) deleted"
+            f"{counters + cached} expired limit row(s), {noise} old Link API look-up(s), "
+            f"{account_log} old account-log line(s) deleted"
         )
