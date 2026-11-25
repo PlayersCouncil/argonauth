@@ -87,7 +87,7 @@ def replace_email(user, new, by, reason):
             raise _taken(emails.verified_owner(new)) from None
         user.email = new
         user.save(update_fields=["email"])
-        signout.everywhere(user)
+        signout.everywhere(user, signout.EMAIL_REPLACED)
         notices.note(user, notices.ACCOUNT)  # the other sites keep a copy of the address
         record(
             user, "email_replaced_by_admin",
@@ -127,7 +127,7 @@ def remove_connected_login(user, account, by, reason):
             )
         name, uid = provider_name(account), account.uid
         account.delete()  # its provider tokens go with it
-        signout.everywhere(user)
+        signout.everywhere(user, signout.LOGIN_REMOVED)
         record(user, "login_removed_by_admin", _line(by, f"{name} ({uid})", reason, signed_out=True))
     tell(
         user,
@@ -211,7 +211,7 @@ def delete_account(user):
         if Link.objects.filter(user=user).exists():
             raise ValidationError(_("This account has links: unlink them first."))
         _note_for_restores(user)
-        signout.everywhere(user)
+        signout.everywhere(user, signout.DELETED)
         notices.note(user, notices.ERASED)  # to the other sites a deleted account is an erased one
         Item.objects.filter(subject=user).delete()
         user.delete()

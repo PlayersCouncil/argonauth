@@ -108,10 +108,15 @@ class SignedOutElsewhereMiddleware:
         was_in = request.user.is_authenticated
         told = marked and not was_in and request.method == "GET" and not request.path.startswith(self.SKIP)
         if told:
-            # A form sent from such a browser (a GET is what follows it) waits until then
+            # A form sent from such a browser (a GET is what follows it) waits until then.
+            # Signed out by an admin's remedy, switching off or deleting: told that cause
+            # (accounts/signout.py, audit U4-06); otherwise a password change or another browser.
+            from . import signout
+
             messages.info(
                 request,
-                _("You were signed out, because your password was changed or this browser was signed out from another one. Sign in again to carry on."),
+                signout.why_signed_out(request)
+                or _("You were signed out, because your password was changed or this browser was signed out from another one. Sign in again to carry on."),
             )
         response = self.get_response(request)
         if request.user.is_authenticated:
