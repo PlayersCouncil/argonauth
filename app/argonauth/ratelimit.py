@@ -11,8 +11,8 @@ import hashlib
 import ipaddress
 from datetime import timedelta
 
-from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db import IntegrityError, models, transaction
+from django.db.models import Case, F, Value, When
 from django.utils import timezone
 
 
@@ -105,6 +105,97 @@ def hold(scope, key, seconds):
             return
         except IntegrityError:
             continue
+
+
+# --- Claimed before the work: one attempt taken in one statement ------------------------
+# For counts that must hold against a burst of simultaneous requests even though the
+# thing they limit is slow (a password hash). `claim` takes the attempt first, in one
+# compare-and-set on the row: it adds one to the count and sets the hold that follows from
+# the new count, and it is refused, counting nothing, while a hold runs. Of four requests
+# sent together, each sees what the others took. (Third audit pass Q-01: the wait was read
+# before the hash and written after it, so four at once were all checked.)
+
+CLAIM_TRIES = 12  # each round of a compare-and-set lets at least one request through
+
+
+class Claim:
+    """One use taken by `claim`: enough to give it back (`undo`)."""
+
+    refused = 0.0
+
+    def __init__(self, name, count, before, held):
+        self.name, self.count, self.before, self.held = name, count, before, held
+
+    def __repr__(self):
+        return f"<Claim {self.count} held={self.held}>"
+
+
+class Refused:
+    """`claim` refused: a hold runs, for `refused` more seconds. Nothing was counted."""
+
+    def __init__(self, seconds):
+        self.refused = max(seconds, 0.001)
+
+
+def claim(scope, key, period, wait):
+    """Take one use of (scope, key), or be refused while its hold runs.
+
+    The count lasts `period` seconds from the first use. `wait(count, seconds_left)` says
+    how many seconds the use numbered `count` holds (scope, key) for (0: none), where
+    `seconds_left` is what remains of the period. Returns a Claim, or a Refused; a row
+    that cannot be claimed after CLAIM_TRIES rounds of others winning is refused for a
+    second rather than counted loosely."""
+    name = _name(scope, key)
+    for _ in range(CLAIM_TRIES):
+        now = timezone.now()
+        row = _counts().filter(name=name).values_list("count", "expires", "held_until").first()
+        if row is None:
+            held = _until(now, wait(1, period))
+            try:
+                with transaction.atomic():
+                    _counts().create(name=name, count=1, expires=now + timedelta(seconds=period), held_until=held)
+                return Claim(name, 1, None, held)
+            except IntegrityError:  # another request made the row first: claim on it
+                continue
+        count, expires, before = row
+        if before is not None and before > now:
+            return Refused((before - now).total_seconds())
+        if expires <= now:  # the period is over: counting starts again
+            new_count, new_expires = 1, now + timedelta(seconds=period)
+        else:
+            new_count, new_expires = count + 1, expires
+        held = _until(now, wait(new_count, (new_expires - now).total_seconds()))
+        taken = _counts().filter(name=name, count=count, expires=expires, held_until=before).update(
+            count=new_count, expires=new_expires, held_until=held
+        )
+        if taken:
+            return Claim(name, new_count, before, held)
+    return Refused(1.0)
+
+
+def _until(now, seconds):
+    return now + timedelta(seconds=seconds) if seconds > 0 else None
+
+
+def undo(taken):
+    """Give back a use taken by `claim`, and the hold it set if no later use replaced it."""
+    rows = _counts().filter(name=taken.name, count__gt=0)
+    if taken.held is None:
+        rows.update(count=F("count") - 1)
+    else:
+        rows.update(
+            count=F("count") - 1,
+            held_until=Case(
+                When(held_until=taken.held, then=Value(taken.before, output_field=models.DateTimeField())),
+                default=F("held_until"),
+            ),
+        )
+
+
+def held_for(scope, key):
+    """Seconds left of the hold on (scope, key) set by `claim`; 0 if none runs."""
+    until = _counts().filter(name=_name(scope, key)).values_list("held_until", flat=True).first()
+    return max(0.0, (until - timezone.now()).total_seconds()) if until else 0.0
 
 
 def clear(scope, key):

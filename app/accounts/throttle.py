@@ -1,8 +1,9 @@
 """Wrong passwords: a wait that grows, in place of a lockout.
 
 Everywhere a password is checked (sign-in, "Confirm It's You", the old-password box on
-Change Password, the "you already have an account" page) goes through the adapter's
-`authenticate`, and that asks here first.
+Change Password, the "you already have an account" page, the password on a confirmation
+link opened elsewhere) goes through the adapter's `authenticate`, and that takes an
+attempt here first (`begin`), before any hashing.
 
 - The first few wrong passwords cost nothing. After that each one must wait before the
   next try: 1 second, then 2, 4, 8 ... up to a minute. The right password after the wait
@@ -16,6 +17,18 @@ Change Password, the "you already have an account" page) goes through the adapte
   which one was that account's.)
 - Behind that, a much looser count of wrong passwords for one name from everywhere, so
   that guessing from many addresses is also bounded.
+- A browser that has signed in to the account before, or is signed in to it now, has a
+  wait of its own in place of those two, on the same schedule (accounts/recognised.py,
+  Ketura's Decision 8 on the third audit pass): what strangers do to the name does not
+  shut its owner out of a browser the owner has used.
+- Per network address, whoever for: a count of wrong passwords (shared by everyone behind
+  one router, so short and loose, and it says so when it refuses), and a looser count of
+  every password check, right or wrong, so that one address cannot keep the four worker
+  threads hashing (third pass Q-09).
+- Each count is claimed before the hash, in one statement (argonauth/ratelimit.py, `claim`):
+  of requests sent together, each sees the attempts the others took, so a burst is checked
+  no faster than one request at a time would be (third pass Q-01). A right password gives
+  its claims back.
 - While a wait runs the answer is an immediate "try again in N seconds". The attempt is
   neither hashed nor counted, and no request is ever held open: there are four worker
   threads, and a sleeping request would take one.
@@ -28,9 +41,23 @@ from django.conf import settings
 
 from argonauth import ratelimit
 
-FAILS, WAIT = "password-wrong", "password-wait"
-FAILS_ANYWHERE, WAIT_ANYWHERE = "password-wrong-anywhere", "password-wait-anywhere"
+from . import recognised
+
+FAILS = "password-wrong"  # a name from one address
+FAILS_ANYWHERE = "password-wrong-anywhere"  # a name from everywhere
+OWN = "password-wrong-own"  # a recognised browser, or a signed-in session, at its own account
 FROM_ADDRESS = "login-failed"  # wrong passwords from one network address, whoever for
+CHECKS = "password-checks"  # every password check from one network address
+NAME_SCOPES = (FAILS, FAILS_ANYWHERE, OWN)
+
+
+class Waiting(Exception):
+    """Refused before any hashing: try again in `seconds`. `network` when it is the
+    network address's count, not the name's."""
+
+    def __init__(self, seconds, network=False):
+        super().__init__(seconds)
+        self.seconds, self.network = seconds, network
 
 
 def identifier(credentials):
@@ -43,8 +70,12 @@ def identifier(credentials):
     return str(typed).strip().lower()
 
 
+def _place(request):
+    return ratelimit.address_key(ratelimit.client_ip(request))
+
+
 def _here(request, name):
-    return f"{name}\0{ratelimit.address_key(ratelimit.client_ip(request))}"
+    return f"{name}\0{_place(request)}"
 
 
 def wait_for(wrong_so_far):
@@ -53,39 +84,100 @@ def wait_for(wrong_so_far):
     return 0 if over < 0 else min(settings.PASSWORD_WAIT_MAX, 2 ** over)
 
 
+def _growing(count, _left):
+    return wait_for(count)
+
+
+def _anywhere(count, _left):
+    return settings.PASSWORD_WAIT_MAX if count > settings.PASSWORD_WRONG_ANYWHERE[0] else 0
+
+
+def _to_the_end(limit):
+    # The use that reaches the limit holds the rest of the period
+    return lambda count, left: left if count >= limit else 0
+
+
+def _plan(request, credentials):
+    """The counts one password check takes, in order: (scope, key, period, wait, on a
+    right password: "clear" | "undo" | "keep")."""
+    name = identifier(credentials)
+    own = recognised.key_for(request, name)
+    if own:
+        names = [(OWN, own, settings.PASSWORD_WRONG_MEMORY, _growing, "clear")]
+    else:
+        limit, period = settings.PASSWORD_WRONG_ANYWHERE
+        names = [
+            (FAILS, _here(request, name), settings.PASSWORD_WRONG_MEMORY, _growing, "clear"),
+            (FAILS_ANYWHERE, name, period, _anywhere, "undo"),
+        ]
+    place = _place(request)
+    wrong_limit, wrong_period = settings.LOGIN_FAILURES_PER_ADDRESS
+    checks_limit, checks_period = settings.PASSWORD_CHECKS_PER_ADDRESS
+    return names + [
+        (FROM_ADDRESS, place, wrong_period, _to_the_end(wrong_limit), "undo"),
+        (CHECKS, place, checks_period, _to_the_end(checks_limit), "keep"),
+    ]
+
+
+class Attempt:
+    """One password check, its counts taken. Call `right()` or `wrong()` after the hash."""
+
+    def __init__(self, taken):
+        self.taken = taken  # [(scope, key, on_right, Claim)]
+
+    def right(self):
+        for scope, key, on_right, claimed in self.taken:
+            if on_right == "clear":
+                ratelimit.clear(scope, key)
+            elif on_right == "undo":
+                ratelimit.undo(claimed)
+
+    def wrong(self):
+        """Every count stands. Returns the whole seconds before the next try of this name
+        from here, if this one started a wait (0 if not), so that the page can say so now."""
+        return math.ceil(max([ratelimit.held_for(scope, key) for scope, key, _, _ in self.taken if scope in NAME_SCOPES] or [0]))
+
+
+def begin(request, credentials):
+    """Take an attempt at a password check, before any hashing: an Attempt, or Waiting
+    raised with nothing counted."""
+    taken = []
+    for scope, key, period, wait, on_right in _plan(request, credentials):
+        claimed = ratelimit.claim(scope, key, period, wait)
+        if isinstance(claimed, ratelimit.Refused):
+            for _, _, _, earlier in taken:
+                ratelimit.undo(earlier)
+            if scope in NAME_SCOPES:
+                # The longest of the name's holds, so that the N said is the one that matters
+                seconds = max([claimed.refused] + [ratelimit.held_for(s, k) for s, k, _, _ in taken])
+                raise Waiting(math.ceil(seconds))
+            raise Waiting(math.ceil(claimed.refused), network=True)
+        taken.append((scope, key, on_right, claimed))
+    return Attempt(taken)
+
+
+# --- For looking, not deciding ----------------------------------------------------------
+# What a browser that is not recognised would be told now, without taking anything.
+
 def seconds_to_wait(request, credentials):
     """Whole seconds before this name may be tried again from here; 0 for now."""
     name = identifier(credentials)
-    left = max(ratelimit.seconds_left(WAIT, _here(request, name)), ratelimit.seconds_left(WAIT_ANYWHERE, name))
-    return math.ceil(left)
+    return math.ceil(max(ratelimit.held_for(FAILS, _here(request, name)), ratelimit.held_for(FAILS_ANYWHERE, name)))
 
 
 def network_seconds_to_wait(request):
-    """Whole seconds before anyone at this network address may try a password again: it
-    has sent too many wrong ones, for whatever names. 0 for now."""
-    key = ratelimit.address_key(ratelimit.client_ip(request))
-    limit, _period = settings.LOGIN_FAILURES_PER_ADDRESS
-    return math.ceil(ratelimit.seconds_left(FROM_ADDRESS, key)) if ratelimit.blocked(FROM_ADDRESS, key, limit, _period) else 0
+    """Whole seconds before anyone at this network address may try a password again; 0 for now."""
+    place = _place(request)
+    return math.ceil(max(ratelimit.held_for(FROM_ADDRESS, place), ratelimit.held_for(CHECKS, place)))
 
 
 def wrong(request, credentials):
-    """A wrong password was given. Counted the same whether or not the name is anyone's."""
-    name = identifier(credentials)
-    count = ratelimit.hit(FAILS, _here(request, name), settings.PASSWORD_WRONG_MEMORY)
-    wait = wait_for(count if count is not None else 10**6)
-    if wait:
-        ratelimit.hold(WAIT, _here(request, name), wait)
-    limit, period = settings.PASSWORD_WRONG_ANYWHERE
-    if not ratelimit.allow(FAILS_ANYWHERE, name, limit, period):
-        ratelimit.hold(WAIT_ANYWHERE, name, settings.PASSWORD_WAIT_MAX)
-    ratelimit.allow(FROM_ADDRESS, ratelimit.address_key(ratelimit.client_ip(request)), *settings.LOGIN_FAILURES_PER_ADDRESS)
-
-
-def right(request, credentials):
-    """The right password: the count for this name from here starts again."""
-    name = identifier(credentials)
-    ratelimit.clear(FAILS, _here(request, name))
-    ratelimit.clear(WAIT, _here(request, name))
+    """A wrong password, counted as a check would count it (refused and uncounted while a
+    wait runs). Returns the seconds the next try must wait."""
+    try:
+        return begin(request, credentials).wrong()
+    except Waiting as waiting:
+        return waiting.seconds
 
 
 def forget(request, user):
@@ -98,6 +190,4 @@ def forget(request, user):
     for name in names:
         if request is not None:
             ratelimit.clear(FAILS, _here(request, name))
-            ratelimit.clear(WAIT, _here(request, name))
         ratelimit.clear(FAILS_ANYWHERE, name)
-        ratelimit.clear(WAIT_ANYWHERE, name)

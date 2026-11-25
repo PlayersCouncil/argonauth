@@ -120,6 +120,7 @@ MIDDLEWARE = [
     "accounts.middleware.AccountLanguageMiddleware",
     "accounts.middleware.StalePendingSignInMiddleware",
     "accounts.middleware.AnonymousSessionMiddleware",
+    "accounts.middleware.RecognisedBrowserMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "accounts.middleware.SignedOutElsewhereMiddleware",
     "argonauth.middleware.StaffTwoFactorMiddleware",
@@ -256,21 +257,37 @@ ACCOUNT_RATE_LIMITS = {
     "confirm_email": f"1/{RESEND_SECONDS}s/key",
 }
 
-# Wrong passwords (accounts/throttle.py). The first few for a name from one network address
-# cost nothing; each one after that must wait before the next try: 1 second, 2, 4 ... up to
-# PASSWORD_WAIT_MAX. The count is forgotten PASSWORD_WRONG_MEMORY seconds after the first
-# wrong one, or at once when the right password is given.
+# --- Wrong passwords (accounts/throttle.py, accounts/recognised.py) -------------------
+# Every count here is taken before the password is hashed, so that requests sent together
+# cannot slip past it.
+# The first few wrong passwords for a name from one network address cost nothing; each one
+# after that must wait before the next try: 1 second, 2, 4 ... up to PASSWORD_WAIT_MAX. The
+# count is forgotten PASSWORD_WRONG_MEMORY seconds after the first wrong one, or at once
+# when the right password is given.
 PASSWORD_FREE_TRIES = 3
 PASSWORD_WAIT_MAX = 60
 PASSWORD_WRONG_MEMORY = 60 * 60
 # The backstop against guessing at one name from many addresses (limit, seconds): past
-# this, the name waits PASSWORD_WAIT_MAX between tries from anywhere. Far above what one
-# person mistyping could reach.
+# this, the name waits PASSWORD_WAIT_MAX between tries from anywhere, except from a browser
+# recognised for the account. Far above what one person mistyping could reach.
 PASSWORD_WRONG_ANYWHERE = (100, 60 * 60)
 # Wrong passwords from one address, whoever they were aimed at (limit, seconds): against
 # trying a few passwords on each of many names. Everyone behind that address shares it,
-# so it is loose, short, and says so when it refuses.
-LOGIN_FAILURES_PER_ADDRESS = (20 * RATE_LIMIT_SCALE, 60)
+# so it says so when it refuses.
+LOGIN_FAILURES_PER_ADDRESS = (10 * RATE_LIMIT_SCALE, 60)
+# Password checks of any outcome from one address (limit, seconds), so that one address
+# cannot keep the server busy hashing (right passwords at Change Password, over accounts of
+# its own). A room full of people signing in at once makes a few dozen a minute.
+PASSWORD_CHECKS_PER_ADDRESS = (60 * RATE_LIMIT_SCALE, 60)
+# A browser that has completed a sign-in is recognised for that account (accounts/recognised.py):
+# its own wait in place of the name's. How long its cookie lasts (renewed at each sign-in;
+# RECOGNISED_COOKIE_NAME is with the other cookie names), how many one account keeps, and
+# how long an unused one is kept.
+RECOGNISED_COOKIE_AGE = 365 * 24 * 60 * 60
+RECOGNISED_PER_ACCOUNT = 10
+RECOGNISED_KEPT_UNUSED = 365 * 24 * 60 * 60
+# --- end of wrong passwords ----------------------------------------------------------
+
 # Which proofs "enter your password again" accepts, pinned so that an allauth upgrade
 # cannot add one. The emailed code is only for accounts with no password: accounts/adapter.py.
 ACCOUNT_REAUTHENTICATION_METHODS = ["password", "code", "mfa"]
@@ -449,6 +466,8 @@ LANGUAGE_COOKIE_NAME = f"{_cookie}language" if _cookie else "django_language"
 # Says only "someone is signed in in this browser", so that a browser signed out from
 # elsewhere can be told why (accounts/middleware.py, SignedOutElsewhereMiddleware)
 SIGNED_IN_COOKIE_NAME = f"{_host_only}{_cookie}signed_in"
+# A browser that has signed in to an account before (accounts/recognised.py); outlives sign-out
+RECOGNISED_COOKIE_NAME = f"{_host_only}{_cookie}recognised"
 SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
 # A session nobody has signed in to (someone part-way through signing in or up, or a
 # stranger who pressed a "Log in with" button) is kept only this long (audit R-09)

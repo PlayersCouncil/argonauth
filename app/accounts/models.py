@@ -109,3 +109,17 @@ class RateCount(models.Model):
     name = models.CharField(max_length=64, unique=True)  # a digest of what is being counted
     count = models.PositiveIntegerField(default=1)
     expires = models.DateTimeField(db_index=True)
+    # Until when nothing more may be counted here (ratelimit.claim): the wait after a wrong
+    # password, kept in the same row as its count so that both change in one statement
+    held_until = models.DateTimeField(null=True, blank=True)
+
+
+class RecognisedBrowser(models.Model):
+    """A browser that has completed a sign-in to the account (Ketura's Decision 8 on the
+    third audit pass; accounts/recognised.py). Only a digest of the browser's token is
+    kept. It changes which wait a password check from that browser meets, and nothing else."""
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="recognised_browsers")
+    digest = models.CharField(max_length=64, unique=True)
+    made = models.DateTimeField()
+    last_used = models.DateTimeField(db_index=True)

@@ -117,3 +117,21 @@ class SignedOutElsewhereMiddleware:
         elif told or (marked and was_in):  # told, or signed out here and now
             response.delete_cookie(name, samesite="Lax")
         return response
+
+
+class RecognisedBrowserMiddleware:
+    """Writes the cookie of a browser that has just completed a sign-in (accounts/recognised.py).
+    The sign-in itself is noticed from Django's user_logged_in signal, which has no response
+    to put a cookie on."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        user = getattr(request, "argonauth_recognise", None)
+        if user is not None and user.is_authenticated and user.is_active:
+            from . import recognised
+
+            recognised.remember(request, response, user)
+        return response

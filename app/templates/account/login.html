@@ -18,9 +18,8 @@
             {{ redirect_field }}
         {% endslot %}
         {% slot actions %}
-            {% element button type="submit" tags="prominent,login" %}
-                {% trans "Sign In" %}
-            {% endelement %}
+            {% comment %} Waits out a wait on wrong passwords, counting down with the sentence that gives it (static/argonauth.js) {% endcomment %}
+            {% with wait=request.argonauth_password_wait %}<button type="submit" class="button prominent"{% if wait %} data-countdown="{{ wait.seconds }}" data-countdown-words="{{ wait.words }}"{% endif %}>{% trans "Sign In" %}</button>{% endwith %}
         {% endslot %}
     {% endelement %}
     {% if SOCIALACCOUNT_ENABLED %}

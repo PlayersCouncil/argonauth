@@ -4,7 +4,8 @@
 
 For after a secret key has leaked (deploy/README.md, "Changing The Secret Keys"), or
 anything else that means no session open now can be trusted. Deletes every signed-in
-session (and the "where you're signed in" list) and every token issued to an app. People
+session (and the "where you're signed in" list), every token issued to an app, and every
+recognised browser (accounts/recognised.py). People
 keep their accounts, passwords and second factors; they sign in again. Apps keep their own
 sessions, which this cannot reach.
 """
@@ -14,6 +15,8 @@ from django.db import transaction
 
 from allauth.idp.oidc.models import Token
 from allauth.usersessions.models import UserSession
+
+from accounts import recognised
 
 
 class Command(BaseCommand):
@@ -30,4 +33,8 @@ class Command(BaseCommand):
             sessions = Session.objects.all().delete()[0]
             UserSession.objects.all().delete()
             tokens = Token.objects.all().delete()[0]
-        self.stdout.write(f"end_all_sessions: {sessions} session(s) ended, {tokens} app token(s) deleted. Everybody signs in again.")
+            browsers = recognised.forget_all()
+        self.stdout.write(
+            f"end_all_sessions: {sessions} session(s) ended, {tokens} app token(s) deleted, "
+            f"{browsers} recognised browser(s) forgotten. Everybody signs in again."
+        )

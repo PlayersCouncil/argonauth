@@ -12,6 +12,7 @@ from django.utils.translation import ngettext
 from allauth.account.internal.userkit import get_user_by_username
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.core import context as allauth_context
 
 from argonauth.ratelimit import address_key, allow, client_ip
 
@@ -34,13 +35,23 @@ def accounts_signing_in(credentials):
     return found
 
 
+def _seconds(n):
+    return ngettext("%(n)d second", "%(n)d seconds", n) % {"n": n}
+
+
 class AccountAdapter(DefaultAccountAdapter):
     error_messages = {
         **DefaultAccountAdapter.error_messages,
         # allauth's "Too many failed login attempts. Try again later.", where it is shown
         # without passing through validation_error below (wrong emailed codes)
         "too_many_login_attempts": _lazy("Too many tries. Wait a few minutes and try again."),
+        # allauth's "Please type your current password." for a wrong one read as if the box
+        # had been left empty (third pass U3-10)
+        "enter_current_password": _lazy("That isn't your current password."),
     }
+
+    # A wrong password, in each of the forms that check one
+    WRONG_PASSWORD = ("username_password_mismatch", "email_password_mismatch", "incorrect_password", "enter_current_password")
 
     def validation_error(self, code, *args):
         if code == "too_many_login_attempts":
@@ -54,42 +65,67 @@ class AccountAdapter(DefaultAccountAdapter):
             )
             # (also for asking for emailed codes too often, so the words fit both)
             return ValidationError(_("Too many tries. Wait %(time)s and try again.") % {"time": how_long}, code=code)
-        return super().validation_error(code, *args)
+        error = super().validation_error(code, *args)
+        wait = getattr(allauth_context.request, "argonauth_password_wait", None)
+        if code in self.WRONG_PASSWORD and wait:
+            # This wrong password has started a wait: said now, not at the next try (third pass U3-01)
+            return ValidationError(
+                _("%(wrong)s Try again in %(time)s.") % {"wrong": error.message, "time": _seconds(wait["seconds"])}, code=code
+            )
+        return error
 
     # --- Wrong passwords ---------------------------------------------------------
     # A wait that grows with each wrong password, counted by the name typed and where it
     # was typed from: accounts/throttle.py has the rules and the reasons. Every password
     # check on the site comes through `authenticate` here (sign-in; `reauthenticate`, which
-    # "Confirm It's You" and Change Password use; the "you already have an account" page).
+    # "Confirm It's You" and Change Password use; the "you already have an account" page;
+    # the password on a confirmation link opened elsewhere). The attempt is taken before
+    # the hash and given back if the password is right.
     def _wait_error(self, seconds, network=False):
-        how_long = ngettext("%(n)d second", "%(n)d seconds", seconds) % {"n": seconds}
+        how_long = _seconds(seconds)
+        # First of all: this password was not looked at. "Too many wrong passwords" alone
+        # read as "and this one was wrong too", to someone typing the right one (U3-01)
         if network:
             # Said as it is: on a shared connection (a venue, a campus) these were probably
             # someone else's wrong passwords, and "you got it wrong" would be untrue
-            sentence = _("Too many wrong passwords have come from your network. Try again in %(time)s.")
+            sentence = _("We haven't checked that password. Too many wrong passwords have come from your network. Try again in %(time)s.")
         else:
-            sentence = _("Too many wrong passwords. Try again in %(time)s, or use \"Forgot your password?\".")
+            sentence = _("We haven't checked that password. Too many wrong passwords. Try again in %(time)s, or use \"Forgot your password?\".")
         return ValidationError(sentence % {"time": how_long}, code="too_many_login_attempts")
 
+    def _say_wait(self, request, seconds, refused):
+        # For the page: the sentence counts down and the button waits (static/argonauth.js,
+        # button[data-countdown]); on a refusal the password stays in its box (accounts/allauth_forms.py)
+        request.argonauth_password_wait = {
+            "seconds": seconds,
+            # "0 seconds" to "N seconds", in the page's language, for the sentence to count down with
+            "words": "|".join(_seconds(n) for n in range(seconds + 1)),
+            "refused": refused,
+        }
+
     def pre_authenticate(self, request, **credentials):
-        # Refused at once, before any hashing and without being counted. allauth's own
-        # count of failed sign-ins is not used for passwords (so no call to super).
-        seconds = throttle.seconds_to_wait(request, credentials)
-        if seconds:
-            raise self._wait_error(seconds)
-        seconds = throttle.network_seconds_to_wait(request)
-        if seconds:
-            log.warning("Sign-in refused: too many wrong passwords from %s", throttle.ratelimit.address_key(client_ip(request)))
-            raise self._wait_error(seconds, network=True)
+        # Takes the attempt (throttle.begin) or is refused at once, before any hashing and
+        # without anything counted. allauth's own count of failed sign-ins is not used for
+        # passwords (so no call to super).
+        try:
+            self._attempt = throttle.begin(request, credentials)
+        except throttle.Waiting as waiting:
+            self._say_wait(request, waiting.seconds, refused=True)
+            if waiting.network:
+                log.warning("Sign-in refused: too many passwords from %s", address_key(client_ip(request)))
+            raise self._wait_error(waiting.seconds, network=waiting.network)
 
     def authenticate(self, request, **credentials):
+        self._attempt = None
         user = super().authenticate(request, **credentials)
-        if user is not None:
-            throttle.right(request, credentials)
+        if user is not None and self._attempt is not None:
+            self._attempt.right()
         return user
 
     def authentication_failed(self, request, **credentials):
-        throttle.wrong(request, credentials)
+        seconds = self._attempt.wrong() if self._attempt is not None else 0
+        if seconds:
+            self._say_wait(request, seconds, refused=False)
         # In the account log, so that "was that me?" can be answered. Bounded by the waits:
         # once they reach a minute, at most one a minute for each place it is tried from.
         from .events import record
