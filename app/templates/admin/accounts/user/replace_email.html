@@ -1,0 +1,20 @@
+{% extends "admin/accounts/user/action.html" %}
+{% block explain %}
+    <p>
+        For someone whose mailbox is gone. The address you type becomes their only address, marked verified on your
+        word, and every other address on the account is removed. Both the old address and the new one are emailed.
+    </p>
+    <p>Their addresses now:</p>
+    <ul>
+        {% for address in addresses %}
+            <li>{{ address.email }}{% if address.primary %} (primary){% endif %}{% if not address.verified %} (not verified){% endif %}</li>
+        {% empty %}
+            <li>None.</li>
+        {% endfor %}
+    </ul>
+    <p>Before you do this:</p>
+    <ol>
+        <li>They have shown you the account is theirs some other way: from a known Discord account, by voice, or with details only the owner would know.</li>
+        <li>For a staff account: another admin has confirmed it too. Never on email alone.</li>
+    </ol>
+{% endblock %}
