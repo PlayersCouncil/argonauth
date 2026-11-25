@@ -7,6 +7,10 @@
 # An encrypted dump (.sql.gz.gpg) is decrypted with ARGONAUTH_BACKUP_PASSPHRASE_FILE
 # from docker/.env.
 #
+# The dump is decrypted and checked first, into a root-only file beside the backups: if
+# it cannot be decrypted (a wrong passphrase), is not a whole gzip file, or does not look
+# like a complete dump, the script says so and stops with nothing changed.
+#
 # Afterwards nobody is signed in: sessions, app tokens and rate-limit counters are not
 # in a dump, and are emptied here in case the dump is an old one that has them. A
 # session that was signed out, or belonged to a password since changed, must not come
@@ -39,6 +43,32 @@ fi
 DUMP_TIME=$(basename "$DUMP" | sed -n 's/^.*-\([0-9]\{4\}-[0-9][0-9]-[0-9][0-9]\)T\([0-9][0-9]\)\([0-9][0-9]\)Z\.sql\.gz\(\.gpg\)\{0,1\}$/\1T\2:\3/p')
 ERASURES="$ROOT/docker/secrets/erasures.log"
 
+# Decrypted and checked before anything is touched. Kept in a root-only folder, and removed
+# however the script ends: it holds every password hash.
+WORK=$(mkdir -p "$ROOT/backups" && chmod 700 "$ROOT/backups" && mktemp -d "$ROOT/backups/.restore.XXXXXX")
+trap 'rm -rf -- "$WORK"' EXIT
+trap 'exit 1' HUP INT TERM
+PLAIN="$WORK/dump.sql.gz"
+unchanged() { echo "restore: $1" >&2; echo "restore: nothing was changed." >&2; exit 1; }
+case "$DUMP" in
+*.gpg)
+    PASSPHRASE_FILE=$(setting ARGONAUTH_BACKUP_PASSPHRASE_FILE)
+    [ -s "$PASSPHRASE_FILE" ] || unchanged "$DUMP is encrypted and ARGONAUTH_BACKUP_PASSPHRASE_FILE is not set or not readable"
+    gpg --batch --quiet --pinentry-mode loopback --decrypt --passphrase-file "$PASSPHRASE_FILE" --output "$PLAIN" "$DUMP" \
+        || unchanged "$DUMP could not be decrypted with $PASSPHRASE_FILE (the wrong passphrase, or a damaged file)"
+    ;;
+*)
+    cp -- "$DUMP" "$PLAIN" || unchanged "cannot copy $DUMP"
+    ;;
+esac
+chmod 600 "$PLAIN"
+gzip -t "$PLAIN" 2>/dev/null || unchanged "$DUMP is not a whole gzip file (cut short, or not a dump)"
+# backup.sh writes nothing that mariadb-dump did not finish: its last line says so
+gzip -dc "$PLAIN" | tail -n 1 | grep -q '^-- Dump completed' \
+    || unchanged "$DUMP does not end as a complete database dump does (\"-- Dump completed\")"
+gzip -dc "$PLAIN" | grep -q '^CREATE TABLE' \
+    || unchanged "$DUMP has no tables in it"
+
 cat <<WARNING
 
     restore: this replaces the whole database in container $CONTAINER with
@@ -61,19 +91,18 @@ printf 'Type restore to go ahead: '
 read -r answer
 [ "$answer" = restore ] || { echo "restore: not confirmed; nothing changed"; exit 1; }
 
-case "$DUMP" in
-*.gpg)
-    PASSPHRASE_FILE=$(setting ARGONAUTH_BACKUP_PASSPHRASE_FILE)
-    [ -s "$PASSPHRASE_FILE" ] || { echo "restore: $DUMP is encrypted and ARGONAUTH_BACKUP_PASSPHRASE_FILE is not set or not readable" >&2; exit 1; }
-    reader() { gpg --batch --quiet --pinentry-mode loopback --decrypt --passphrase-file "$PASSPHRASE_FILE" "$DUMP" | gzip -dc; } ;;
-*)
-    reader() { gzip -dc "$DUMP"; } ;;
-esac
 DATABASE=$(setting MARIADB_DATABASE argonauth)
-reader | docker exec -i "$CONTAINER" sh -c 'exec mariadb --user=root --password="$MARIADB_ROOT_PASSWORD"'
+# From here the database changes. (The dump was checked above, so a failure now is the
+# database's: it may then hold part of the dump, and the restore must be run again.)
+if ! gzip -dc "$PLAIN" | docker exec -i "$CONTAINER" sh -c 'exec mariadb --user=root --password="$MARIADB_ROOT_PASSWORD"'; then
+    echo "restore: the database refused the dump part-way. It may now hold part of it: fix what" >&2
+    echo "restore: the message above says and run this again. Do not start the app until then." >&2
+    exit 1
+fi
 for table in $EMPTY_TABLES; do
     echo "DELETE FROM \`$DATABASE\`.\`$table\`;"
-done | docker exec -i "$CONTAINER" sh -c 'exec mariadb --user=root --password="$MARIADB_ROOT_PASSWORD"'
+done | docker exec -i "$CONTAINER" sh -c 'exec mariadb --user=root --password="$MARIADB_ROOT_PASSWORD"' \
+    || { echo "restore: the dump is in, but emptying the session tables failed: run this again before starting the app" >&2; exit 1; }
 echo "restore: done; nobody is signed in."
 
 # The erasures made since the dump, to be made again before anyone can use those accounts
@@ -101,5 +130,12 @@ else
     echo "restore: $ERASURES is missing, so the erasures made since the dump cannot be listed."
     echo "restore: Check the admin's account log and the requests you answered (deploy/README.md, \"Restoring\")."
 fi
+# Second factors in the dump are sealed under the ARGONAUTH_MFA_KEY in force when it was made
+echo
+echo "restore: If ARGONAUTH_MFA_KEY has been changed since this dump was made, two-factor sign-in"
+echo "restore: cannot read the restored rows. Before starting the app, put the key that was in force"
+echo "restore: then into ARGONAUTH_MFA_KEY_OLD in docker/.env; once it is up, run"
+echo "restore:     docker exec $APP python manage.py reencrypt_second_factors"
+echo "restore: and then empty ARGONAUTH_MFA_KEY_OLD again (deploy/README.md, \"Restoring\")."
 echo
 echo "restore: Start the app:  docker compose up -d"

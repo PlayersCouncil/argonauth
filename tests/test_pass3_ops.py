@@ -291,3 +291,93 @@ def test_gunicorn_logs_no_secret_however_the_link_is_encoded(raw, path, query, l
 
     line = access_log_format % __import__("collections").defaultdict(lambda: "-", atoms)
     assert atoms["r"] == logged and "SEKRIT" not in line and "SEKRIT" not in atoms["U"] + atoms["q"], line
+
+
+# --- Q-21, Q-22: restore ---------------------------------------------------------------------------
+
+import gzip  # noqa: E402
+
+DUMP_SQL = b"CREATE TABLE t (i int);\nINSERT INTO t VALUES (1);\n-- Dump completed on 2026-12-01  3:30:00\n"
+
+
+@pytest.fixture
+def restore_bed(tmp_path):
+    """A checkout copy with a stand-in docker that records every call and what it was fed."""
+    root = tmp_path / "argonauth"
+    shutil.copytree(REPO / "deploy", root / "deploy")
+    (root / "docker" / "secrets").mkdir(parents=True)
+    (root / "backups").mkdir()
+    shims = tmp_path / "bin"
+    shims.mkdir()
+    calls = tmp_path / "docker-calls"
+    (shims / "docker").write_text(
+        f'#!/bin/sh\necho "$@" >> {calls}\ncase "$1" in ps) exit 0;; inspect) exit 1;; exec) cat >> {calls}; exit 0;; esac\nexit 1\n')
+    (shims / "docker").chmod(0o755)
+    right = tmp_path / "right"
+    right.write_text("the-right-passphrase\n")
+    env = {**os.environ, "PATH": f"{shims}:{os.environ['PATH']}", "GNUPGHOME": str(tmp_path)}
+
+    def make(name, plain, encrypt=False):
+        dump = root / "backups" / name
+        if encrypt:
+            source = tmp_path / "plain.sql.gz"
+            source.write_bytes(plain)
+            subprocess.run(["gpg", "--batch", "--quiet", "--pinentry-mode", "loopback", "--symmetric", "--passphrase-file",
+                            str(right), "--output", str(dump), str(source)], check=True, env=env)
+        else:
+            dump.write_bytes(plain)
+        return dump
+
+    def run(dump, passphrase=right):
+        (root / "docker" / ".env").write_text(
+            f"ARGONAUTH_SITE_URL=https://auth.example.test\nARGONAUTH_BACKUP_PASSPHRASE_FILE={passphrase}\n")
+        done = subprocess.run(["sh", str(root / "deploy" / "restore.sh"), str(dump)], input="restore\n",
+                              capture_output=True, text=True, env=env)
+        fed = calls.read_text() if calls.exists() else ""
+        calls.unlink(missing_ok=True)
+        return done, fed
+
+    return root, tmp_path, make, run
+
+
+needs_gpg = pytest.mark.skipif(shutil.which("gpg") is None, reason="needs gpg")
+
+
+@needs_sh
+@needs_gpg
+def test_a_dump_that_cannot_be_decrypted_changes_nothing_and_says_so(restore_bed):
+    root, tmp, make, run = restore_bed
+    dump = make("argonauth-2026-12-01T0330Z.sql.gz.gpg", gzip.compress(DUMP_SQL), encrypt=True)
+    wrong = tmp / "wrong"
+    wrong.write_text("not-the-passphrase\n")
+    done, fed = run(dump, passphrase=wrong)
+    assert done.returncode != 0 and "could not be decrypted" in done.stderr and "nothing was changed" in done.stderr
+    assert "restore: done" not in done.stdout
+    assert "exec" not in fed  # the database was never touched, and sessions were not emptied
+    assert not list((root / "backups").glob(".restore.*"))  # the decrypted copy is gone
+
+
+@needs_sh
+@pytest.mark.parametrize("plain, why", [
+    (gzip.compress(DUMP_SQL)[:-12], "not a whole gzip file"),
+    (b"not gzip at all", "not a whole gzip file"),
+    (gzip.compress(b"CREATE TABLE t (i int);\nINSERT INTO t VALUES (1"), "does not end as a complete database dump does"),
+    (gzip.compress(b"hello\n-- Dump completed\n"), "has no tables in it"),
+])
+def test_a_dump_that_is_cut_short_or_is_not_a_dump_changes_nothing(restore_bed, plain, why):
+    root, tmp, make, run = restore_bed
+    done, fed = run(make("argonauth-2026-12-01T0330Z.sql.gz", plain))
+    assert done.returncode != 0 and why in done.stderr and "nothing was changed" in done.stderr
+    assert "exec" not in fed and "restore: done" not in done.stdout
+
+
+@needs_sh
+@needs_gpg
+def test_a_good_dump_is_restored_and_the_second_factor_key_is_mentioned(restore_bed):
+    root, tmp, make, run = restore_bed
+    done, fed = run(make("argonauth-2026-12-01T0330Z.sql.gz.gpg", gzip.compress(DUMP_SQL), encrypt=True))
+    assert done.returncode == 0, done.stderr
+    assert "restore: done; nobody is signed in." in done.stdout
+    assert DUMP_SQL.decode() in fed and "DELETE FROM `argonauth`.`django_session`;" in fed
+    assert "ARGONAUTH_MFA_KEY_OLD" in done.stdout and "docker exec argonauth python manage.py reencrypt_second_factors" in done.stdout
+    assert not list((root / "backups").glob(".restore.*"))
