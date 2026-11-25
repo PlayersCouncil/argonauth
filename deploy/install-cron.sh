@@ -31,7 +31,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # 04:10  Delete accounts that never verified an email address in 7 days
 10 4 * * *  root  docker exec $APP python manage.py prune_unverified >> $LOG 2>&1
 
-# 04:20  Delete expired sessions, app tokens, rate-limit rows and username holds, and old Link API look-ups
+# 04:20  Delete expired sessions, app tokens, rate-limit and cache rows and username holds, old Link API look-ups and old account-log lines
 20 4 * * *  root  docker exec $APP python manage.py housekeeping >> $LOG 2>&1
 CRON
 }
