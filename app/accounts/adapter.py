@@ -126,6 +126,18 @@ class AccountAdapter(DefaultAccountAdapter):
         return super().save_user(request, user, form, commit=commit)
 
     def add_message(self, request, level, message_template=None, *args, **kwargs):
+        if message_template == "account/messages/email_confirmation_sent.txt":
+            # allauth's "Confirmation email sent to X.", added exactly when its one-a-minute
+            # limit let a verification mail go, for an address with an owner and one without
+            # alike: noted, for the waiting page to say what happened (accounts/verification.py).
+            # Shown only on Email Addresses. Everywhere else the page that follows says it in the
+            # site's own words, once: shown as well, it was a second notice after Send Again
+            # for a new address and none for a registered one (U2-11, Q-05), and it said
+            # "sent" under "No email was sent" when the day's allowance held the mail back (Q-10).
+            if request is not None:
+                request.argonauth_verification_attempted = True
+            if request is None or getattr(request, "argonauth_mail_held", False) or request.path != reverse("account_email"):
+                return
         # "Successfully signed in as frodo" is for someone arriving at their own pages.
         # On the way through to an app nobody sees it; it then turned up days later on
         # some unrelated page (audit U-06).
@@ -135,6 +147,10 @@ class AccountAdapter(DefaultAccountAdapter):
             # ...including someone who registered on the way in and has just confirmed
             # their address, by the code or by the link in the same browser
             if asking_app(request) or verification.app_ahead(request):
+                return
+            # ...and someone whose next page is the confirmation link's own, which says both
+            # (accounts/views.py, ConfirmEmail)
+            if getattr(request, "argonauth_link_page_says_it", False):
                 return
         super().add_message(request, level, message_template, *args, **kwargs)
 
@@ -180,11 +196,10 @@ class AccountAdapter(DefaultAccountAdapter):
                 log.warning(
                     "Not sending %s: %s has caused too much mail today", template_prefix, address_key(client_ip(request))
                 )
-                messages.warning(request, _(
-                    "No email was sent: too many have been asked for from your network today. "
-                    "Try again tomorrow or from another connection, or write to %(contact)s."
-                ) % {"contact": settings.CONTACT_EMAIL})
+                self._held_back(request, template_prefix)
                 return
+            if request is not None and hasattr(request, "session"):
+                request.session.pop(self.HELD_BACK, None)
             if template_prefix in self.NEVER_WANTED_TWICE and not allow("mail-unwanted", email.lower(), *settings.UNWANTED_MAIL_PER_RECIPIENT):
                 return
         if getattr(self, "_code_for_this_mail", ""):
@@ -195,6 +210,43 @@ class AccountAdapter(DefaultAccountAdapter):
                 "app_ahead": verification.app_ahead(request) if request is not None else "",
             }
         super().send_mail(template_prefix, email, context)
+
+    # The mail was held back. The page that follows must then say nothing about one having
+    # been sent (re-check Q-10): the "verify your email" page and the password-reset page say
+    # "No email was sent…" in place of "We have sent…" (their templates read what is noted
+    # here), and allauth's own "Confirmation email sent" is not shown (add_message). Pages
+    # without such a sentence of their own (Email Addresses, the admin) get it as a notice.
+    HELD_BACK = "argonauth_mail_held_back"
+    RESET_MAILS = ("account/email/password_reset_key", "account/email/unknown_account")
+
+    def _held_back(self, request, template_prefix):
+        request.argonauth_mail_held = True
+        if hasattr(request, "session"):
+            request.session[self.HELD_BACK] = "reset" if template_prefix in self.RESET_MAILS else "verify"
+        if request.path == reverse("account_email") or request.path.startswith("/admin/"):
+            messages.warning(request, self.held_back_sentence())
+
+    @staticmethod
+    def held_back_sentence():
+        return _(
+            "No email was sent: too many have been asked for from your network today. "
+            "Try again tomorrow or from another connection, or write to %(contact)s."
+        ) % {"contact": settings.CONTACT_EMAIL}
+
+    def get_email_confirmation_url(self, request, emailconfirmation):
+        """The link in a verification email. On the way into an app, it also carries which
+        app, and whether this email has a code, signed so that it says only what this site
+        put there: opened in another browser, the page then names the way back ("type this
+        email's code in <App>"), and names the app once the address is confirmed. A name to
+        show, never somewhere to go (accounts/views.py, ConfirmEmail; Q-07)."""
+        url = super().get_email_confirmation_url(request, emailconfirmation)
+        client_id = verification.client_ahead(request) if request is not None and hasattr(request, "session") else ""
+        if client_id:
+            from django.utils.http import urlencode
+
+            note = verification.sign_link_app(emailconfirmation.email_address.pk, client_id, bool(getattr(self, "_code_for_this_mail", "")))
+            url = f"{url}?{urlencode({'app': note})}"
+        return url
 
     def send_notification_mail(self, template_prefix, user, context=None, email=None):
         # The security notices name the account they are about (templates/account/email/base_notification.txt)
@@ -225,7 +277,9 @@ class AccountAdapter(DefaultAccountAdapter):
             # The right password, but the address is not verified yet: the page that follows
             # says "we have sent you an email" and nothing about why they are not signed in
             # (audit U-16). Whether a fresh link went out depends on the one-a-minute limit.
-            if getattr(request, "argonauth_verification_mail_sent", False):
+            if getattr(request, "argonauth_mail_held", False):
+                messages.info(request, _("You can't sign in until your email address is confirmed."))
+            elif getattr(request, "argonauth_verification_mail_sent", False):
                 messages.info(request, _("You can't sign in until your email address is confirmed, so we've sent you the link again."))
             else:
                 messages.info(request, _("You can't sign in until your email address is confirmed. Follow the link in the email we sent you."))

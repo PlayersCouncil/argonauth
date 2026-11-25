@@ -2,8 +2,8 @@
 
     {{ browser_code }}
 
-Enter it on the page you have open and you will carry straight on to {{ app }}. It works for {{ minutes }} minutes, in that browser only.
+Enter it on the page you have open and you will carry straight on to {{ app }}. It works for {{ minutes }} minutes, in that browser only.{% endblocktranslate %}
 
-Or use the link instead, from any device:{% endblocktranslate %}
+{% if user.has_usable_password %}{% trans "Or open this link instead. In any other browser it asks for your password first:" %}{% else %}{% trans "Or open this link instead. In any other browser it asks you to sign in first:" %}{% endif %}
 
 {% endautoescape %}{% endif %}

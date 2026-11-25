@@ -1,5 +1,5 @@
 {% extends "account/base_entrance.html" %}
-{% load i18n account allauth %}
+{% load i18n account allauth socialaccount %}
 {% block head_title %}{% trans "Confirm Email Address" %}{% endblock head_title %}
 {% block content %}
     <h1>{% trans "Confirm Email Address" %}</h1>
@@ -12,20 +12,42 @@
                 <p class="notice">{% blocktranslate with other=signed_in_as_another %}This browser is signed in as <strong>{{ other }}</strong>, a different account. Confirming will sign {{ other }} out here.{% endblocktranslate %}</p>
             {% endif %}
             {% url 'account_confirm_email' confirmation.key as action_url %}
+            {% if proof %}
+                {# Not the browser that registered: the easy ways first (Q-07), then the proof Decision 2 asks for #}
+                {% if link_app.code %}
+                    <p>{% blocktranslate with app=link_app.name %}<strong>Registered from <span translate="no">{{ app }}</span>?</strong> The easiest way: go back to the page you registered on, in that browser, and type the code from this email there.{% endblocktranslate %}</p>
+                {% else %}
+                    <p>{% blocktranslate %}<strong>Registered in another browser?</strong> The easiest way: open this link in that browser.{% endblocktranslate %}</p>
+                {% endif %}
+            {% endif %}
             {% if proof == "sign_in" %}
-                {# An account with no password: only its own sign-in can show whose it is #}
-                <p>{% blocktranslate %}To confirm it, first sign in to <strong>{{ user_display }}</strong>. If you did not create that account, close this page: nothing has been confirmed.{% endblocktranslate %}</p>
-                <p><a class="button prominent" href="{{ sign_in_url }}">{% trans "Sign In" %}</a></p>
+                {# An account with no password: only its own sign-in can show whose it is. It comes back here. #}
+                <p>{% blocktranslate %}Or confirm here: first sign in to <strong>{{ user_display }}</strong> with the login it was made with. If you did not create that account, close this page: nothing has been confirmed.{% endblocktranslate %}</p>
+                {% if providers %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="actions">
+                            {% for name, provider_id in providers %}
+                                <button type="submit" class="button prominent" formaction="{% provider_login_url provider_id process='login' next=link_path %}">{% blocktranslate with provider=name %}Sign In With {{ provider }}{% endblocktranslate %}</button>
+                            {% endfor %}
+                        </div>
+                    </form>
+                {% else %}
+                    <p><a class="button prominent" href="{% url 'account_login' %}?next={{ link_path|urlencode:'' }}">{% trans "Sign In" %}</a></p>
+                {% endif %}
             {% else %}
                 {% if proof %}
-                    <p>{% blocktranslate %}This is not the browser that account was registered in, so enter the password of <strong>{{ user_display }}</strong> to confirm. If you did not create that account, close this page: nothing has been confirmed.{% endblocktranslate %}</p>
-                    {% if proof_error %}<p class="notice" role="alert">{{ proof_error }}</p>{% endif %}
+                    <p>{% blocktranslate %}Or confirm here: enter the password of <strong>{{ user_display }}</strong>. If you did not create that account, close this page: nothing has been confirmed.{% endblocktranslate %}</p>
                 {% endif %}
                 {% element form method="post" action=action_url tags="entrance" %}
                     {% slot body %}
                         {% csrf_token %}
                         {{ redirect_field }}
-                        {% if proof %}{% element fields form=proof_form %}{% endelement %}{% endif %}
+                        {% if proof %}
+                            {# Which account this password is for, for password managers (U3-14) #}
+                            {% include "account/_username_for_password_managers.html" with username=owner_username %}
+                            {% element fields form=proof_form %}{% endelement %}
+                        {% endif %}
                     {% endslot %}
                     {% slot actions %}
                         {% element button type="submit" tags="prominent" %}
@@ -33,11 +55,36 @@
                         {% endelement %}
                     {% endslot %}
                 {% endelement %}
-                {% if proof %}<p><a href="{{ sign_in_url }}">{% trans "Or sign in to that account first" %}</a></p>{% endif %}
+                {% if proof %}
+                    <p class="aside"><a href="{% url 'account_reset_password' %}">{% trans "Forgot your password?" %}</a></p>
+                    {% if sign_in_url %}<p><a href="{{ sign_in_url }}">{% trans "Or sign in to that account first" %}</a></p>{% endif %}
+                {% endif %}
             {% endif %}
         {% else %}
-            <p>{% blocktranslate %}{{ email }} cannot be confirmed here: another account has already confirmed it.{% endblocktranslate %}</p>
+            {# Said to whoever holds the link: the address's owner, or the one who typed it. Nothing beyond what the link shows (U2-13) #}
+            <p>{% blocktranslate with email=confirmation.email_address.email %}This link was to add <strong>{{ email }}</strong> to the PC account <strong>{{ user_display }}</strong>. It can't be: that address is already confirmed on a PC account. If that one is yours, nothing has changed and there is nothing to do.{% endblocktranslate %}</p>
         {% endif %}
+    {% elif dead == "confirmed" %}
+        {# The link's own address, confirmed: by this link a moment ago, or before (M3-01, Q-07) #}
+        <p>{% blocktranslate with email=confirmed_email account=confirmed_account %}<strong>{{ email }}</strong> is confirmed, for the PC account <strong>{{ account }}</strong>.{% endblocktranslate %}</p>
+        {% if link_app %}
+            <p>{% blocktranslate with app=link_app.name %}Go back to <strong translate="no">{{ app }}</strong>, to the page you registered on, to carry on there.{% endblocktranslate %}</p>
+        {% endif %}
+        {% if signed_in_as_owner %}
+            <p><a class="button{% if not link_app %} prominent{% else %} secondary{% endif %}" href="{% url 'profile' %}">{% trans "Go To Your Account" %}</a></p>
+        {% else %}
+            <p><a class="button{% if not link_app %} prominent{% else %} secondary{% endif %}" href="{% url 'account_login' %}">{% trans "Sign In" %}</a></p>
+        {% endif %}
+    {% elif dead == "replaced" %}
+        {# Decision 3 dropped this sign-up for a newer one with the same address (Q-08) #}
+        <p>{% trans "This link was for a sign-up that was replaced by a newer one for the same email address, so it can't be used. If the newer one was yours, use the email that came last. If not, register again." %}</p>
+        <p><a class="button prominent" href="{{ register_url }}">{% trans "Register Again" %}</a></p>
+    {% elif dead == "expired" %}
+        <p>{% trans "This link has run out. Sign in and you will be sent a new one." %}</p>
+        <p><a class="button prominent" href="{% url 'account_login' %}">{% trans "Sign In" %}</a></p>
+    {% elif dead == "expired_added" %}
+        <p>{% trans "This link has run out. Sign in and send a new one from Email Addresses." %}</p>
+        <p><a class="button prominent" href="{% url 'account_login' %}">{% trans "Sign In" %}</a></p>
     {% else %}
         <p>{% trans "This link has already been used, or has expired." %}</p>
         <p>{% trans "If you have confirmed this address, there is nothing more to do: sign in. If not, sign in and you will be sent a new link." %}</p>

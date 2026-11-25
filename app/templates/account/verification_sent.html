@@ -3,19 +3,38 @@
 {% block head_title %}{% trans "Verify Your Email Address" %}{% endblock head_title %}
 {% block content %}
     <h1>{% trans "Verify Your Email Address" %}</h1>
-    {% if waiting %}
-        <p>{% blocktranslate with email=waiting.email %}We have sent an email to <strong translate="no">{{ email }}</strong>. Follow the link in it to finish. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
+    {% comment %}
+        What is said here depends only on the send (accounts/verification.py), never on whether
+        the address has an owner. data-waiting-status: the script asks every few seconds whether
+        the address has been confirmed somewhere else, and moves the page on when it has (M-06).
+    {% endcomment %}
+    {% if waiting.replaced %}
+        {# Decision 3: a third sign-up for one address drops the oldest. This was that one (Q-08) #}
+        <p>{% blocktranslate with email=waiting.email %}This sign-up was replaced by a newer one for the same email address, <strong translate="no">{{ email }}</strong>, so it can't be finished. If the newer one was yours, use the email that came last. If not, register again.{% endblocktranslate %}</p>
+        <p><a class="button prominent" href="{{ waiting.register_again_url }}">{% trans "Register Again" %}</a></p>
     {% else %}
+    <div{% if waiting %} data-waiting-status="{% url 'verification_status' %}"{% endif %}>
+    {% if not waiting %}
         <p>{% blocktranslate %}We have sent you an email. Follow the link in it to finish. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
+    {% elif waiting.mail == "held" %}
+        {# The day's allowance for this network held the mail back: nothing here may say it went (Q-10) #}
+        <p class="notice" role="status">{{ held_back_sentence }}</p>
+    {% elif waiting.mail == "soon" %}
+        {# Another mail went to the address within the minute, so this sign-up's did not go (U2-20, M3-07) #}
+        <p>{% blocktranslate with email=waiting.email %}No email has gone to <strong translate="no">{{ email }}</strong> for this sign-up yet: one went to that address less than a minute ago. Press Send Again when it's ready to send one for this sign-up.{% endblocktranslate %}</p>
+    {% else %}
+        <p>{% blocktranslate with email=waiting.email %}We have sent an email to <strong translate="no">{{ email }}</strong>. Follow the link in it to finish. If it isn't in your inbox, look in your spam folder.{% endblocktranslate %}</p>
     {% endif %}
     {% if waiting.code %}
         {# On the way into an app: the code from the email, typed here, carries straight on (accounts/verification.py) #}
         <form method="post" action="{% url 'verification_code' %}" id="verification-code-form" novalidate>
             {% csrf_token %}
-            <div class="field">
+            {# A wrong code is said here, beside the box, which then gets the cursor (argonauth.js; U2-10, M2-05) #}
+            <div class="field{% if code_error %} has-error{% endif %}">
                 <label for="id_verification_code">{% trans "Code From The Email" %}</label>
-                <input type="text" name="code" id="id_verification_code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required aria-describedby="id_verification_code_helptext">
-                <span class="help" id="id_verification_code_helptext">{% if waiting.app %}{% blocktranslate with app=waiting.app %}Enter it here to carry straight on to <strong translate="no">{{ app }}</strong>. The link in the same email works too, from any device.{% endblocktranslate %}{% endif %}</span>
+                {% if code_error %}<ul class="errorlist" id="id_verification_code_error" role="alert"><li>{{ code_error }}</li></ul>{% endif %}
+                <input type="text" name="code" id="id_verification_code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required aria-describedby="{% if code_error %}id_verification_code_error {% endif %}id_verification_code_helptext"{% if code_error %} aria-invalid="true"{% endif %}>
+                <span class="help" id="id_verification_code_helptext">{% if waiting.app %}{% blocktranslate with app=waiting.app %}Enter it here to carry straight on to <strong translate="no">{{ app }}</strong>.{% endblocktranslate %}{% endif %}</span>
             </div>
             <div class="actions">
                 {% code_button_wait as wait %}
@@ -23,17 +42,22 @@
             </div>
         </form>
     {% elif waiting.codes_spent %}
-        <p class="notice">{% trans "Too many wrong codes have been entered for this address today, so no code will work until tomorrow. The link in the email still works." %}</p>
+        <p class="notice">{% trans "Too many wrong codes today: no code will work for this address until tomorrow. The link in the email still works." %}</p>
+    {% elif waiting.code_gone %}
+        <p class="notice">{% trans "That code can no longer be used. Press Send Again for a new one." %}</p>
     {% endif %}
     {% if waiting %}
         {# Sends it again; waits out the time between sends, counting down (argonauth.js) #}
         <form method="post" action="{% url 'verification_send_again' %}">
             {% csrf_token %}
-            <p>{% trans "Nothing after a minute or so?" %}</p>
+            {% if waiting.mail == "sent" %}<p>{% trans "Nothing after a minute or so?" %}</p>{% endif %}
             <div class="actions">
                 <button type="submit" class="secondary" data-countdown="{{ waiting.seconds_left }}">{% trans "Send Again" %}</button>
             </div>
         </form>
-        <p class="aside">{% trans "Opened the link on another device?" %} <a href="{{ sign_in_url }}">{% trans "Sign in here" %}</a></p>
+        {# Without the script, or before it notices: this page, again, moves on once the address is confirmed #}
+        <p class="aside">{% trans "Opened the link on another device?" %} <a href="{% url 'account_email_verification_sent' %}">{% trans "Carry on here" %}</a></p>
+    {% endif %}
+    </div>
     {% endif %}
 {% endblock content %}
