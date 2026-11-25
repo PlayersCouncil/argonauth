@@ -1,8 +1,9 @@
 {% extends "account/base_entrance.html" %}
 {% load i18n allauth argonauth %}
-{% block head_title %}{% trans "Verify Your Email Address" %}{% endblock head_title %}
+{% block head_title %}{% if waiting.replaced %}{% trans "This Sign-Up Was Replaced" %}{% else %}{% trans "Verify Your Email Address" %}{% endif %}{% endblock head_title %}
 {% block content %}
-    <h1>{% trans "Verify Your Email Address" %}</h1>
+    {# A replaced sign-up has nothing left to verify: its heading says what happened (U4, "Also seen") #}
+    <h1>{% if waiting.replaced %}{% trans "This Sign-Up Was Replaced" %}{% else %}{% trans "Verify Your Email Address" %}{% endif %}</h1>
     {% comment %}
         What is said here depends only on the send (accounts/verification.py), never on whether
         the address has an owner. data-waiting-status: the script asks every few seconds whether

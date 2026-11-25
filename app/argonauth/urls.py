@@ -17,8 +17,18 @@ admin.site.site_header = "PC Accounts Admin"
 admin.site.index_title = "Admin Dashboard"
 admin.site.enable_nav_sidebar = False
 
+def _favicon(request):
+    """Browsers ask for /favicon.ico whatever a page names (a JSON answer, an error page from
+    nginx): sent to the site's own icon instead of a 404 (U4, "Also seen")."""
+    from django.shortcuts import redirect
+    from django.templatetags.static import static
+
+    return redirect(static("favicon.svg"))
+
+
 urlpatterns = [
     path("", views.profile, name="profile"),
+    path("favicon.ico", _favicon),
     path("username/", views.username_request, name="username_request"),
     path("privacy/", views.privacy, name="privacy"),
     # Before allauth's own URLs: the "you already have an account" step of a social login

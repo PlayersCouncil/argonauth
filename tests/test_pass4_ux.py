@@ -292,3 +292,29 @@ def test_a_code_for_a_key_that_has_expired_is_told_the_key_changed():
     _, shown = activate_page(browser)
     page = _text(browser.post("/accounts/2fa/totp/activate/", {"code": "000000" if current_code(shown) != "000000" else "111111"}))
     assert "That code isn't right." in page and "is a new one" not in page
+
+
+# --- U4, "Also seen" ----------------------------------------------------------------------
+
+@pytest.mark.django_db
+def test_a_replaced_sign_ups_page_is_headed_with_what_happened():
+    from tests.test_pass3_verify import PAGE, three_sign_ups
+
+    first, _ = three_sign_ups("shared@example.org")
+    page = _text(first.get(PAGE))
+    assert re.search(r"<h1>\s*This Sign-Up Was Replaced\s*</h1>", page)
+    assert "<title>This Sign-Up Was Replaced" in page and "Verify Your Email Address" not in page
+
+
+@pytest.mark.django_db
+def test_the_waiting_page_is_still_headed_verify_your_email_address(client):
+    from tests.helpers import sign_up
+
+    sign_up(client)
+    page = _text(client.get("/accounts/confirm-email/"))
+    assert re.search(r"<h1>\s*Verify Your Email Address\s*</h1>", page)
+
+
+def test_favicon_ico_is_the_sites_icon_not_a_404(client):
+    response = client.get("/favicon.ico")
+    assert response.status_code == 302 and re.search(r"/favicon(\.[0-9a-f]+)?\.svg$", response["Location"])
