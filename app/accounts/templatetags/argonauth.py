@@ -16,7 +16,7 @@ def without_placeholder(field):
         attrs.update({"autocapitalize": "none", "autocorrect": "off", "spellcheck": "false"})
     if field.name == "login":
         attrs["autocomplete"] = "username"  # allauth says "email"; a username goes here as often
-    if field.name == "code" and type(field.form).__module__.startswith("allauth.mfa"):
+    if field.name == "code" and any(cls.__module__.startswith("allauth.mfa") for cls in type(field.form).__mro__):
         # Authenticator codes and recovery codes are all digits: the phone's number pad
         attrs.update({"inputmode": "numeric", "autocomplete": "one-time-code"})
     return field
@@ -51,3 +51,12 @@ def browser(user_agent):
     from accounts.useragent import describe
 
     return describe(user_agent)
+
+
+@register.simple_tag
+def emailed_code_minutes():
+    """How many minutes an emailed "Confirm It's You" code works for (allauth's
+    ACCOUNT_LOGIN_BY_CODE_TIMEOUT), so that the page and the email say the same (U2-05)."""
+    from allauth.account import app_settings
+
+    return max(1, app_settings.LOGIN_BY_CODE_TIMEOUT // 60)
