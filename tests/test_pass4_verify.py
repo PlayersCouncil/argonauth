@@ -453,3 +453,52 @@ def test_register_again_after_a_replaced_sign_up_has_the_address_and_display_nam
     other = Browser()
     sign_up(other, username="Waiting", email="waiting@example.org")
     assert 'value="waiting@example.org"' not in other.get("/accounts/signup/").content.decode()
+
+
+# --- U4-17: the waiting page asks often enough to move on soon after a confirmation elsewhere ---
+
+POLL_HARNESS = r"""
+// Runs argonauth.js's waiting-page poll against stand-ins; prints the delays between asks
+const fs = require("fs");
+let now = 0, timers = [], asks = [];
+global.Date = { now: () => now };
+const doc = {
+  visibilityState: "visible",
+  addEventListener() {},
+  querySelectorAll() { return []; },
+  querySelector(sel) { return sel === "[data-waiting-status]" ? { dataset: { waitingStatus: "/s" } } : null; },
+  body: { dataset: {} },
+  getElementById() { return null; },
+};
+global.document = doc;
+global.window = { fetch: true, location: { reload() {} } };
+global.fetch = () => { asks.push(now); return { then(ok) { const r = ok({ ok: true, json: () => ({ state: "waiting" }) }); return { then(f) { f(r); } }; } }; };
+global.setTimeout = (fn, ms) => { timers.push([now + ms, fn]); return timers.length; };
+global.clearTimeout = () => {};
+global.NodeFilter = {};
+eval(fs.readFileSync(process.argv[2], "utf8"));
+while (now < 15 * 60 * 1000 && timers.length) {
+  timers.sort((a, b) => a[0] - b[0]);
+  const [at, fn] = timers.shift();
+  now = at; fn();
+}
+console.log(JSON.stringify(asks));
+"""
+
+
+@pytest.mark.skipif(__import__("shutil").which("node") is None, reason="needs node to run the page's script")
+def test_the_waiting_page_asks_at_least_every_ten_seconds_for_its_first_five_minutes(tmp_path):
+    import json
+    import pathlib
+    import subprocess
+
+    from django.conf import settings as django_settings
+
+    harness = tmp_path / "poll.js"
+    harness.write_text(POLL_HARNESS)
+    script = pathlib.Path(django_settings.BASE_DIR) / "static" / "argonauth.js"
+    asks = json.loads(subprocess.run(["node", str(harness), str(script)], capture_output=True, text=True, check=True).stdout)
+    gaps = [(b, b - a) for a, b in zip([0] + asks, asks)]
+    assert max(gap for at, gap in gaps if at <= 300_000) <= 10_000
+    assert max(gap for at, gap in gaps) <= 30_000
+    assert len([at for at in asks if at > 600_000]) <= 11  # and backs off after that: two a minute
