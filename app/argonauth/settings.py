@@ -39,6 +39,17 @@ def env_required(name):
     return value
 
 
+def env_required_on_a_server(name, local_default, example):
+    """A value with no safe default: a dev machine (ARGONAUTH_LOCAL, read when this is called)
+    gets a harmless local one, and a server must say (no default names a real site)."""
+    value = (env(name) or "").strip()
+    if value:
+        return value
+    if LOCAL:
+        return local_default
+    raise ImproperlyConfigured(f"{name} must be set on a server, for example {example} (docker/.env.prod.example)")
+
+
 LOCAL = env_bool("ARGONAUTH_LOCAL")
 
 # Django's own debug mode: tracebacks and technical 404 pages in the browser.
@@ -47,7 +58,7 @@ DEBUG = env_bool("ARGONAUTH_DEBUG")
 if DEBUG and not LOCAL:
     raise ImproperlyConfigured("ARGONAUTH_DEBUG is for local development only (it needs ARGONAUTH_LOCAL=1)")
 
-# The one address this site answers at, e.g. https://auth.lotrtcgpc.net.
+# The one address this site answers at, e.g. https://auth.example.org.
 # It is also the token issuer, so it is a constant, never read from a request.
 SITE_URL = env_required("ARGONAUTH_SITE_URL").rstrip("/")
 _site = urlsplit(SITE_URL)
@@ -414,8 +425,9 @@ LINK_CONNECT_URLS = {
 }
 # Shown even with nothing linked and nowhere to connect yet
 LINK_ROWS_ALWAYS_SHOWN = ["gemp"]
-# Where the PC Accounts screen sends people to claim their Red Book history
-REDBOOK_URL = env("ARGONAUTH_REDBOOK_URL", "https://redbook.lotrtcgpc.net")
+# Where the PC Accounts screen sends people to claim their Red Book history. Blank: that
+# sentence is not shown.
+REDBOOK_URL = env("ARGONAUTH_REDBOOK_URL", "")
 
 # --- Telling the other sites when an account changes (accounts/notices.py) ----
 # A site is told once it has both an address to call and a secret to call it with.
@@ -505,7 +517,7 @@ if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", INSTANCE):
 _cookie = "" if INSTANCE == "argonauth" else f"{INSTANCE}_"
 # Over https the two cookies that matter are "__Host-" cookies: a browser accepts one only
 # from this exact host, over https, for the whole site. Without the prefix, a script on
-# any other lotrtcgpc.net site (the wiki, the forum, a forgotten DNS name) could plant a
+# any other site under the same parent domain (the wiki, the forum, a forgotten DNS name) could plant a
 # session cookie here and leave a visitor signed in to somebody else's account (audit R-14).
 _host_only = "__Host-" if HTTPS else ""
 SESSION_COOKIE_NAME = f"{_host_only}{_cookie}sessionid"
@@ -538,7 +550,10 @@ CSRF_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = HTTPS
 CSRF_COOKIE_SECURE = HTTPS
 X_FRAME_OPTIONS = "DENY"
-SECURE_REFERRER_POLICY = "same-origin"
+# Only the site's name goes out as the Referer, never a whole address: a page reached from a
+# confirmation or reset page would otherwise be sent its key (W-13). Not "no-referrer", under
+# which a browser posts a form as coming from nowhere and the CSRF check refuses it.
+SECURE_REFERRER_POLICY = "strict-origin"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 if HTTPS:
     # Host nginx terminates TLS and is the only thing that can reach the
@@ -554,10 +569,15 @@ EMAIL_HOST_USER = env("ARGONAUTH_EMAIL_USER", "")
 EMAIL_HOST_PASSWORD = env("ARGONAUTH_EMAIL_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("ARGONAUTH_EMAIL_TLS", default=not LOCAL)
 EMAIL_TIMEOUT = 15
-DEFAULT_FROM_EMAIL = env("ARGONAUTH_EMAIL_FROM", "Player's Council Accounts <accounts@lotrtcgpc.net>")
+# The sender of every email
+DEFAULT_FROM_EMAIL = env_required_on_a_server(
+    "ARGONAUTH_EMAIL_FROM", "Player's Council Accounts <accounts@localhost>", "Player's Council Accounts <accounts@example.org>"
+)
 # Where a person is told to write when something is wrong with their account: pages and
 # emails name it (audit U-19, U-21, U-41). The privacy page gives the same address.
-CONTACT_EMAIL = "accounts@lotrtcgpc.net"
+CONTACT_EMAIL = env_required_on_a_server("ARGONAUTH_CONTACT_EMAIL", "accounts@localhost", "accounts@example.org")
+if not re.fullmatch(r"[^@\s<>\"']+@[^@\s<>\"']+", CONTACT_EMAIL):
+    raise ImproperlyConfigured("ARGONAUTH_CONTACT_EMAIL must be one plain email address, such as accounts@example.org")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Who is emailed when a page fails with a server error (Django's own report: the
 # traceback, with passwords and keys blanked). Comma-separated; nobody if empty.
@@ -568,20 +588,16 @@ ADMINS = [("Argonauth", address.strip()) for address in env("ARGONAUTH_ERROR_EMA
 # signing in (Ketura, 2026-11-23): one click from here into each of them. Each
 # address should be the one that starts that site's own "sign in with
 # Argonauth", so that someone already signed in here arrives signed in there.
-# Until a site has such an address its front page will do; "off" hides it.
+# Until a site has such an address its front page will do. A site with no address (or
+# "off") is not shown: none has a default, since a default would be somebody's real site.
 APP_LINKS = [
-    {"key": key, "label": label, "url": env(f"ARGONAUTH_APP_URL_{key.upper()}", default)}
-    for key, label, default in (
-        ("gemp", "GEMP", "https://play.lotrtcgpc.net/gemp-lotr/"),
-        ("redbook", "RedBook", "https://redbook.lotrtcgpc.net/"),
-        ("wiki", "LOTR-TCG Wiki", "https://wiki.lotrtcgpc.net/"),
-        ("forum", "PC Forum", "https://forum.lotrtcgpc.net/"),
-    )
+    {"key": key, "label": label, "url": env(f"ARGONAUTH_APP_URL_{key.upper()}", "").strip()}
+    for key, label in (("gemp", "GEMP"), ("redbook", "RedBook"), ("wiki", "LOTR-TCG Wiki"), ("forum", "PC Forum"))
 ]
 if LOCAL and env("ARGONAUTH_APP_URL_REFERENCE", ""):
     # The stand-in app from client/reference_client.py, for trying the click-through locally
     APP_LINKS.append({"key": "reference", "label": "Reference Client", "url": env("ARGONAUTH_APP_URL_REFERENCE")})
-APP_LINKS = [link for link in APP_LINKS if link["url"].lower() != "off"]
+APP_LINKS = [link for link in APP_LINKS if link["url"] and link["url"].lower() != "off"]
 
 # --- Languages ---------------------------------------------------------------
 LANGUAGE_CODE = "en"

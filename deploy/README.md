@@ -25,7 +25,8 @@ What has and has not been tried is at the end, under "What Was Tested".
 2. **DNS.** An A record `auth.lotrtcgpc.net` to the prod droplet, and a certificate that
    covers the name.
 3. **Mail.** A sender `accounts@lotrtcgpc.net`, and its SMTP host,
-   port, user and password. Check the domain has DKIM and DMARC records, not only SPF
+   port, user and password. The sender goes in `ARGONAUTH_EMAIL_FROM`, and the address
+   people are told to write to in `ARGONAUTH_CONTACT_EMAIL`: both are required. Check the domain has DKIM and DMARC records, not only SPF
    (`dig +short TXT _dmarc.lotrtcgpc.net`, and the mailbox provider's DKIM selector):
    without them, verification mail to Gmail and Outlook is likely to be binned, and no
    verification mail means no accounts.
@@ -92,22 +93,33 @@ default export works; its leading apostrophes on names starting with `-` are und
     ln -s ../sites-available/auth.lotrtcgpc.net.conf /etc/nginx/sites-enabled/
     nginx -t && systemctl reload nginx
 
-The script fills the template with four things from `docker/.env` and its own location: the
-host name (from `ARGONAUTH_SITE_URL`), `ARGONAUTH_PORT`, this checkout's folder, and the
-instance name. Run it again after changing any of those, or after a `git pull` that changed
-the template.
+The script fills the template from `docker/.env` and its own location: the host name (from
+`ARGONAUTH_SITE_URL`), `ARGONAUTH_PORT`, this checkout's folder, the instance name, the
+limits (`ARGONAUTH_NGINX_*`), and the snippet with the droplet's certificate lines,
+`ARGONAUTH_NGINX_SSL_SNIPPET`, which has no default. For example:
 
-It uses two nginx snippets the droplet already has: its certificate lines, and `snippets/proxy.conf`.
-What it does beyond proxying:
+    ARGONAUTH_NGINX_SSL_SNIPPET=snippets/ssl-example.org.conf
+
+Without that line the script writes nothing and says what to set. Run it again after
+changing any of those, or after a `git pull` that changed the template. The site file also
+includes the droplet's existing `snippets/proxy.conf`. What it does beyond proxying:
 
 - Serves `/static/` straight from `/srv/argonauth/docker/static/`.
 - Limits each visitor's address to 30 requests a minute (with a burst of 15) on the pages
-  where passwords and codes are typed, and 10 a second everywhere else. The paths the apps'
+  where passwords and codes are typed, and 10 a second everywhere else. The waiting page's
+  question "has my address been confirmed yet?" (`/accounts/confirm-email/status/`) has a
+  pool of its own, 5 a second with a burst of 30, so that people waiting for their mail
+  behind one address are never refused Sign In for their own polling. The paths the apps'
   own servers call have two pools of their own, so that a burst of look-ups cannot refuse
   sign-ins: the token and userinfo paths (10 a second per address, burst 50) and the Link
   API (20 a second, burst 400). The four numbers are `ARGONAUTH_NGINX_*` in `docker/.env`;
   after changing one, run `nginx-conf.sh` again and reload nginx. (The app itself counts
-  wrong app secrets, per app and per address.)
+  wrong app secrets, per app and per address, and lets at most
+  `ARGONAUTH_SECRET_HASHING_SLOTS` of its four threads (two unless set) check app secrets
+  at once, so that a flood of new addresses each sending a secret cannot hold up every
+  other page. A check that finds every slot busy is answered "try again in a second"
+  (429 with `Retry-After: 1`), which an app retries; a secret already found right is never
+  made to wait. If GEMP's or RedBook's logs show such 429s at ordinary times, raise it to 3.)
 - Counts an IPv6 visitor by their /64, as the app does.
 - Allows one address 20 connections at once, and gives a request 10 seconds to send its
   headers and each part of its body. Without this one address trickling request bodies
@@ -117,9 +129,26 @@ What it does beyond proxying:
   written (percent-encoded, in capitals, with doubled slashes): nginx picks the location from
   the decoded address, and that location comes first in the file. An app's sign-out address,
   whose query carries the person's ID token, is logged as "/identity/o/logout (query not
-  logged)". **The log file named in those two `location`s is `/var/log/nginx/access.log`:
-  change it in the generated file if the droplet logs elsewhere.** (The app's own log,
+  logged)". A secret link carried in another address's query (`?next=`) is logged the
+  same way, and so is a request nginx refuses before it reads the address properly (a
+  request line too long, a cookie over 8 KB). A Referer naming a secret link is written as
+  "(a secret link)", and browsers are told (`Referrer-Policy: strict-origin`) to send only
+  this site's name as the Referer in the first place. (The app's own log,
   `docker logs argonauth`, blanks the same parts.)
+- Keeps them out of the **error log** as well. nginx writes the whole request line there when
+  a limit refuses a request or the app does not answer (every restart, so every upgrade).
+  The locations that carry a secret write only critical lines (`error_log ... crit`), and
+  the access log still shows such a request's 429, 502 or 504. What configuration cannot
+  keep out: a critical or alert line about one of those requests itself (nginx out of
+  memory or of open files, and the gzip alert below), and, from a browser that ignores
+  `Referrer-Policy`, the Referer that nginx adds to the error line of an ordinary page
+  reached from a secret one. So treat `/var/log/nginx/error.log` as holding secrets: it is
+  readable by root and the `adm` group only, and is kept 14 days. With a zlib other than
+  Ubuntu's own (zlib-ng, for one), nginx writes an alert with the request line for every
+  gzipped answer: check `ldd "$(command -v nginx)" | grep libz` names
+  `/lib/x86_64-linux-gnu/libz.so.1`.
+- **The log files named in the generated file are `/var/log/nginx/access.log` and
+  `/var/log/nginx/error.log`: change them there if the droplet logs elsewhere.**
 - Refuses request bodies over 64 KB.
 
 **The app believes `X-Real-IP`.** That is how it tells visitors apart behind nginx, and it
@@ -161,8 +190,10 @@ Everything that would otherwise collide is named after the instance:
 
 Kept apart by being in different folders: the database files, the collected static files, the
 signing key (`docker/database`, `static`, `secrets`), and `.env` with its own secrets. **Give
-the second instance its own `ARGONAUTH_SECRET_KEY`, database passwords and signing key; do
-not copy the first one's.** Its accounts, apps (`client save`) and admins are its own too.
+the second instance its own `ARGONAUTH_SECRET_KEY`, `ARGONAUTH_MFA_KEY`, database passwords,
+`ARGONAUTH_NOTIFY_SECRET_<SITE>` secrets and signing key; do not copy the first one's.**
+Both databases are called `argonauth`, each in its own container: `restore.sh` tells their
+dumps apart by the site each names in its first line, and refuses the other instance's. Its accounts, apps (`client save`) and admins are its own too.
 
 Setting it up is this whole document again from "Before The First Start", in the second
 checkout, with the values above: a DNS record for the new name, `nginx-conf.sh` for its site
@@ -170,7 +201,7 @@ file, `install-cron.sh` for its jobs if it should have any. Every command in thi
 that says `docker exec argonauth ...` is `docker exec argonauth_dev ...` there, and
 `docker compose` commands are run from that checkout's `docker` folder.
 
-Three things to decide for a dev instance in particular:
+Four things to decide for a dev instance in particular:
 
 - **Mail.** With real SMTP settings it sends real email, under the same "[PC Account]" subject
   as the real one. Give it a sender that says dev, or point it at a mail catcher.
@@ -296,26 +327,42 @@ database container, touching nothing real:
     docker run -d --name argonauth_restore_test -e MARIADB_ROOT_PASSWORD=scratch mariadb:11.4
     sleep 20
     ARGONAUTH_DB_CONTAINER=argonauth_restore_test /srv/argonauth/deploy/restore.sh "$(ls -1t /srv/argonauth/backups/*.sql.gz* | head -1)"
+    # it says it was a rehearsal, and prints none of the steps that follow a real restore
     docker exec argonauth_restore_test mariadb -uroot -pscratch -e "SELECT COUNT(*) FROM argonauth.accounts_user"
     docker rm -f argonauth_restore_test
 
 ## Restoring
 
-A restore replaces the database:
+A restore replaces the database: it is dropped and made again from the dump, so that it
+then holds exactly what the dump holds, whatever the code has added since.
 
     cd /srv/argonauth/docker
     docker compose stop argonauth
     ../deploy/restore.sh /srv/argonauth/backups/argonauth-<time>.sql.gz
+    docker compose run --rm argonauth python manage.py migrate     # always; see below
     # the erasures it lists, and the second-factor key if it changed (below), then:
     docker compose up -d
+
+**Migrations.** A dump made before an upgrade (the usual one to reach for when an upgrade
+goes wrong, with the code left as it is now) lacks the tables and columns the upgrade
+added. `migrate` adds them, as after any upgrade; on a dump as new as the code it does
+nothing. Until it has run the container will not start ("unapplied migrations"), and the
+erasure commands below need it too, so it comes first. To go back to the older code as
+well, check out that code first, build, and restore then; `migrate` has nothing to do.
 
 The script first decrypts the dump (with `ARGONAUTH_BACKUP_PASSPHRASE_FILE`) into a
 root-only file beside the backups and checks it: that gpg succeeded, that it is a whole
 gzip file, and that it ends as a complete dump does. If any of that fails (a wrong
 passphrase, a dump cut short, the wrong file) it says what, says that nothing was changed,
-and exits with an error; the database and everyone's sessions are as they were. If the
-database itself then refuses the dump part-way, it says so: fix what the message says and
-run the restore again before starting the app.
+and exits with an error; the database and everyone's sessions are as they were. The same if
+the dump is of another database (another `MARIADB_DATABASE`) or of another site: `backup.sh`
+writes the site's address (`ARGONAUTH_SITE_URL`) and the time into each dump's first line,
+and `restore.sh` refuses a dump that names another site, such as the dev instance's, whose
+database is also called `argonauth`. A dump from before that line existed is accepted only
+under this instance's own file name (`argonauth-<time>.sql.gz`), with a warning. If the
+database itself then refuses the dump part-way, it says so: the database may then be empty
+or hold part of the dump, so fix what the message says and run the restore again before
+starting the app.
 
 **It undoes everything since the dump, and nobody is told.** `restore.sh` says so and asks
 for the word `restore` before it starts. What comes back:
@@ -327,7 +374,7 @@ for the word `restore` before it starts. What comes back:
   again, for example:
 
       cd /srv/argonauth/docker
-      docker compose run --rm argonauth python manage.py erase_account 3f2a9c1b-... --yes
+      docker compose run --rm argonauth python manage.py erase_account --id 3f2a9c1b-... --yes
 
   Run them before starting the app (`docker compose run` works with the app stopped), so
   that nobody can sign in to an erased account in between. If the dump's
@@ -342,6 +389,16 @@ for the word `restore` before it starts. What comes back:
   Redo any removal made because a device or a login was lost or stolen.
 - **Gone:** accounts made since the dump, and links made since (to GEMP and the other
   apps). Those people register or link again.
+- **Sign-ups that were pruned** as never confirmed come back as they were, and cannot sign
+  in; the next night's `prune_unverified` removes them again. (They are not in the erasure
+  list: nothing personal was promised gone.)
+
+**The other sites were told of what the restore undid.** GEMP and RedBook were called when
+an account was renamed, switched off, erased or signed out since the dump ("Telling The
+Other Sites"), and kept what they were told: a name changed back here stays changed there,
+a ban lifted by the restore stays a ban there. LEAD: one sentence naming the command that
+tells the other sites again, from the restored database, about the accounts changed since
+the dump, and when to run it (after `docker compose up -d`).
 
 Everybody is signed out by a restore, and app tokens are gone: a session that was signed
 out, or belonged to a password since changed, does not come back with the old data.
@@ -429,7 +486,7 @@ What leaked decides what to change:
 
 | What may have been seen | Change |
 |---|---|
-| `docker/.env` alone | Steps 1 to 6 below |
+| `docker/.env` alone | Steps 1 to 6 below (step 6 includes the secrets shared with the other sites) |
 | The off-droplet bundle, or the droplet itself (root, a disk image, a snapshot) | All of it: steps 1 to 6, then "After a leak" under "Changing The Signing Key", then a new backup passphrase (below); and treat every dump as read |
 | A dump alone | Nothing here; see "What old dumps still give away" |
 
@@ -456,12 +513,20 @@ old dump.
        docker exec argonauth python manage.py end_all_sessions --yes
 
 6. Change whatever else was in `docker/.env` that leaked with it: the database passwords,
-   the mail password, and the Discord and Google secrets.
+   the mail password, the Discord and Google secrets, and each
+   `ARGONAUTH_NOTIFY_SECRET_<SITE>`. Whoever holds a notify secret can call that site's
+   receiver as this site (sign people out there, mark accounts erased, push names), so
+   change each one on both sides at once: a new `openssl rand -hex 32` in this `.env` and
+   the same value in the other site's setting (RedBook's `SSO_NOTIFY_SECRET`), then
+   `docker compose up -d` here and restart the other site. A call made in between is
+   refused (`401: refused`, and a mail to the admins) and is not sent again; the site
+   catches up at that person's next sign-in there.
 
 **What this costs.** Everybody is signed out and signs in again. Every password-reset link,
 email-confirmation link and emailed code sent before step 2 stops working: people press
 "Send Again" or "Forgot Your Password?" for a new one. Apps keep their own sessions and
-are not affected; their client secrets are not in `docker/.env`.
+are not affected; their client secrets are not in `docker/.env`. The other sites miss
+the calls made while their notify secret and this one's differ.
 
 **What old dumps still give away.** The dumps made before the leak cannot be changed. Each
 holds every email address and password hash, and every second factor encrypted under the
@@ -504,7 +569,9 @@ out at once.
 
 The app reads the key at start. While a second file, `docker/secrets/oidc_signing_key.old.pem`,
 exists beside it, the key in that file is published as well and still verifies what it
-signed, but never signs anything: every new token is signed with the current key.
+signed, but never signs anything: every new token is signed with the current key. That
+file must be the previous key file whole, as it was moved aside: the app refuses to start
+if it holds anything else (a public key alone, a key with a passphrase), and says so.
 
 ### On principle, with no reason to think it is known
 
@@ -524,8 +591,15 @@ the usual libraries fetch the key set again when that happens, and one that does
 refuses sign-ins for up to an hour. ID tokens issued before the change still verify, so
 sign-out links keep signing people out at once.
 
-**A month later** (or once the apps' own sessions from before the change have run out),
-remove the old key and restart:
+**Six months and a week later**, remove the old key and restart. The overlap is set by
+the sign-out links: an app keeps the ID token it was given at sign-in for the whole life of
+its own session and sends it back as `id_token_hint` when the person signs out, and the hint
+counts only while the key that signed it is published. GEMP keeps a session 183 days and
+RedBook 180, so a key withdrawn sooner means that people signed in to them since before
+the change are asked once to confirm when they sign out there, instead of being signed out
+at once. Nothing else needs the old key after the first hour (sign-ins check `auth_time`
+in a token made moments before). An app that keeps a session longer than 183 days, or
+renews it without a new sign-in, needs the old key longer still for the same reason.
 
     docker exec argonauth rm /srv/secrets/oidc_signing_key.old.pem
     cd /srv/argonauth/docker && docker compose restart argonauth
@@ -605,6 +679,43 @@ Signing in is unavailable for the few seconds the container restarts. People alr
 signed in to Gemp or Red Book are not affected: apps keep their own sessions.
 
 **Upgrade notes.** Things an upgrade changes that an operator must act on:
+
+- *No default names the Council's sites any more.* The sender, the contact address, the
+  sites offered after sign-in, the RedBook claim link and the certificate snippet are read
+  from `docker/.env` only. On a server the first two are required: the container does not
+  start without them, and `nginx-conf.sh` writes nothing without the snippet. Before
+  `docker compose up -d` and the nginx re-render, the droplet's `docker/.env` needs (the
+  first line is there already if `.env` was copied from the earlier example):
+
+      ARGONAUTH_EMAIL_FROM=Player's Council Accounts <accounts@lotrtcgpc.net>
+      ARGONAUTH_CONTACT_EMAIL=accounts@lotrtcgpc.net
+      ARGONAUTH_APP_URL_GEMP=https://play.lotrtcgpc.net/gemp-lotr/
+      ARGONAUTH_APP_URL_REDBOOK=https://redbook.lotrtcgpc.net/
+      ARGONAUTH_APP_URL_WIKI=https://wiki.lotrtcgpc.net/
+      ARGONAUTH_APP_URL_FORUM=https://forum.lotrtcgpc.net/
+      ARGONAUTH_REDBOOK_URL=https://redbook.lotrtcgpc.net
+      ARGONAUTH_NGINX_SSL_SNIPPET=snippets/ssl-example.org.conf
+
+  A dev machine's `docker/.env` needs nothing to start (the sender and contact address fall
+  back to `accounts@localhost`), but offers no sites after sign-in until it has, as in
+  `.env.local.example` (the browser tests expect these):
+
+      ARGONAUTH_APP_URL_GEMP=http://localhost:17001/gemp-lotr/
+      ARGONAUTH_APP_URL_REDBOOK=http://localhost:1300/
+      ARGONAUTH_REDBOOK_URL=http://localhost:1300/
+
+- *The nginx template changed* (the error log, the Referer, the waiting page's own limit,
+  the snippet from `.env`): write the site file again and reload, as above. `nginx -t`
+  must pass; the diff shows a new zone, `<instance>_waiting`.
+- *`restore.sh` drops the database before loading a dump*, and refuses a dump of another
+  site. Run `migrate` after every restore ("Restoring"). Rehearse it once after this
+  upgrade (the last item under "What Was Tested").
+- *The `send_notices` job* (every five minutes) is in the cron file already; run
+  `install-cron.sh` again after this upgrade all the same, since `deploy/` changed.
+- *Migration `accounts 0012` is one-way on MariaDB once used.* It widens the account
+  log's detail from 255 characters to any length; going back to `0011` fails
+  ("Data too long for column 'detail'") once a line is longer. To go back to code from
+  before it, restore a dump made before the upgrade instead of migrating backwards.
 
 - *Second factors stored in the clear are refused.* Rows from before encryption existed
   (only ever on development databases) no longer sign anyone in: their owners are told
@@ -718,7 +829,21 @@ Tried, on a Linux machine with Docker 29, nginx 1.24 and MariaDB 11.4 (not the d
   dump cut short and a file that is not a dump (nothing touched in each case), with a
   stand-in for `docker`.
 
-Not tried:
+Not tried, and to be checked on the droplet itself:
+
+- The real mail relay's round-trip time (an answer that waits on mail shows how long the
+  relay took; the sandbox used a 40 ms stand-in).
+- GEMP's and RedBook's receivers: that they answer the calls at all, over https, and what
+  they do with an account they have never seen.
+- `send_notices` in cron while the container restarts.
+- nginx linked against Ubuntu's own zlib (`ldd "$(command -v nginx)" | grep libz`), and
+  `/var/log/nginx/error.log` after a deliberate `docker compose restart argonauth` with a
+  reset link opened during it: the link must not be there. The error log's level
+  (`error`) and who can read it (root, `adm`).
+- A restore onto the upgraded schema, before it is needed: into one scratch container
+  ("Rehearsing a restore"), last night's dump, then a dump from before the upgrade. After
+  the second, `docker exec argonauth_restore_test mariadb -uroot -pscratch -e "SHOW TABLES
+  FROM argonauth"` must not list the tables the upgrade added.
 
 - **The copy to the DO Space**, and with it the upload's private setting and the check
   that reads it back. No Space or `s3cmd` was available; that branch of `backup.sh` has

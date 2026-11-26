@@ -21,17 +21,23 @@ APP = Path(__file__).resolve().parent.parent / "app"
 
 # --- Where to next (APP-07) ----------------------------------------------------
 
-def test_the_page_after_sign_in_offers_the_council_sites():
+def test_the_page_after_sign_in_offers_the_council_sites(settings):
+    settings.APP_LINKS = [  # what ARGONAUTH_APP_URL_<SITE> make of a docker/.env naming all four
+        {"key": "gemp", "label": "GEMP", "url": "https://gemp.example.org/gemp-lotr/"},
+        {"key": "redbook", "label": "RedBook", "url": "https://redbook.example.org/"},
+        {"key": "wiki", "label": "LOTR-TCG Wiki", "url": "https://wiki.example.org/"},
+        {"key": "forum", "label": "PC Forum", "url": "https://forum.example.org/"},
+    ]
     make_user("frodo")
     browser = Browser()
     response = browser.post("/accounts/login/", {"login": "frodo", "password": PASSWORD}, follow=True)
     body = response.content.decode()
     found = re.findall(r'<a class="button" href="([^"]+)" data-app="(\w+)" translate="no">([^<]+)</a>', body)
     assert found == [
-        ("https://play.lotrtcgpc.net/gemp-lotr/", "gemp", "GEMP"),
-        ("https://redbook.lotrtcgpc.net/", "redbook", "RedBook"),
-        ("https://wiki.lotrtcgpc.net/", "wiki", "LOTR-TCG Wiki"),
-        ("https://forum.lotrtcgpc.net/", "forum", "PC Forum"),
+        ("https://gemp.example.org/gemp-lotr/", "gemp", "GEMP"),
+        ("https://redbook.example.org/", "redbook", "RedBook"),
+        ("https://wiki.example.org/", "wiki", "LOTR-TCG Wiki"),
+        ("https://forum.example.org/", "forum", "PC Forum"),
     ]
     assert body.index('class="where-next"') < body.index("<h1>Profile</h1>")  # above everything else on the page
 
@@ -43,15 +49,15 @@ def test_a_site_can_be_pointed_elsewhere_or_switched_off():
     import sys
 
     env = {"PATH": os.environ["PATH"], "DJANGO_SETTINGS_MODULE": "argonauth.settings", **PROD,
-           "ARGONAUTH_APP_URL_GEMP": "https://play.lotrtcgpc.net/gemp-lotr/sso", "ARGONAUTH_APP_URL_FORUM": "off",
+           "ARGONAUTH_APP_URL_GEMP": "https://gemp.example.org/gemp-lotr/sso", "ARGONAUTH_APP_URL_FORUM": "off",
+           "ARGONAUTH_APP_URL_REDBOOK": "https://redbook.example.org/", "ARGONAUTH_APP_URL_WIKI": "",
            "ARGONAUTH_APP_URL_REFERENCE": "http://localhost:1632/login"}
     out = subprocess.run([sys.executable, "-c", code], cwd=APP, env=env, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == str([
-        ("gemp", "https://play.lotrtcgpc.net/gemp-lotr/sso"),
-        ("redbook", "https://redbook.lotrtcgpc.net/"),
-        ("wiki", "https://wiki.lotrtcgpc.net/"),
-    ])  # no forum; and no reference client outside a dev machine
+        ("gemp", "https://gemp.example.org/gemp-lotr/sso"),
+        ("redbook", "https://redbook.example.org/"),
+    ])  # no wiki (no address), no forum (off); and no reference client outside a dev machine
 
 
 # --- Send Again (ENT-18) ---------------------------------------------------------
@@ -218,7 +224,8 @@ def test_the_devlang_catalog_has_every_sentence_in_the_templates():
     assert not missing, f"not in DevLang; run `manage.py make_devlang` and commit locale/xx: {missing[:5]}"
 
 
-def test_pages_in_devlang_have_the_marks_on_our_sentences():
+def test_pages_in_devlang_have_the_marks_on_our_sentences(settings):
+    settings.APP_LINKS = [{"key": "gemp", "label": "GEMP", "url": "http://localhost:17001/gemp-lotr/"}]
     admin = signed_in(make_user("root", is_staff=True, language="xx"))
     body = admin.get("/").content.decode()
     assert '<html lang="xx"' in body

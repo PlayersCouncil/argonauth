@@ -385,7 +385,8 @@ def test_a_restore_warns_asks_and_lists_the_erasures_to_make_again(checkout):
     root, shims = checkout
     dump = root / "backups" / "argonauth-2026-12-01T0330Z.sql.gz"
     dump.parent.mkdir()
-    dump.write_bytes(gzip.compress(b"CREATE TABLE t (i int);\n-- Dump completed on 2026-12-01  3:30:00\n"))
+    dump.write_bytes(gzip.compress(b"CREATE DATABASE `argonauth`;\nUSE `argonauth`;\nCREATE TABLE t (i int);\n"
+                                   b"-- Dump completed on 2026-12-01  3:30:00\n"))
     (root / "docker" / "secrets" / "erasures.log").write_text(
         "2026-11-30T10:00:00Z 11111111-1111-1111-1111-111111111111\n"
         "2026-12-01T03:30:40Z 22222222-2222-2222-2222-222222222222\n"
@@ -397,7 +398,7 @@ def test_a_restore_warns_asks_and_lists_the_erasures_to_make_again(checkout):
     assert done.returncode == 0, done.stderr
     assert "2 account(s) were erased after this dump" in done.stdout
     for account in ("22222222-2222-2222-2222-222222222222", "33333333-3333-3333-3333-333333333333"):
-        assert f"docker compose run --rm argonauth python manage.py erase_account {account} --yes" in done.stdout
+        assert f"docker compose run --rm argonauth python manage.py erase_account --id {account} --yes" in done.stdout
     assert "11111111" not in done.stdout
 
 

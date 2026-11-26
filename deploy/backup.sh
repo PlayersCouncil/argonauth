@@ -36,6 +36,7 @@ KEEP=$(setting ARGONAUTH_BACKUP_KEEP 30)
 S3_URI=$(setting ARGONAUTH_BACKUP_S3_URI)
 PASSPHRASE_FILE=$(setting ARGONAUTH_BACKUP_PASSPHRASE_FILE)
 DATABASE=$(setting MARIADB_DATABASE argonauth)
+SITE_URL=$(setting ARGONAUTH_SITE_URL)
 
 # Checked before anything is written or deleted. Compared as a number, not as text:
 # "00" is zero, and zero would delete every dump, the new one included.
@@ -64,11 +65,17 @@ chmod 700 "$BACKUPS"
 # The root password is read inside the container from its own environment, so it
 # never appears on a command line or in the process list of the host.
 # The tables in EMPTY_TABLES (lib.sh) are dumped as empty tables.
+# The first line says which site and instance the dump is of, and when it was made:
+# restore.sh refuses a dump of another site (a dev instance's, say, whose database has the
+# same name) and reads the time from here even if the file is renamed.
 PLAIN="$BACKUPS/.$INSTANCE-$STAMP.sql.gz.partial"
-docker exec "$DB" sh -c \
-    'db=$1; shift; skip=; for t in "$@"; do skip="$skip --ignore-table-data=$db.$t"; done
-     exec mariadb-dump --user=root --password="$MARIADB_ROOT_PASSWORD" --single-transaction --routines $skip --databases "$db"' \
-    sh "$DATABASE" $EMPTY_TABLES | gzip -9 > "$PLAIN"
+{
+    printf -- '-- Argonauth backup: site=%s instance=%s made=%s\n' "${SITE_URL%/}" "$INSTANCE" "$STAMP"
+    docker exec "$DB" sh -c \
+        'db=$1; shift; skip=; for t in "$@"; do skip="$skip --ignore-table-data=$db.$t"; done
+         exec mariadb-dump --user=root --password="$MARIADB_ROOT_PASSWORD" --single-transaction --routines $skip --databases "$db"' \
+        sh "$DATABASE" $EMPTY_TABLES
+} | gzip -9 > "$PLAIN"
 chmod 600 "$PLAIN"
 
 # A dump that ends early is worse than none: mariadb-dump finishes with this line

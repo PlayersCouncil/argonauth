@@ -10,11 +10,13 @@ from django.conf import settings
 APP = Path(__file__).resolve().parent.parent / "app"
 
 PROD = {
-    "ARGONAUTH_SITE_URL": "https://auth.lotrtcgpc.net",
+    "ARGONAUTH_SITE_URL": "https://auth.example.org",
     "ARGONAUTH_SECRET_KEY": "x" * 64,
     "ARGONAUTH_MFA_KEY": "m" * 64,
     "ARGONAUTH_DB_PASSWORD": "pw",
     "ARGONAUTH_EMAIL_HOST": "smtp.example.com",
+    "ARGONAUTH_EMAIL_FROM": "Accounts <accounts@example.org>",
+    "ARGONAUTH_CONTACT_EMAIL": "accounts@example.org",
 }
 
 
@@ -27,14 +29,14 @@ def load(env, code="import django; from django.conf import settings; django.setu
 def test_production_shape_loads_with_exactly_one_allowed_host():
     result = load(PROD)
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "['auth.lotrtcgpc.net']"
+    assert result.stdout.strip() == "['auth.example.org']"
 
 
 @pytest.mark.parametrize(
     "change",
     [
-        {"ARGONAUTH_SITE_URL": "http://auth.lotrtcgpc.net"},  # not https
-        {"ARGONAUTH_SITE_URL": "https://auth.lotrtcgpc.net/path"},
+        {"ARGONAUTH_SITE_URL": "http://auth.example.org"},  # not https
+        {"ARGONAUTH_SITE_URL": "https://auth.example.org/path"},
         {"ARGONAUTH_SITE_URL": ""},
         {"ARGONAUTH_SECRET_KEY": "short"},
         {"ARGONAUTH_SECRET_KEY": ""},
