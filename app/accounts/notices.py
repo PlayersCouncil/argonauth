@@ -62,14 +62,13 @@ import hashlib
 import json
 import logging
 import os
+import queue
 import selectors
 import socket
 import ssl
 import tempfile
 import threading
 import time
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor
-from concurrent.futures import wait as wait_for_calls
 from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -320,47 +319,50 @@ def _run():
     )
     again = 0
     silent = set()  # sites that did not answer at all in this run: tried again next run
-    calling = {}  # future -> (notice, site, path)
-    pool = ThreadPoolExecutor(max_workers=max(1, len(receivers)), thread_name_prefix="notice-call")
-    try:
-        while True:
-            busy = {site for _, site, _ in calling.values()}
-            for site in receivers:
-                if site in busy or site in silent:
-                    continue
-                job, skipped = _next(site)
-                finished += skipped
-                if job is not None:
-                    notice, path, body = job
-                    receiver = receivers[site]
-                    future = pool.submit(_post, receiver["url"] + path, receiver["secret"], body)
-                    calling[future] = (notice, site, path)
-            if not calling:
-                break
-            if not connection.in_atomic_block:
-                connection.close()  # no database connection is held while waiting on another site
-            done, _ = wait_for_calls(calling, timeout=TIMEOUT + 5, return_when=FIRST_COMPLETED)
-            if not done:  # cannot happen (every call ends by TIMEOUT); if it does, leave them to the next run
-                for notice, site, _ in calling.values():
-                    silent.add(site)
-                    again += 1
-                    _later(notice, "TimeoutError")
-                calling.clear()
-                break
-            for future in done:
-                notice, site, path = calling.pop(future)
-                try:
-                    status, problem = future.result(), None
-                except Exception as error:  # noqa: BLE001  (whatever went wrong, it is an outcome)
-                    status, problem = None, type(error).__name__
-                    silent.add(site)
-                if _settle(notice, path, status, problem):
-                    finished += 1
-                else:
-                    again += 1
-    finally:
-        pool.shutdown(wait=False, cancel_futures=True)
+    calling = {}  # site -> (notice, path), at most one call to each site at a time
+    answers = queue.SimpleQueue()  # (site, status, problem) as each call ends
+    while True:
+        for site in receivers:
+            if site in calling or site in silent:
+                continue
+            job, skipped = _next(site)
+            finished += skipped
+            if job is not None:
+                notice, path, body = job
+                calling[site] = (notice, path)
+                receiver = receivers[site]
+                # A plain thread per call in flight (one per site at most): an executor
+                # would refuse work while the process is ending, when flush() still sends
+                threading.Thread(
+                    target=_call, args=(answers, site, receiver["url"] + path, receiver["secret"], body),
+                    name=f"notice-call-{site}", daemon=True,
+                ).start()
+        if not calling:
+            break
+        if not connection.in_atomic_block:
+            connection.close()  # no database connection is held while waiting on another site
+        try:
+            site, status, problem = answers.get(timeout=TIMEOUT + 5)
+        except queue.Empty:  # cannot happen (every call ends by TIMEOUT); if it does, leave them to the next run
+            for notice, _ in calling.values():
+                again += 1
+                _later(notice, "TimeoutError")
+            break
+        notice, path = calling.pop(site)
+        if problem is not None:
+            silent.add(site)
+        if _settle(notice, path, status, problem):
+            finished += 1
+        else:
+            again += 1
     return finished, again
+
+
+def _call(answers, site, url, secret, body):
+    try:
+        answers.put((site, _post(url, secret, body), None))
+    except Exception as error:  # noqa: BLE001  (whatever went wrong, it is an outcome)
+        answers.put((site, None, type(error).__name__))
 
 
 def _next(site):
