@@ -425,6 +425,12 @@ class TokenView(allauth_views.TokenView):
         if refused is not None:
             return refused
         response = super().post(request)
+        if response.status_code == 200 and code is not None and code.user_id is not None:
+            # A sign-in to this app has completed: from now on its site is told when the
+            # account changes (accounts/notices.py; Ketura's Decision 11)
+            from accounts import notices
+
+            notices.signed_in(code.user_id, code.client_id)
         if response.status_code == 401:
             # oauthlib challenges with Bearer, the scheme for calling an API with an access
             # token. Here the client authenticates with Basic (or its secret in the body), and

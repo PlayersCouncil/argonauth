@@ -31,17 +31,17 @@ PEOPLE = [
     ("pippin", "Peregrin Took", False, []),  # no links: the "do you already play here?" case
 ]
 
-# client id, name, secret, redirect addresses, post-logout addresses, asserts for, sees
+# client id, name, secret, redirect addresses, post-logout addresses, asserts for, sees, which site it is
 CLIENTS = [
     ("reference-client", "Reference Client", "reference-client-secret",
      ["http://localhost:1632/callback"], ["http://localhost:1632/"],
-     "gemp", {"gemp": "all", "tlhh": "all", "cc": "all"}),
+     "gemp", {"gemp": "all", "tlhh": "all", "cc": "all"}, ""),
     ("gemp-dev", "GEMP (dev)", "gemp-dev-secret",
      ["http://localhost:17001/gemp-lotr-server/argonauth/callback"], ["http://localhost:17001/gemp-lotr/ng/login"],
-     "gemp", {"gemp": "all"}),
+     "gemp", {"gemp": "all"}, "gemp"),
     ("redbook-dev", "RedBook (dev)", "redbook-dev-secret",
      ["http://localhost:1300/login/callback"], ["http://localhost:1300/"],
-     "", {"tlhh": "all", "cc": "all", "gemp": "primary"}),
+     "", {"tlhh": "all", "cc": "all", "gemp": "primary"}, "redbook"),
 ]
 
 
@@ -52,6 +52,13 @@ class Command(BaseCommand):
         # Checked here as well as in settings: this command must never depend on one switch
         if not settings.LOCAL or settings.HTTPS or not settings.SITE_URL.startswith(("http://localhost", "http://127.0.0.1", "http://testserver")):
             raise CommandError("seed_dev is for local development: it creates accounts with published passwords.")
+        # The clients first: a link made below makes the account known to the site whose
+        # client speaks for its system (accounts/notices.py, known_through_link)
+        for client_id, name, secret, redirects, post_logout, system, visible, site in CLIENTS:
+            save_client(
+                client_id=client_id, name=name, secret=secret, redirect_uris=redirects,
+                post_logout_uris=post_logout, system=system, visible=visible, site=site,
+            )
         for username, display_name, staff, links in PEOPLE:
             email = f"{username}@example.com"
             user, created = User.objects.get_or_create(
@@ -80,11 +87,6 @@ class Command(BaseCommand):
         if not username_requests.pending_for(pippin) and not User.objects.filter(username__iexact="Peregrin").exists():
             username_requests.request_change(pippin, "Peregrin", "Seeded example: it's my proper name.")
 
-        for client_id, name, secret, redirects, post_logout, system, visible in CLIENTS:
-            save_client(
-                client_id=client_id, name=name, secret=secret, redirect_uris=redirects,
-                post_logout_uris=post_logout, system=system, visible=visible,
-            )
         self.stdout.write(
             f"seed_dev: users {', '.join(p[0] for p in PEOPLE)} (password: {PASSWORD}); "
             f"clients {', '.join(c[0] for c in CLIENTS)}. See docs/INTEGRATING.md."

@@ -1,13 +1,15 @@
 """Telling the Council's other sites when an account changes (accounts/notices.py).
 
-The other sites are stood in for by a fake `requests.post`: what is asserted is what
-would be sent, to whom, in what order, and what each kind of answer leads to."""
+The other sites are stood in for by real HTTP servers on this machine (tests/receiver.py):
+what is asserted is what reaches them, to whom, and what each kind of answer leads to.
+How the sender holds up against a site that misbehaves, and who is told about whom
+(Decision 11), are in tests/test_pass4_notices.py."""
 import logging
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
-import requests
+import json
 from django.core.management import call_command
 from django.db import transaction
 from django.test import Client as Browser
@@ -16,43 +18,29 @@ from django.utils import timezone
 from accounts import erasure, notices, signout
 from accounts.models import AppNotice, User
 from tests.helpers import PASSWORD, make_user
+from tests.receiver import Receiver, closed_port
 
 pytestmark = pytest.mark.django_db
 REPO = Path(__file__).resolve().parent.parent
-REDBOOK = {"url": "https://redbook.example/api/argonauth/v1", "secret": "r" * 64}
-GEMP = {"url": "https://gemp.example/pc-account", "secret": "g" * 64}
 
 
-class Sites:
-    """The other sites. `answers` maps a site's host to the status it gives (default 200),
-    or to an exception it raises."""
+def knows(user, *sites):
+    """These sites know the account, as after a sign-in to one of their clients."""
+    from accounts.models import KnownToSite
 
-    def __init__(self):
-        self.calls, self.answers = [], {}
-
-    def post(self, url, json=None, headers=None, timeout=None, allow_redirects=None):
-        host = url.split("/")[2]
-        answer = self.answers.get(host, 200)
-        self.calls.append({"url": url, "json": json, "auth": headers["Authorization"], "timeout": timeout, "redirects": allow_redirects})
-        if isinstance(answer, Exception):
-            raise answer
-        response = requests.Response()
-        response.status_code = answer
-        return response
-
-    def urls(self):
-        return [call["url"] for call in self.calls]
-
-    def paths(self, host="redbook.example"):
-        return [url.split(host, 1)[1].split("/accounts/", 1)[1] for url in self.urls() if host in url]
+    for site in sites:
+        KnownToSite.objects.get_or_create(user=user, site=site, defaults={"how": KnownToSite.SIGN_IN})
+    return user
 
 
 @pytest.fixture
-def sites(settings, monkeypatch):
-    settings.NOTIFY_RECEIVERS = {"redbook": REDBOOK}
-    fake = Sites()
-    monkeypatch.setattr(notices.requests, "post", fake.post)
-    return fake
+def sites(settings):
+    """RedBook, a real HTTP server on this machine. `sites.gemp` is a second, set up only
+    when a test asks for it in NOTIFY_RECEIVERS."""
+    with Receiver() as redbook, Receiver(secret="g" * 64, base="/pc-account") as gemp:
+        settings.NOTIFY_RECEIVERS = {"redbook": redbook.config()}
+        redbook.gemp = gemp
+        yield redbook
 
 
 def later(**how_long):
@@ -75,21 +63,23 @@ def test_with_no_site_to_tell_nothing_is_written_down():
 
 
 def test_a_new_name_is_told_with_the_claims_userinfo_gives(sites):
-    user = make_user()
+    user = knows(make_user(), "redbook")
     user.username, user.display_name, user.language = "Underhill", "Mr Underhill", "fr"
     user.save()
     assert [(n.app, n.sub, n.kind) for n in AppNotice.objects.all()] == [("redbook", str(user.pk), "account")]  # one for the save, not three
     assert notices.deliver() == (1, 0)
     (call,) = sites.calls
-    assert call["url"] == f"https://redbook.example/api/argonauth/v1/accounts/{user.pk}"
-    assert call["auth"] == "Bearer " + "r" * 64 and call["timeout"] == notices.TIMEOUT and call["redirects"] is False
-    assert call["json"] == {
+    assert call.path == f"/api/argonauth/v1/accounts/{user.pk}"
+    assert call.headers["Authorization"] == "Bearer " + sites.secret and call.headers["User-Agent"] == "PC-Account"
+    assert call.headers["Content-Type"] == "application/json" and call.headers["Accept-Encoding"] == "identity"
+    claims = json.loads(call.body)
+    assert claims == {
         "sub": str(user.pk), "preferred_username": "Underhill", "display_name": "Mr Underhill", "name": "Mr Underhill",
         "locale": "fr", "email": "frodo@example.com", "email_verified": True,
     }
     from allauth.idp.oidc.adapter import get_adapter
 
-    assert call["json"] == get_adapter().get_claims("userinfo", user, None, ("openid", "profile", "email"))
+    assert claims == get_adapter().get_claims("userinfo", user, None, ("openid", "profile", "email"))
     notice = AppNotice.objects.get()
     assert notice.done and notice.outcome == "200"
     assert notices.deliver() == (0, 0) and len(sites.calls) == 1  # told once
@@ -103,44 +93,44 @@ def test_a_save_that_changes_nothing_the_sites_keep_tells_nobody(sites):
 
 
 def test_every_site_with_an_address_is_told_each_with_its_own_secret(sites, settings):
-    settings.NOTIFY_RECEIVERS = {"redbook": REDBOOK, "gemp": GEMP}
-    user = make_user()
-    user.is_active = False
-    user.save()
+    settings.NOTIFY_RECEIVERS = {"redbook": sites.config(), "gemp": sites.gemp.config()}
+    user = knows(make_user(), "redbook", "gemp")
+    notices.note(user, notices.PASSWORD)
     notices.deliver()
-    assert sorted((call["url"], call["auth"]) for call in sites.calls) == [
-        (f"https://gemp.example/pc-account/accounts/{user.pk}/disabled", "Bearer " + "g" * 64),
-        (f"https://redbook.example/api/argonauth/v1/accounts/{user.pk}/disabled", "Bearer " + "r" * 64),
-    ]
-    assert all(call["json"] is None for call in sites.calls)
+    assert [(c.path, c.headers["Authorization"]) for c in sites.calls] == [
+        (f"/api/argonauth/v1/accounts/{user.pk}/password", "Bearer " + "n" * 64)]
+    assert [(c.path, c.headers["Authorization"]) for c in sites.gemp.calls] == [
+        (f"/pc-account/accounts/{user.pk}/password", "Bearer " + "g" * 64)]
+    assert all(call.body == "" and call.headers["Content-Length"] == "0" for call in sites.calls + sites.gemp.calls)
 
 
-def test_switched_on_again_before_it_was_sent_is_not_told_as_switched_off(sites):
-    user = make_user()
+def test_switched_on_again_before_it_was_sent_is_told_as_signed_out_and_its_claims_not_as_switched_off(sites):
+    user = knows(make_user(), "redbook")
     user.is_active = False
     user.save()
     user.is_active = True
     user.save()
     notices.deliver()
-    assert sites.calls == [] and "switched on again" in AppNotice.objects.get().outcome
+    assert sites.paths() == [f"{user.pk}/signed-out", str(user.pk)]
+    assert "switched on again" in AppNotice.objects.get(kind="disabled").outcome
 
 
 def test_an_erasure_is_told_and_nothing_else_about_the_account_is(sites):
-    user = make_user()
+    user = knows(make_user(), "redbook")
     user.display_name = "Soon Gone"
     user.save()
     with transaction.atomic():
         erasure.erase(user)
     notices.deliver()
     assert sites.paths() == [f"{user.pk}/erased"]
-    assert all(call["json"] is None for call in sites.calls)  # no name or address goes with it
+    assert all(call.body == "" for call in sites.calls)  # no name or address goes with it
     assert not AppNotice.objects.filter(done__isnull=True).exists()
 
 
 def test_an_admins_delete_is_told_as_an_erasure_though_the_account_is_gone(sites):
     from accounts.admin_actions import delete_account
 
-    user = make_user()
+    user = knows(make_user(), "redbook")
     sub = str(user.pk)
     delete_account(user)
     assert not User.objects.filter(pk=sub).exists()
@@ -149,7 +139,7 @@ def test_an_admins_delete_is_told_as_an_erasure_though_the_account_is_gone(sites
 
 
 def test_signing_an_account_out_of_everything_is_told(sites):
-    user = make_user()
+    user = knows(make_user(), "redbook")
     with transaction.atomic():
         signout.everywhere(user)
     notices.deliver()
@@ -157,7 +147,7 @@ def test_signing_an_account_out_of_everything_is_told(sites):
 
 
 def test_a_new_password_is_told_whoever_set_it(sites):
-    user = make_user()
+    user = knows(make_user(), "redbook")
     browser = Browser()
     browser.force_login(user)
     new = "another horse battery staple"
@@ -175,28 +165,28 @@ def test_a_new_password_is_told_whoever_set_it(sites):
 def test_a_replaced_address_is_told_after_the_sign_out_that_goes_with_it(sites):
     from accounts.admin_actions import replace_email
 
-    user = make_user()
+    user = knows(make_user(), "redbook")
     replace_email(user, "new@example.com", by="admin", reason="Mailbox lost")
     notices.deliver()
     assert sites.paths() == [f"{user.pk}/signed-out", str(user.pk)]
-    assert sites.calls[-1]["json"]["email"] == "new@example.com"
+    assert json.loads(sites.calls[-1].body)["email"] == "new@example.com"
 
 
 def test_a_link_made_or_removed_is_told_without_saying_which(sites):
     from links.models import Link
     from links.services import create_link
 
-    user = make_user()
+    user = knows(make_user(), "redbook")
     create_link(user=user, system="gemp", external_id="900001", external_name="Frodo", proof="password", linked_by="gemp")
     notices.deliver()
-    assert sites.paths() == [f"{user.pk}/links"] and sites.calls[0]["json"] is None
+    assert sites.paths() == [f"{user.pk}/links"] and sites.calls[0].body == ""
     Link.objects.filter(user=user).delete()
     notices.deliver()
     assert sites.paths() == [f"{user.pk}/links"] * 2
 
 
 def test_a_change_that_is_rolled_back_tells_nobody(sites):
-    user = make_user()
+    user = knows(make_user(), "redbook")
     with pytest.raises(RuntimeError), transaction.atomic():
         user.display_name = "Never Was"
         user.save()
@@ -207,7 +197,7 @@ def test_a_change_that_is_rolled_back_tells_nobody(sites):
 def test_the_calls_are_made_as_soon_as_the_change_is_kept_and_not_before(sites, monkeypatch, django_capture_on_commit_callbacks):
     started = []
     monkeypatch.setattr(notices, "_soon", started.append)
-    user = make_user()
+    user = knows(make_user(), "redbook")
     with django_capture_on_commit_callbacks(execute=True):
         user.display_name = "Mr Underhill"
         user.save()
@@ -221,7 +211,7 @@ def test_a_change_saved_outside_any_transaction_is_never_told_before_it_is_in_th
     has been: started early, they would send the old name and count the site as told."""
     seen = []
     monkeypatch.setattr(notices, "_soon", lambda sub: seen.append(User.objects.get(pk=sub).display_name))
-    user = make_user()
+    user = knows(make_user(), "redbook")
     user.display_name = "Mr Underhill"
     user.save()
     assert seen == ["Mr Underhill"]
@@ -236,28 +226,41 @@ def test_a_change_saved_outside_any_transaction_is_never_told_before_it_is_in_th
     assert AppNotice.objects.count() == 1 and AccountEvent.objects.count() == lines
 
 
-def test_the_thread_that_makes_the_calls_sends_them_and_survives_a_failure(sites, monkeypatch):
+@pytest.mark.django_db(transaction=True)
+def test_one_thread_makes_the_calls_and_survives_a_failure(sites, monkeypatch):
+    """The change's commit wakes this process's one sender (a daemon thread, the same one
+    every time, not one per change); a failure in it is logged and it carries on."""
     import threading
 
-    user = make_user()
+    user = knows(make_user(), "redbook")
+    for name in ("Mr Underhill", "Mr Took"):
+        user.display_name = name
+        user.save()
+        assert notices.flush(10)
+    senders = [t for t in threading.enumerate() if t.name == "send-notices"]
+    assert len(senders) == 1 and senders[0].daemon
+    assert sites.paths() == [str(user.pk)] * 2
+    real = notices.deliver
+    monkeypatch.setattr(notices, "deliver", lambda wait=True: 1 / 0)
+    notices._soon()
+    assert notices.flush(10)  # logged, not raised
+    monkeypatch.setattr(notices, "deliver", real)
     notices.note(user, notices.SIGNED_OUT)
-    ran = []
-    monkeypatch.setattr(threading.Thread, "start", lambda self: ran.append(self) or self.run())
-    monkeypatch.setattr(notices.connection, "close", lambda: None)  # the test's own connection
-    notices._soon(str(user.pk))
-    assert sites.paths() == [f"{user.pk}/signed-out"] and ran[0].daemon
-    monkeypatch.setattr(notices, "deliver", lambda sub=None: 1 / 0)
-    notices._soon(str(user.pk))  # logged, not raised
+    assert notices.flush(10) and sites.paths()[-1] == f"{user.pk}/signed-out"
 
 
 # --- What each answer leads to -------------------------------------------------
 
-@pytest.mark.parametrize("answer", [500, 502, 503, 429, requests.ConnectionError("refused"), requests.Timeout("slow")])
-def test_a_site_that_does_not_answer_is_tried_again_later_and_later(sites, answer):
-    user = make_user()
+@pytest.mark.parametrize("answer", [500, 502, 503, 429, "refused", ("never",)])
+def test_a_site_that_does_not_answer_is_tried_again_later_and_later(sites, answer, settings, monkeypatch):
+    monkeypatch.setattr(notices, "TIMEOUT", 0.3)
+    user = knows(make_user(), "redbook")
     notices.note(user, notices.DISABLED)
     User.objects.filter(pk=user.pk).update(is_active=False)
-    sites.answers["redbook.example"] = answer
+    if answer == "refused":
+        settings.NOTIFY_RECEIVERS = {"redbook": {"url": closed_port(), "secret": "n" * 64}}
+    else:
+        sites.answer = answer
     waits = []
     for _ in range(9):
         before = timezone.now()
@@ -268,15 +271,16 @@ def test_a_site_that_does_not_answer_is_tried_again_later_and_later(sites, answe
         assert notices.deliver() == (0, 0)  # not yet due: nothing sent
         later(seconds=waits[-1] + 1)
     assert waits == [60, 300, 900, 3600, 3 * 3600, 6 * 3600, 12 * 3600, 12 * 3600, 12 * 3600]
-    assert len(sites.calls) == 9 and AppNotice.objects.get().attempts == 9
-    sites.answers.clear()
+    assert len(sites.calls) == (0 if answer == "refused" else 9) and AppNotice.objects.get().attempts == 9
+    settings.NOTIFY_RECEIVERS = {"redbook": sites.config()}
+    sites.answer = 200
     assert notices.deliver() == (1, 0) and AppNotice.objects.get().outcome == "200"
 
 
 def test_after_a_week_it_is_given_up_and_the_admins_hear_of_it(sites, caplog):
-    user = make_user()
+    user = knows(make_user(), "redbook")
     notices.note(user, notices.SIGNED_OUT)
-    sites.answers["redbook.example"] = 503
+    sites.answer = 503
     later(days=7, seconds=1)
     with caplog.at_level(logging.ERROR, logger="accounts.notices"):
         assert notices.deliver() == (1, 0)
@@ -287,13 +291,13 @@ def test_after_a_week_it_is_given_up_and_the_admins_hear_of_it(sites, caplog):
 
 
 def test_a_refusal_is_not_sent_again_and_the_admins_hear_of_it(sites, caplog):
-    user = make_user()
+    user = knows(make_user(), "redbook")
     notices.note(user, notices.SIGNED_OUT)
-    sites.answers["redbook.example"] = 401
+    sites.answer = 401
     with caplog.at_level(logging.ERROR, logger="accounts.notices"):
         assert notices.deliver() == (1, 0)
     assert AppNotice.objects.get().outcome == "401: refused" and "HTTP 401" in caplog.text
-    assert "r" * 64 not in caplog.text  # the secret is never logged
+    assert sites.secret not in caplog.text  # the secret is never logged
     later(days=1)
     assert notices.deliver() == (0, 0) and len(sites.calls) == 1
 
@@ -307,10 +311,11 @@ def test_errors_from_here_reach_the_admins_mail(settings):
 def test_a_call_the_site_has_not_built_is_left_alone(sites, caplog, kind, level):
     """404 on one of the optional calls is a site that has not built it; on one of the
     three every site takes, it is a wrong address, and is said louder."""
-    user = make_user()
+    user = knows(make_user(), "redbook")
     notices.note(user, kind)
-    User.objects.filter(pk=user.pk).update(is_active=False)
-    sites.answers["redbook.example"] = 404
+    if kind == "disabled":  # (else it is not sent: the account is on again)
+        User.objects.filter(pk=user.pk).update(is_active=False)
+    sites.answer = 404
     with caplog.at_level(logging.INFO, logger="accounts.notices"):
         assert notices.deliver() == (1, 0)
     assert AppNotice.objects.get().outcome.startswith("404: redbook does not take this call")
@@ -319,34 +324,26 @@ def test_a_call_the_site_has_not_built_is_left_alone(sites, caplog, kind, level)
     assert notices.deliver() == (0, 0) and len(sites.calls) == 1
 
 
-def test_one_accounts_calls_keep_their_order_and_another_accounts_do_not_wait(sites):
-    frodo, sam = make_user(), make_user("sam", "Samwise")
+def test_one_accounts_failing_calls_do_not_hold_back_another_accounts(sites):
+    frodo, sam = knows(make_user(), "redbook"), knows(make_user("sam", "Samwise"), "redbook")
+    sites.answer = lambda kind: 503 if kind == "signed-out" else 200
     notices.note(frodo, notices.SIGNED_OUT)
-    notices.note(frodo, notices.PASSWORD)
-    sites.answers["redbook.example"] = 503
-    assert notices.deliver() == (0, 1)
-    assert sites.paths() == [f"{frodo.pk}/signed-out"]  # the second waits behind the first
-    sites.answers.clear()
     notices.note(sam, notices.LINKS)
-    assert notices.deliver() == (1, 1)  # Sam's goes; Frodo's second still waits behind his first, which is not due
-    assert sites.paths() == [f"{frodo.pk}/signed-out", f"{sam.pk}/links"]
-    later(seconds=61)
-    assert notices.deliver() == (2, 0)
-    assert sites.paths()[2:] == [f"{frodo.pk}/signed-out", f"{frodo.pk}/password"]
+    assert notices.deliver() == (1, 1)
+    assert sorted(sites.paths()) == sorted([f"{frodo.pk}/signed-out", f"{sam.pk}/links"])
 
 
 def test_one_site_being_down_does_not_keep_another_from_being_told(sites, settings):
-    settings.NOTIFY_RECEIVERS = {"redbook": REDBOOK, "gemp": GEMP}
-    user = make_user()
+    settings.NOTIFY_RECEIVERS = {"redbook": sites.config(), "gemp": {"url": closed_port(), "secret": "g" * 64}}
+    user = knows(make_user(), "redbook", "gemp")
     notices.note(user, notices.SIGNED_OUT)
-    sites.answers["gemp.example"] = requests.ConnectionError()
     assert notices.deliver() == (1, 1)
     assert AppNotice.objects.get(app="redbook").done and not AppNotice.objects.get(app="gemp").done
 
 
 def test_a_notice_being_sent_is_spoken_for(sites):
-    """The thread started by the change and the cron job never both send one."""
-    user = make_user()
+    """No two senders ever both send one."""
+    user = knows(make_user(), "redbook")
     notices.note(user, notices.SIGNED_OUT)
     notice = AppNotice.objects.get()
     assert notices._take(notice) and not notices._take(notice)
@@ -356,7 +353,7 @@ def test_a_notice_being_sent_is_spoken_for(sites):
 
 
 def test_a_site_whose_address_was_taken_out_is_no_longer_called(sites, settings):
-    user = make_user()
+    user = knows(make_user(), "redbook")
     notices.note(user, notices.SIGNED_OUT)
     settings.NOTIFY_RECEIVERS = {}
     assert notices.deliver() == (1, 0) and sites.calls == []
@@ -367,7 +364,7 @@ def test_a_site_whose_address_was_taken_out_is_no_longer_called(sites, settings)
 def test_the_cron_job_sends_what_is_due_and_says_so(sites, capsys):
     call_command("send_notices")
     assert capsys.readouterr().out == ""  # nothing to do: nothing in the cron log
-    user = make_user()
+    user = knows(make_user(), "redbook")
     notices.note(user, notices.SIGNED_OUT)
     call_command("send_notices")
     assert "1 finished, 0 still to send" in capsys.readouterr().out and len(sites.calls) == 1
@@ -376,7 +373,7 @@ def test_the_cron_job_sends_what_is_due_and_says_so(sites, capsys):
 def test_housekeeping_forgets_what_was_told_a_month_ago_and_keeps_what_is_still_to_tell(sites):
     user = make_user()
     for _ in range(3):
-        notices.note(user, notices.SIGNED_OUT)
+        AppNotice.objects.create(app="redbook", sub=str(user.pk), kind=notices.SIGNED_OUT)
     old, recent, waiting = AppNotice.objects.order_by("pk")
     AppNotice.objects.filter(pk=old.pk).update(done=timezone.now() - timedelta(days=31))
     AppNotice.objects.filter(pk=recent.pk).update(done=timezone.now() - timedelta(days=29))

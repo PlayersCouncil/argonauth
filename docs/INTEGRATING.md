@@ -257,11 +257,31 @@ matters, ask with `prompt=login` and check `auth_time`.
 
 ## What This Site Tells You
 
-Argonauth calls your server when something happens to an account, so that you need not
-wait for the person's next sign-in to learn of it. You build the receiving side; Argonauth
-is given its address and a secret (`ARGONAUTH_NOTIFY_URL_<SITE>` and
+Argonauth calls your server when something happens to an account your site knows, so that
+you need not wait for the person's next sign-in to learn of it. You build the receiving
+side; Argonauth is given its address and a secret (`ARGONAUTH_NOTIFY_URL_<SITE>` and
 `ARGONAUTH_NOTIFY_SECRET_<SITE>` in its `docker/.env`, where `<SITE>` is `GEMP`, `REDBOOK`,
-`WIKI` or `FORUM`). A site with no address there is not called.
+`WIKI` or `FORUM`). A site with no address there is not called. The notify secret is a
+value of its own: never your OIDC client secret.
+
+**Which accounts you are told about.** Only those your site knows, and only once they have
+a confirmed email address:
+
+- A site comes to know an account when a sign-in to one of its clients completes (your
+  server redeems the code at the token endpoint). Your clients say which site they are
+  (`manage.py client save --site gemp`); a dev and a live client of one site are one site.
+  The sign-in itself causes no call: you learn the account from it. Nothing that happened
+  before it is sent afterwards.
+- Or when a link is made for the account in the system one of your clients speaks for
+  (`--system`: GEMP's links for GEMP, the wiki's for the wiki, the forum's for the forum),
+  however it is made: your own Link API call, an admin, a command. That link's own
+  `/links` call is sent. A system your client is only shown (`--visible`) does not count,
+  so RedBook comes to know an account only by a sign-in.
+- From then on your site knows the account for good: later calls of every kind reach you,
+  removing that link included.
+
+**You are not told about every account**, and must not rely on hearing of one before it
+signs in to you. An account nobody has confirmed is told to no site.
 
 Every call is a `POST` under the address you gave, with
 `Authorization: Bearer <the secret>`. Compare the secret in constant time and answer `401`
@@ -269,10 +289,10 @@ if it is wrong. `<sub>` is the account's `sub`, as in the ID token.
 
 | Call | Body | When | What you should do |
 |---|---|---|---|
-| `POST /accounts/<sub>` | The claims, as JSON | The username, display name, primary email address or language changed | Write them over your copy |
-| `POST /accounts/<sub>/disabled` | None | The account was switched off | End every session of theirs |
-| `POST /accounts/<sub>/erased` | None | The account was erased or deleted | End every session; blank what you hold of their email and name as your own rules require |
-| `POST /accounts/<sub>/signed-out` | None | An admin signed the account out of everything (someone else may have been in it) | End every session of theirs |
+| `POST /accounts/<sub>` | The claims, as JSON | The username, display name, primary email address or language changed; an address was confirmed; the account was switched on again | Write them over your copy |
+| `POST /accounts/<sub>/disabled` | None | The account was switched off | End every session of theirs (always sent with `signed-out` too) |
+| `POST /accounts/<sub>/erased` | None | The account was erased or deleted | Confirm it first (below); then end every session and blank what you hold of their email and name as your own rules require |
+| `POST /accounts/<sub>/signed-out` | None | The account was signed out of everything: switched off, an admin's remedy, or everyone at once after a leaked key | End every session of theirs |
 | `POST /accounts/<sub>/password` | None | Its password was changed or reset | End every session of theirs but, if you can tell, the one that browser is using; ending all is fine |
 | `POST /accounts/<sub>/links` | None | A link to one of its old accounts was made, removed or changed | Ask for its links as they are now (`GET /api/v1/links?sub=<sub>`, in The Link API below) and write them over your copy |
 
@@ -284,23 +304,36 @@ only what changed:
 
 The rules both sides keep:
 
+- **The secret is the only proof** that a call is Argonauth's: there is no signature, time
+  or nonce. Require https, never log the `Authorization` header, and before anything that
+  cannot be undone (blanking an erased account's data) confirm it with a look-up: an
+  erased or deleted account answers `"active": false` at `GET /api/v1/links?sub=<sub>`.
+  Trust the claims no further than you trust userinfo.
+- **`email_verified` can be `false`.** An account is told only once it has a confirmed
+  address, but the claims carry its primary address as it is, and nothing promises that
+  one is confirmed. Do not send mail that recovers an account to an address marked `false`.
+- **Do not keep a "disabled" state.** A switched-off account that is switched on again is
+  told only as a claims call; end sessions on `disabled`, but never refuse later sign-ins
+  because of it.
 - **Every call is safe to repeat**, and may arrive more than once. Each says what is true
   now, not what happened: act on it the same way however often it comes.
-- **A `sub` you have never seen is not an error.** You are told of every account, whether
-  or not its owner has ever signed in to your site. Answer `200` and do nothing.
-- **Answer quickly.** Argonauth waits five seconds. Do slow work after answering.
+- **A `sub` you have never seen is not an error.** Answer `200` and do nothing.
+- **Answer quickly.** Argonauth waits ten seconds for the first line of your answer, in
+  all, and never reads the body: send none. Do slow work after answering.
 - **What your answer means.** Any `2xx`: done. `5xx`, `429` or no answer: sent again after
   1, 5 and 15 minutes, 1, 3, 6 and 12 hours, then twice a day for a week, then given up.
   `404`, `405` or `501`: you have not built that call; it is not sent again. The first
   three calls are the ones to build first; the last three may be left until you want
-  them. Any other `4xx`: not sent again, and Argonauth's admins are mailed.
-- **Order.** For one account the calls reach you in the order things happened, and a later
-  one waits while an earlier one is being retried.
+  them. A redirect (`3xx`) is not followed and not sent again, and Argonauth's admins are
+  mailed; so is any other `4xx`. `/links` may well answer `503` when you cannot ask for the
+  links just then: it is sent again, and holds nothing else back.
+- **Order.** Calls of different kinds about one account do not wait for one another, and
+  the ones that end sessions are sent first. Of one kind, only the newest is sent; after
+  `erased`, nothing else about that account is.
+- **When.** A call is made the moment the change is saved, and arrives within a second or
+  so; one that did not get through comes again within five minutes of being due.
 - **A missed call must not matter for long.** Still write the claims over your copy at
   every sign-in, as now.
-
-A switched-off account that is switched on again is not announced: its owner signs in as
-anyone does.
 
 ## The Link API
 
@@ -364,8 +397,8 @@ Success body, and each error as `{"error": "...", "message": "..."}`:
          "primary": true, "sub": "760f5b53-...", "linked_at": "...", "active": true}
 
 It answers only for your own system. Not-linked is a `200`, not a `404`. `active` is false
-once the PC account has been switched off or erased: nobody can sign in to it, so if you
-still hold a session for it, end it.
+once nobody can sign in to the PC account (switched off, erased, or a sign-up never
+confirmed): if you still hold a session for it, end it.
 
 **An account's links, by `sub`** (when you are told its links changed, or whenever you
 want them as they are now). Client credentials only; the person need not be there:
@@ -383,8 +416,10 @@ want them as they are now). Client credentials only; the person need not be ther
   false) and `linked_at` added. Write the answer over your copy for that `sub`.
 - A client that asserts links for no system (Red Book's) is answered too: `403 no_system`
   belongs to asserting a link and to the look-up by ID.
-- `active` is false for an account that is switched off or erased, and for a `sub`
-  Argonauth does not know. An erased account keeps its links, so they are still listed.
+- `active` is false for an account nobody can sign in to (switched off, erased, or a
+  sign-up whose address was never confirmed), and for a `sub` Argonauth does not know. An
+  erased account keeps its links, so they are still listed. You are asked to look up only
+  accounts your site knows (What This Site Tells You): you are told no other `sub`.
 - A `sub` Argonauth does not know, or one with no links you may see: `200` with
   `"links": []`. No `sub`, or something that is not one: `400 bad_request`.
 

@@ -182,13 +182,28 @@ def parse_visible(items):
     return visible
 
 
+def site_for_client_id(client_id):
+    """Which of the Council's sites (settings.NOTIFY_SITES) a client is, judged from its ID
+    alone: one named after the site, or after it and a hyphen (`gemp`, `gemp-dev`), is that
+    site's; any other is none. Used for a new client saved without `site`, and (as it was
+    then) by the migration that gave existing clients theirs (links 0005)."""
+    lowered = client_id.lower()
+    for site in settings.NOTIFY_SITES:
+        if lowered == site or lowered.startswith(site + "-"):
+            return site
+    return ""
+
+
 @transaction.atomic
-def save_client(*, client_id, name, redirect_uris, system=None, visible=None, post_logout_uris=None, secret=None):
+def save_client(*, client_id, name, redirect_uris, system=None, visible=None, post_logout_uris=None, secret=None,
+                site=None):
     """Create a client, or change an existing one's settings.
 
-    `system`, `visible` and `post_logout_uris` left as None are kept as they are on an
-    existing client (and are empty on a new one): saving a client again to change one
-    thing does not wipe the others (audit R-12). Its secret is kept unless given.
+    `system`, `visible`, `post_logout_uris` and `site` left as None are kept as they are on
+    an existing client (and are empty on a new one, but for `site`, which a new client takes
+    from its ID: site_for_client_id): saving a client again to change one thing does not
+    wipe the others (audit R-12). Its secret is kept unless given. `site` is which of the
+    Council's sites a sign-in to this client counts for (accounts.KnownToSite); "" for none.
 
     Returns (client, plaintext secret or None). The secret is stored hashed and
     cannot be shown again.
@@ -206,6 +221,10 @@ def save_client(*, client_id, name, redirect_uris, system=None, visible=None, po
         system = existing.system if existing else ""
     if visible is None:
         visible = existing.visible_systems if existing else {}
+    if site is None:
+        site = existing.site if existing else site_for_client_id(client_id)
+    if site and site not in settings.NOTIFY_SITES:
+        raise ValidationError(f"Unknown site: {site} (one of {', '.join(settings.NOTIFY_SITES)})")
     for uri in [*redirect_uris, *post_logout_uris]:
         check_redirect_uri(uri)
     if system and system not in SYSTEMS:
@@ -235,7 +254,7 @@ def save_client(*, client_id, name, redirect_uris, system=None, visible=None, po
         client.save()
 
     profile, _ = ClientProfile.objects.get_or_create(client=client)
-    profile.system, profile.visible_systems = system, visible
+    profile.system, profile.visible_systems, profile.site = system, visible, site
     profile.full_clean()
     profile.save()
     return client, new_secret

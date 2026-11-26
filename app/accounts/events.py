@@ -82,6 +82,8 @@ def _password_reset(sender, request, user, **kwargs):
 @receiver(account_signals.email_confirmed)
 def _email_confirmed(sender, request, email_address, **kwargs):
     record(email_address.user, "email_verified", email_address.email, request)
+    # The claims say whether the address is confirmed (email_verified)
+    notices.note(email_address.user, notices.ACCOUNT)
 
 
 @receiver(account_signals.email_added)
@@ -141,14 +143,21 @@ def _profile_changed(sender, instance, **kwargs):
         if before[field] != getattr(instance, field):
             record(instance, f"{field}_changed", f"{before[field]} -> {getattr(instance, field)}")
             changed = True
-    if changed:
-        notices.note(instance, notices.ACCOUNT)  # the other sites keep a copy of these (accounts/notices.py)
     if before["is_active"] != instance.is_active:
         record(instance, "enabled" if instance.is_active else "disabled")
-        if not instance.is_active:
-            end_sessions(instance)
-            recognised.forget(instance)
+        if instance.is_active:
+            changed = True  # switched on again: the sites are sent its claims, as they are now
+        else:
+            # Sessions, app tokens and recognised browsers all end, and the sites are told
+            # `signed-out` as well as `disabled`: `disabled` is not sent once the account is
+            # on again, `signed-out` always is, so "untick Active, save, tick it again" reaches
+            # a site that missed the first call too (W-11)
+            from . import signout
+
+            signout.everywhere(instance, signout.SWITCHED_OFF)
             notices.note(instance, notices.DISABLED)
+    if changed:
+        notices.note(instance, notices.ACCOUNT)  # the other sites keep a copy of these (accounts/notices.py)
 
 
 def end_sessions(user):

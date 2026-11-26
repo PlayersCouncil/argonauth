@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("accounts", "0013_app_notices"),
+        ("accounts", "0014_known_to_site"),
     ]
 
     operations = [
