@@ -84,6 +84,11 @@ def timed(fn):
 def test_forgot_password_answers_before_the_mail_is_sent(settings):
     settings.EMAIL_BACKEND = SLOW
     make_user("frodo")
+    make_user("sam")
+    # The first request of a process loads its templates: not what is measured here
+    Browser().post("/accounts/password/reset/", {"email": "sam@example.com"})
+    assert mailout.wait_until_sent(5)
+    SlowRelay.sent.clear()
     seconds, response = timed(lambda: Browser().post("/accounts/password/reset/", {"email": "frodo@example.com"}))
     assert response.status_code == 302
     assert seconds < SlowRelay.SECONDS, seconds
@@ -114,6 +119,7 @@ def test_a_capped_mail_and_one_that_goes_take_the_same_time(settings):
 def test_registering_with_a_new_or_a_registered_address_takes_the_same_time(settings):
     settings.EMAIL_BACKEND = SLOW
     make_user("frodo")
+    sign_up(Browser(REMOTE_ADDR="198.51.100.29"), username="Warm", email="warm@example.com")  # templates loaded
     took = {}
     for address, tries in (("frodo@example.com", 3), ("new@example.com", 1)):
         for n in range(tries):
@@ -131,18 +137,29 @@ def _in_a_request(fn):
     return result
 
 
-def test_a_mail_that_fails_after_the_answer_is_logged_and_reaches_the_admins(settings, caplog):
+def test_a_mail_that_fails_after_the_answer_is_logged(settings, caplog):
     settings.EMAIL_BACKEND = BROKEN
-    settings.ADMINS = [("Admin", "admin@example.org")]
-    settings.DEBUG = False
+    settings.ADMINS = []  # (the report to the admins is the next test's: in this thread it would use the database)
     with caplog.at_level(logging.INFO, logger="argonauth.mailout"):
         _in_a_request(lambda: mailout.send_mail("[PC Account] Password Reset", "body", None, ["frodo@example.com"]))
         assert mailout.wait_until_sent(5)
     failures = [r for r in caplog.records if r.name == "argonauth.mailout" and r.levelno == logging.ERROR]
     assert [r.getMessage() for r in failures] == ["A mail was not sent: [PC Account] Password Reset"]
-    assert "frodo@example.com" not in failures[0].getMessage()
-    # ...and the admins hear of it, as they would of a failing page
-    assert len(BrokenRelay.sent) == 1 and "A mail was not sent" in BrokenRelay.sent[0].subject
+    assert failures[0].threadName == "send-mail"
+
+
+def test_a_mail_that_failed_reaches_the_admins_as_a_failing_page_does(settings):
+    from django.core.mail import EmailMessage, get_connection
+
+    settings.EMAIL_BACKEND = BROKEN
+    settings.ADMINS = [("Admin", "admin@example.org")]
+    settings.DEBUG = False
+    message = EmailMessage("[PC Account] Password Reset", "body", None, ["frodo@example.com"])
+    mailout._deliver((get_connection(), message, False))  # what the sending thread does with it
+    assert len(BrokenRelay.sent) == 1
+    report = BrokenRelay.sent[0]
+    assert "A mail was not sent: [PC Account] Password Reset" in report.subject
+    assert "frodo@example.com" not in report.subject
 
 
 def test_a_failing_mail_to_the_admins_is_not_mailed_about(settings, caplog):
