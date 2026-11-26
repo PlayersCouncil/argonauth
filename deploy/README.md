@@ -213,10 +213,23 @@ out of `/etc/cron.d/argonauth`. To remove them all: `sudo deploy/install-cron.sh
 ## Telling The Other Sites
 
 GEMP and RedBook keep their own sessions, for months, and a copy of each person's name.
-This site calls them when an account is renamed, switched off, erased, signed out of
-everything, given a new password or has its links changed, so that a banned account stops
-working there at once and not at its next sign-in. What is sent is in
+This site calls them when an account is renamed, switched off or on again, erased, signed
+out of everything, given a new password or has its links changed, so that a banned account
+stops working there at once and not at its next sign-in. What is sent is in
 `docs/INTEGRATING.md`, "What This Site Tells You".
+
+A site is told only about accounts it knows: those that have signed in to one of its
+clients, or have been linked to an account in the system one of its clients speaks for
+(an admin's GEMP link makes GEMP know the account). Never about an account with no
+confirmed address. So each client must say which site it is:
+
+    docker exec argonauth python manage.py client list                  # "site" on each
+    docker exec argonauth python manage.py client save gemp --name GEMP --redirect-uri <as listed> --site gemp
+
+A client named after its site (`gemp`, `gemp-dev`, `redbook`) is given it when it is made
+or when this version is first started; any other client (the reference client) is no site
+until given one. `--site none` takes it away. Sign-ins to a client before it had its site
+do not count: those people count from their next sign-in there.
 
 A site is called once `docker/.env` has both lines for it, the address of its receiving
 API and the secret the two sites share:
@@ -225,14 +238,25 @@ API and the secret the two sites share:
     ARGONAUTH_NOTIFY_SECRET_REDBOOK=<openssl rand -hex 32; the same value as RedBook's SSO_NOTIFY_SECRET>
 
 then `docker compose up -d`. The container refuses to start with one line of a pair and
-not the other, with an address that is not https, or with a secret under 32 characters.
-A test copy of this site must never be given a live site's address: it would rename and
-sign out real people there.
+not the other, with an address that is not https, that has a name and password before the
+host or a `?` or `#` part, or with a secret under 32 characters. The secret must not be the
+site's client secret. A test copy of this site must never be given a live site's address:
+it would rename and sign out real people there.
 
-A call is made the moment the change is saved. One that does not get through is tried
-again by the `send_notices` job for a week ("Scheduled Jobs").
+A call is made the moment the change is saved, by one sender in the web process; a change
+made by a `manage.py` command is sent before the command ends. One that does not get
+through is tried again by the `send_notices` job for a week ("Scheduled Jobs"). Only one
+sender runs at a time, so cron runs never pile up: a run that finds another at work says
+"another sender is at work" and leaves it to that one. Each call takes at most ten seconds,
+each site is called on its own (a site that hangs delays no other), and a site that does
+not answer at all is not called again until the next run.
 
-To check a site is being told, change your own language on the Profile page and back, then:
+`end_all_sessions` also tells each site `signed-out` about every account it knows, and
+waits for those calls before it ends (one at a time to each site; many accounts take a
+while).
+
+To check a site is being told, change your own language on the Profile page and back (your
+account must have signed in to that site), then:
 
     docker exec argonauth python manage.py shell -c "from accounts.models import AppNotice; [print(n.made, n, n.attempts, n.done, n.outcome) for n in AppNotice.objects.order_by('-pk')[:10]]"
 
@@ -243,7 +267,10 @@ Each line is one call: `200` in the last column is a site that took it. What els
 | `401: refused` (and a mail to the admins) | The secret here is not the one the site has | Make the two the same; the call is not sent again |
 | `404: ... does not take this call` on a `password`, `signed-out` or `links` line | The site has not built that call | Nothing: those three are optional |
 | `404: ...` on an `account`, `disabled` or `erased` line | The address is wrong, or the site has no receiver | Correct `ARGONAUTH_NOTIFY_URL_<SITE>` |
-| `ConnectionError`, `Timeout` or `5xx`, with no time before it | The site did not answer; it is being tried again | Nothing, unless it lasts |
+| `3xx: a redirect, not followed` (and a mail to the admins) | The site's address has moved | Correct `ARGONAUTH_NOTIFY_URL_<SITE>`; the call is not sent again |
+| `TimeoutError`, `ConnectionRefusedError`, another error's name, or `5xx`, with no time before it | The site did not answer; it is being tried again | Nothing, unless it lasts |
+| `moot: ...` | A newer call said the same, or the account was erased | Nothing |
+| `switched on again ...` / `switched off ...` | Not sent: no longer true when its turn came (the account's next call says what is) | Nothing |
 | `given up: ...` (and a mail to the admins) | A week of trying failed | The site learns at that person's next sign-in. To end a session there sooner, use the site's own admin tools |
 
 ## Backups
