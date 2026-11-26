@@ -582,6 +582,20 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Who is emailed when a page fails with a server error (Django's own report: the
 # traceback, with passwords and keys blanked). Comma-separated; nobody if empty.
 ADMINS = [("Argonauth", address.strip()) for address in env("ARGONAUTH_ERROR_EMAILS", "").split(",") if address.strip()]
+# Mail is sent after the page has answered, by one thread per process (argonauth/mailout.py):
+# at most this many mails wait for it at once...
+MAIL_QUEUE_SIZE = 500
+# ...and, when the process stops, it has this many seconds to send what is waiting (docker
+# stops a container after ten).
+MAIL_DRAIN_SECONDS = 5
+# Backends that send nothing over the network (memory, the console, a file): their mail is
+# sent at once, as there is nothing to wait on.
+MAIL_SENT_IN_PLACE = (
+    "django.core.mail.backends.locmem.EmailBackend",
+    "django.core.mail.backends.console.EmailBackend",
+    "django.core.mail.backends.filebased.EmailBackend",
+    "django.core.mail.backends.dummy.EmailBackend",
+)
 
 # --- Where To Next -------------------------------------------------------------
 # The Council's sites, offered in a row on the page a person lands on after
@@ -643,8 +657,7 @@ SERVE_STATIC = env_bool("ARGONAUTH_SERVE_STATIC")
 if SERVE_STATIC and not LOCAL:
     raise ImproperlyConfigured("ARGONAUTH_SERVE_STATIC is for local development only")
 
-# === Operations: keys, error mail, the cache, the account log ===================
-# (One block for these, kept together: audit S-06, S-07, S-08, R-38.)
+# === Operations: keys, error mail, the cache, the account log ============# (One block for these, kept together: audit S-06, S-07, S-08, R-38.)
 
 # The key that encrypts second factors (authenticator secrets, recovery-code seeds) in
 # the database: accounts/mfa_adapter.py. A key of its own, so that it can be changed and
@@ -750,6 +763,8 @@ LOGGING = {
         "accounts.notices": {"handlers": ["mail_admins"], "level": "INFO", "propagate": True},
         # A stored second factor that no configured key reads (accounts/two_factor.py)
         "accounts.second_factor": {"handlers": ["mail_admins"], "level": "INFO", "propagate": True},
+        # A mail that could not be sent after the page answered (argonauth/mailout.py)
+        "argonauth.mailout": {"handlers": ["mail_admins"], "level": "INFO", "propagate": True},
     },
     "root": {"handlers": ["console"], "level": "INFO"},
 }

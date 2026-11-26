@@ -68,6 +68,7 @@ class TakenMeansVerified:
         and whether the address has an owner ("taken") or the form was a bot's ("decoy").
         Read by accounts/verification.py, waiting_on."""
         request.argonauth_signup_email = (self.cleaned_data.get("email") or "").strip()
+        request.argonauth_signup_display_name = self.cleaned_data.get("display_name") or ""
         request.argonauth_signup_kind = kind or ("taken" if getattr(self, "account_already_exists", False) else "decoy")
 
     def try_save(self, request):
@@ -95,6 +96,16 @@ class SocialSignupForm(TakenMeansVerified, AllauthSocialSignupForm):
                 "provider": self.sociallogin.provider.name
             }
 
+    def try_save(self, request):
+        # Where the provider sign-in was heading (an app's sign-in request, say): this form
+        # carries no `next` of its own, and without it a sign-up on the way into an app got
+        # no code and its link named no app (M4-06; verification._onward). Only a path of this
+        # site, as allauth's own `next` is.
+        onward = self.sociallogin.state.get("next") or ""
+        if onward and get_adapter().is_safe_url(onward):
+            request.argonauth_onward = onward
+        return super().try_save(request)
+
 
 class ResetPasswordForm(AllauthResetPasswordForm):
     """A reset link goes to the account that has verified the address, never to an account
@@ -115,7 +126,13 @@ class ResetPasswordForm(AllauthResetPasswordForm):
             users = [owner.user]
         else:
             waiting = (getattr(context.request, "session", None) or {}).get(verification.SESSION_KEY) or {}
-            users = [user for user in emails.unverified_only_accounts(email) if str(user.pk) == waiting.get("user")]
+            unfinished = emails.unverified_only_accounts(email)
+            users = [user for user in unfinished if str(user.pk) == waiting.get("user")]
+            if unfinished and not users and context.request is not None:
+                # From another browser (the phone that opened the link, say): no reset link,
+                # and the mail that goes in its place must not tell someone who has just
+                # registered that no account uses the address (M4-03; adapter.send_mail)
+                context.request.argonauth_sign_up_waiting = True
         self.users = [user for user in users if user.is_active]
         return self.cleaned_data["email"]
 
@@ -164,6 +181,17 @@ class SignupForm(TakenMeansVerified, AllauthSignupForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["rendered"].initial = _new_stamp()
+        if not self.is_bound:
+            from allauth.core import context
+
+            from . import verification
+
+            # Register Again, after this browser's sign-up was replaced by a newer one: the
+            # address and display name as they were typed. Not the username, which may be
+            # what has to change (U4-08).
+            for name, value in verification.typed_before_replaced(context.request).items():
+                if name in self.fields and value:
+                    self.initial[name] = value
 
     def _stamp_fault(self):
         """None, or which sentence to show."""

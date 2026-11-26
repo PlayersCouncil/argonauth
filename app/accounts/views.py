@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
+from argonauth.mailout import send_mail
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
@@ -27,7 +27,7 @@ from allauth.socialaccount.models import SocialAccount, SocialLogin
 
 from argonauth.ratelimit import address_key, allow, client_ip
 
-from . import codes, connect_existing, username_requests, verification
+from . import codes, connect_existing, password_wait, username_requests, verification
 from .forms import ConnectCodeForm, ConnectPasswordForm, ProfileForm, UsernameRequestForm
 
 CODE_PURPOSE = "connect-existing"
@@ -120,12 +120,14 @@ def connect_existing_view(request):
                 found = adapter.authenticate(
                     request, email=pending["email"], password=password_form.cleaned_data["password"]
                 )
-            except ValidationError as e:  # allauth's "too many failed tries"
-                password_form.add_error(None, e.messages)
+            except ValidationError as e:  # the wait on wrong passwords is running: not checked
+                # Beside the box, with the password still in it, as at sign-in (U4-04)
+                password_form.add_error("password", e.messages)
+                password_wait.keep_typed(request, password_form)
                 found = None
             else:
                 if found is None or found.pk != user.pk:
-                    password_form.add_error("password", _("That isn't the password for this account."))
+                    password_form.add_error("password", password_wait.wrong(request, _("That isn't the password for this account.")))
                     found = None
             if found is not None:
                 return _sign_in(request, user, pending, "password")
@@ -170,6 +172,8 @@ def connect_existing_view(request):
             "password_form": password_form,
             "code_form": code_form,
             "code_pending": codes.pending(request, CODE_PURPOSE, held),
+            # The password button waits out a wait, counting down (argonauth.js; U4-04)
+            "password_wait": password_wait.for_button(request),
             "other_logins": other_logins,
             # Where the held login was heading (an app's sign-in request, say), so that
             # the "sign in with another login" route ends up there too
@@ -217,12 +221,17 @@ def verification_sent(request):
     # A wrong code is said beside the box (and the box gets the cursor: argonauth.js), not
     # at the top of the page (U2-10, M2-05). Anything else the page says in place of the box.
     code_error = request.session.pop(CODE_ERROR, None)
+    if isinstance(code_error, str):  # kept by a session from before the code was kept too
+        code_error = {"error": code_error, "typed": ""}
+    shown = code_error if waiting and waiting["code"] and code_error else None
     return render(
         request,
         "account/verification_sent.html",
         {
             "waiting": waiting,
-            "code_error": code_error if waiting and waiting["code"] else None,
+            "code_error": shown["error"] if shown else None,
+            # The wrong code stays in the box, to be put right rather than typed again
+            "code_typed": shown["typed"] if shown else "",
             "sign_in_url": verification.sign_in_url(request),
             "held_back_sentence": get_adapter(request).held_back_sentence(),
         },
@@ -257,7 +266,7 @@ def verification_code(request):
     if response is not None:
         return response
     if error:
-        request.session[CODE_ERROR] = error
+        request.session[CODE_ERROR] = {"error": error, "typed": request.POST.get("code", "")[:12]}
     return redirect("account_email_verification_sent")
 
 
@@ -372,10 +381,22 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
             return super().post(*args, **kwargs)
         owner = confirmation.email_address.user
         error = self._prove(owner)
+        if error and password_wait.refused(self.request):
+            # Not checked at all (a wait was running): the page at once, with the password
+            # still in its box and the button counting down, as at sign-in (U4-04, M4-02)
+            form = ConnectPasswordForm(self.request.POST)
+            form.full_clean()
+            form.add_error("password", error)
+            password_wait.keep_typed(self.request, form)
+            self._proof_form, self._wait = form, password_wait.for_button(self.request)
+            self.object = confirmation
+            return self.render_to_response(self.get_context_data())
         if error:
             # Shown beside the box by the page this redirects to: Back and reload then
-            # never offer to send the form again (U3-09)
-            self.request.session[PROOF_ERROR] = {"key": self.kwargs["key"], "error": error}
+            # never offer to send the form again (U3-09). A wait it started is shown there too.
+            self.request.session[PROOF_ERROR] = {
+                "key": self.kwargs["key"], "error": error, "wait": password_wait.to_keep(self.request),
+            }
             return redirect(here)
         return self._confirm_and_sign_in(confirmation, owner)
 
@@ -419,7 +440,7 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
         except ValidationError as refused:
             return refused.messages[0]
         if found is None or found.pk != owner.pk:
-            return _("That isn't the password for this account.")
+            return password_wait.wrong(self.request, _("That isn't the password for this account."))
         return None
 
     def logout_other_user(self, confirmation):
@@ -464,13 +485,17 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
             return context
         user = request.user
         address = self.object.email_address
+        # The form posts to the link as it was opened: its ?app= is what names the app on the
+        # page after (W-22, U4-02, M4-01). A wrong password's redirect keeps it as well.
+        context["form_action"] = request.get_full_path()
         if user.is_authenticated and user.pk != address.user_id:
             context["signed_in_as_another"] = user.username
         context["link_app"] = verification.read_link_app(request.GET.get("app"), address.pk)
         if not self._belongs_here(self.object):
             owner = address.user
             context["proof"] = "password" if owner.has_usable_password() else "sign_in"
-            form = ConnectPasswordForm()
+            form = getattr(self, "_proof_form", None) or ConnectPasswordForm()
+            context["password_wait"] = getattr(self, "_wait", None)
             stored = request.session.pop(PROOF_ERROR, None) if request.method == "GET" else None
             if stored and stored.get("key") == self.kwargs["key"]:
                 # The refusal from the POST before, as the box's own error, so that it is
@@ -478,14 +503,19 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
                 from django.forms.utils import ErrorDict
 
                 form._errors = ErrorDict({"password": form.error_class([stored["error"]])})
+                context["password_wait"] = password_wait.from_kept(stored.get("wait"))
             context["proof_form"] = form
             context["owner_username"] = owner.get_username()
             here = request.get_full_path()
             context["link_path"] = here
             # Signing in first works only for an account that can sign in: one with a
-            # confirmed address. A new account cannot until this one is (M3-01).
-            if EmailAddress.objects.filter(user=owner, verified=True).exists():
+            # confirmed address. A new account cannot until this one is (M3-01), nor can its
+            # password be reset (M4-03). The page words it as an address added (U4-14).
+            context["adding"] = EmailAddress.objects.filter(user=owner, verified=True).exists()
+            if context["adding"]:
                 context["sign_in_url"] = f"{reverse('account_login')}?{urlencode({'next': here})}"
+            else:
+                context["register_url"] = reverse("account_signup")
             context["providers"] = sorted(
                 {account.get_provider().name: account.provider for account in SocialAccount.objects.filter(user=owner)}.items()
             )

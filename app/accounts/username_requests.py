@@ -7,7 +7,7 @@ queue, where an admin approves or declines it. Approving makes the change.
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
+from argonauth.mailout import send_mail
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone, translation

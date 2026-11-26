@@ -1,8 +1,10 @@
 {% extends "account/email/base_message.txt" %}
 {% load i18n %}
-{% block content %}{% autoescape off %}{% blocktranslate %}Someone, maybe you, asked to reset the password of a PC account with this email address ({{ email }}). No PC account uses this address, so there is no password to reset.{% endblocktranslate %}
+{% block content %}{% autoescape off %}{% if sign_up_waiting %}{% blocktranslate %}Someone, maybe you, asked to reset the password of a PC account with this email address ({{ email }}). A sign-up with this address is waiting to be confirmed, and its password can't be reset until it is.{% endblocktranslate %}
 
-{% trans "If you'd like an account, you can register here:" %}
+{% trans "If you have just registered: go back to the browser you registered in, and open the link in the verification email there, or type its code there if it has one. Neither needs the password. If you can't, register again:" %}{% else %}{% blocktranslate %}Someone, maybe you, asked to reset the password of a PC account with this email address ({{ email }}). No PC account uses this address, so there is no password to reset.{% endblocktranslate %}
+
+{% trans "If you'd like an account, you can register here:" %}{% endif %}
 
 {{ signup_url }}
 

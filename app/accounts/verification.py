@@ -96,6 +96,13 @@ def _spent(request, state):
     return blocked(scope, key, WRONG_CODES_A_DAY, 24 * 60 * 60)
 
 
+def _onward(request):
+    """Where this request is heading: the form's own `next`, or, for the form after a first
+    sign-in with a provider, where that sign-in was heading (allauth_forms.SocialSignupForm:
+    that form carries no `next`, so a social sign-up on the way into an app got no code, M4-06)."""
+    return get_next_redirect_url(request) or getattr(request, "argonauth_onward", "") or ""
+
+
 def app_ahead(request):
     """The name of the app this browser is on its way into, or "": from the request
     itself (the sign-up or sign-in form carries `next`), or from what the waiting page
@@ -103,7 +110,7 @@ def app_ahead(request):
     from oidc.views import app_for
 
     state = request.session.get(SESSION_KEY) or {}
-    return app_for(get_next_redirect_url(request) or state.get("next"))
+    return app_for(_onward(request) or state.get("next"))
 
 
 def client_ahead(request):
@@ -113,7 +120,7 @@ def client_ahead(request):
     from oidc.views import app_for
 
     state = request.session.get(SESSION_KEY) or {}
-    onward = get_next_redirect_url(request) or state.get("next") or ""
+    onward = _onward(request) or state.get("next") or ""
     if not app_for(onward):
         return ""
     return (parse_qs(urlsplit(onward).query).get("client_id") or [""])[0]
@@ -199,6 +206,7 @@ def waiting_on(request, user):
         address = EmailAddress.objects.filter(user=user, verified=False).order_by("-primary").first()
         email = address.email if address else ""
         kind = "account"
+        display_name = getattr(user, "display_name", "")
     else:
         # Registering with an address that has an account, or a form caught as a bot's: the
         # page must look the same. The address is the form's own cleaned value (noted by
@@ -206,6 +214,7 @@ def waiting_on(request, user):
         # a browser does not send a read-only (disabled) box at all (re-check Q-06).
         email = (getattr(request, "argonauth_signup_email", "") or "").strip()
         kind = getattr(request, "argonauth_signup_kind", "decoy")
+        display_name = getattr(request, "argonauth_signup_display_name", "")
         if email and kind == "taken":
             seq = ratelimit.hit(TAKEN_SIGN_UPS, email.lower(), _link_lifetime())
     if not email:
@@ -225,8 +234,10 @@ def waiting_on(request, user):
         "kind": kind,
         "seq": seq,
         "mail": mail,
+        # For Register Again, should this sign-up be replaced (typed_before_replaced)
+        "display_name": display_name,
         # Where they were heading (an app's sign-in request, say), for sign_in_url below
-        "next": get_next_redirect_url(request) or "",
+        "next": _onward(request),
     }
     if app_ahead(request) and user is None and mail == "sent" and not _spent(request, request.session[SESSION_KEY]):
         # An address that already has an account, or a form the honeypot caught: no code
@@ -261,6 +272,20 @@ def replaced(state):
     return False
 
 
+def typed_before_replaced(request):
+    """{"email", "display_name"} as this browser typed them for a sign-up that has since been
+    replaced (Register Again fills them in: U4-08); {} for anything else."""
+    state = _state(request) if request is not None and hasattr(request, "session") else None
+    if not state or not replaced(state):
+        return {}
+    return {"email": state["email"], "display_name": state.get("display_name", "")}
+
+
+def _mail_held_today(request):
+    """Is this network's day's allowance of mail still used up (adapter.send_mail)?"""
+    return blocked("mail-caused", address_key(client_ip(request)), *settings.MAIL_CAUSED_PER_ADDRESS)
+
+
 def waiting(request):
     """Who this browser is waiting on, with the seconds left before another send, or None."""
     state = _state(request)
@@ -281,6 +306,9 @@ def waiting(request):
         # The code was used up by wrong tries, or ran out: the page says so where the box was
         "code_gone": bool(app) and not code and not spent and not gone and state["mail"] == "sent",
         "register_again_url": register_again_url(request),
+        # The mail was held back and still would be: Send Again cannot send, and there is no
+        # link to have opened elsewhere, so neither is offered (U4-12)
+        "held_today": held and _mail_held_today(request),
     }
 
 

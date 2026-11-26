@@ -31,7 +31,8 @@
             {% element fields form=password_form %}
             {% endelement %}
             <div class="actions">
-                <button type="submit" class="button{% if code_pending %} secondary{% else %} prominent{% endif %}">{% trans "Connect With My Password" %}</button>
+                {# Waits out a wait on wrong passwords, counting down with the sentence that gives it (argonauth.js) #}
+                <button type="submit" class="button{% if code_pending %} secondary{% else %} prominent{% endif %}"{% if password_wait %} data-countdown="{{ password_wait.seconds }}" data-countdown-words="{{ password_wait.words }}"{% endif %}>{% trans "Connect With My Password" %}</button>
             </div>
             {# The code box is above once a code has been sent, the button that sends one below (U2-14) #}
             <p class="aside small"><a href="{% url 'account_reset_password' %}">{% trans "Forgot your password?" %}</a> {% if code_pending %}{% trans "The code we emailed you, above, needs no password." %}{% else %}{% trans "The code by email, below, needs no password." %}{% endif %}</p>

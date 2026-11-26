@@ -8,7 +8,7 @@ with a reason. What to check before doing so is in the README (Admin Tasks).
 import logging
 
 from django.conf import settings
-from django.core.mail import send_mail
+from argonauth.mailout import send_mail
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import translation

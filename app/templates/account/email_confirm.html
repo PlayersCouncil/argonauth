@@ -11,11 +11,13 @@
                 {# Opening the link changes nothing. Only pressing the button does, and it says what #}
                 <p class="notice">{% blocktranslate with other=signed_in_as_another %}This browser is signed in as <strong>{{ other }}</strong>, a different account. Confirming will sign {{ other }} out here.{% endblocktranslate %}</p>
             {% endif %}
-            {% url 'account_confirm_email' confirmation.key as action_url %}
             {% if proof %}
                 {# Not the browser that registered: the easy ways first (Q-07), then the proof Decision 2 asks for #}
                 {% if link_app.code %}
                     <p>{% blocktranslate with app=link_app.name %}<strong>Registered from <span translate="no">{{ app }}</span>?</strong> The easiest way: go back to the page you registered on, in that browser, and type the code from this email there.{% endblocktranslate %}</p>
+                {% elif adding %}
+                    {# An address added on Email Addresses, not a sign-up (U4-14) #}
+                    <p>{% blocktranslate %}<strong>Added this address in another browser?</strong> The easiest way: open this link in that browser.{% endblocktranslate %}</p>
                 {% else %}
                     <p>{% blocktranslate %}<strong>Registered in another browser?</strong> The easiest way: open this link in that browser.{% endblocktranslate %}</p>
                 {% endif %}
@@ -39,7 +41,8 @@
                 {% if proof %}
                     <p>{% blocktranslate %}Or confirm here: enter the password of <strong>{{ user_display }}</strong>. If you did not create that account, close this page: nothing has been confirmed.{% endblocktranslate %}</p>
                 {% endif %}
-                {% element form method="post" action=action_url tags="entrance" %}
+                {# Posts to the link as it was opened, ?app= and all, so that the page after names the app (W-22) #}
+                {% element form method="post" action=form_action tags="entrance" %}
                     {% slot body %}
                         {% csrf_token %}
                         {{ redirect_field }}
@@ -50,14 +53,16 @@
                         {% endif %}
                     {% endslot %}
                     {% slot actions %}
-                        {% element button type="submit" tags="prominent" %}
-                            {% trans 'Confirm' %}
-                        {% endelement %}
+                        {# Waits out a wait on wrong passwords, counting down with the sentence that gives it (argonauth.js; U4-04, M4-02) #}
+                        <button type="submit" class="button prominent"{% if password_wait %} data-countdown="{{ password_wait.seconds }}" data-countdown-words="{{ password_wait.words }}"{% endif %}>{% trans "Confirm" %}</button>
                     {% endslot %}
                 {% endelement %}
-                {% if proof %}
+                {% if proof and adding %}
                     <p class="aside"><a href="{% url 'account_reset_password' %}">{% trans "Forgot your password?" %}</a></p>
                     {% if sign_in_url %}<p><a href="{{ sign_in_url }}">{% trans "Or sign in to that account first" %}</a></p>{% endif %}
+                {% elif proof %}
+                    {# A new sign-up: its password cannot be reset until its address is confirmed, and a reset from here mailed "No PC account uses this address" (M4-03) #}
+                    <p class="aside">{% if link_app.code %}{% trans "Don't know the password? Type the code from this email on the page you registered on: it needs no password." %}{% else %}{% trans "Don't know the password? Open this link in the browser you registered in: there it needs no password." %}{% endif %} {% blocktranslate with url=register_url %}If you can't, <a href="{{ url }}">register again</a>.{% endblocktranslate %}</p>
                 {% endif %}
             {% endif %}
         {% else %}
