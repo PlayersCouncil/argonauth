@@ -114,7 +114,12 @@ includes the droplet's existing `snippets/proxy.conf`. What it does beyond proxy
   sign-ins: the token and userinfo paths (10 a second per address, burst 50) and the Link
   API (20 a second, burst 400). The four numbers are `ARGONAUTH_NGINX_*` in `docker/.env`;
   after changing one, run `nginx-conf.sh` again and reload nginx. (The app itself counts
-  wrong app secrets, per app and per address.)
+  wrong app secrets, per app and per address, and lets at most
+  `ARGONAUTH_SECRET_HASHING_SLOTS` of its four threads (two unless set) check app secrets
+  at once, so that a flood of new addresses each sending a secret cannot hold up every
+  other page. A check that finds every slot busy is answered "try again in a second"
+  (429 with `Retry-After: 1`), which an app retries; a secret already found right is never
+  made to wait. If GEMP's or RedBook's logs show such 429s at ordinary times, raise it to 3.)
 - Counts an IPv6 visitor by their /64, as the app does.
 - Allows one address 20 connections at once, and gives a request 10 seconds to send its
   headers and each part of its body. Without this one address trickling request bodies
@@ -369,7 +374,7 @@ for the word `restore` before it starts. What comes back:
   again, for example:
 
       cd /srv/argonauth/docker
-      docker compose run --rm argonauth python manage.py erase_account 3f2a9c1b-... --yes
+      docker compose run --rm argonauth python manage.py erase_account --id 3f2a9c1b-... --yes
 
   Run them before starting the app (`docker compose run` works with the app stopped), so
   that nobody can sign in to an erased account in between. If the dump's
@@ -564,7 +569,9 @@ out at once.
 
 The app reads the key at start. While a second file, `docker/secrets/oidc_signing_key.old.pem`,
 exists beside it, the key in that file is published as well and still verifies what it
-signed, but never signs anything: every new token is signed with the current key.
+signed, but never signs anything: every new token is signed with the current key. That
+file must be the previous key file whole, as it was moved aside: the app refuses to start
+if it holds anything else (a public key alone, a key with a passphrase), and says so.
 
 ### On principle, with no reason to think it is known
 

@@ -112,7 +112,7 @@ def test_a_dump_of_this_site_is_restored_whatever_its_file_is_called_and_its_tim
     header = "-- Argonauth backup: site=https://auth.example.org instance=argonauth made=2026-12-01T0330Z"
     done, fed = restore(_dump(header=header), name="renamed.sql.gz")
     assert done.returncode == 0, done.stderr
-    assert "erase_account 22222222-2222-2222-2222-222222222222" in done.stdout and "11111111" not in done.stdout
+    assert "erase_account --id 22222222-2222-2222-2222-222222222222 --yes" in done.stdout and "11111111" not in done.stdout
     assert "older backup.sh" not in done.stdout
 
 
@@ -479,4 +479,4 @@ def test_a_line_in_the_erasure_list_that_is_not_an_account_id_is_never_offered_f
     (root / "docker" / "secrets" / "erasures.log").write_text(
         "2026-12-02T10:00:00Z deadbeef\n2026-12-02T10:00:00Z 22222222-2222-2222-2222-222222222222\n")
     done, _ = restore(_dump())
-    assert "erase_account 22222222-2222-2222-2222-222222222222" in done.stdout and "deadbeef" not in done.stdout
+    assert "erase_account --id 22222222-2222-2222-2222-222222222222 --yes" in done.stdout and "deadbeef" not in done.stdout

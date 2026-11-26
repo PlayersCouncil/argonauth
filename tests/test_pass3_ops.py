@@ -548,7 +548,7 @@ def test_restore_lists_each_erased_account_once_and_ignores_lines_that_are_not_e
     done, _ = run(make("argonauth-2026-12-01T0330Z.sql.gz", gzip.compress(DUMP_SQL)))
     assert done.returncode == 0, done.stderr
     assert "2 account(s) were erased after this dump" in done.stdout
-    assert done.stdout.count("erase_account 22222222-2222-2222-2222-222222222222 --yes") == 1
+    assert done.stdout.count("erase_account --id 22222222-2222-2222-2222-222222222222 --yes") == 1
     assert "BEFORE starting the app" in done.stdout
     assert "someone" not in done.stdout and "or that this dump does not have" in done.stdout
 
