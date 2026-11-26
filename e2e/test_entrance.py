@@ -269,19 +269,24 @@ def test_wrong_passwords_must_wait_longer_each_time_and_the_right_one_then_gets_
     expect(fresh.locator("h1")).to_have_text("Profile", timeout=5000)
 
 
-def test_a_browser_that_has_signed_in_before_has_one_wait_of_its_own(page: Page, base_url, member):
+def test_a_browser_that_has_signed_in_before_has_a_wait_of_its_own_at_the_name_it_signed_in_with(page: Page, base_url, member):
     """Decision 8: this browser has completed a sign-in to the account, so it is recognised
-    for it. Its wrong passwords are counted against the browser, whichever of the account's
-    names is typed, and what anyone else does to those names does not reach it."""
+    for it, and its wrong passwords are counted against the browser. It is recognised at
+    the one name that sign-in was typed with: at any other, the account's own included, it
+    is treated as a stranger's browser is, so that the cookie tells whoever sits down at it
+    nothing about which names are the account's (fourth pass, W-08)."""
     sign_out(page, base_url)
     for _ in range(3):
         _wrong(page, base_url, member.username)
     time.sleep(1.2)
     _wrong(page, base_url, member.username)  # 2 seconds, for this browser
-    sign_in(page, base_url, member.email, member.password)  # the other name, the same wait
+    sign_in(page, base_url, member.username, member.password)
     expect(page.locator("main")).to_contain_text("We haven't checked that password.")
+    # The account's other name shows no sign of that wait: it has a stranger's three free tries
+    _wrong(page, base_url, member.email)
+    expect(page.locator("main")).not_to_contain_text("We haven't checked")
     time.sleep(2.2)
-    sign_in(page, base_url, member.email, member.password)
+    sign_in(page, base_url, member.username, member.password)
     expect(page.locator("h1")).to_have_text("Profile", timeout=5000)
 
 
