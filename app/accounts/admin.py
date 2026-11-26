@@ -552,7 +552,7 @@ class AccountEventAdmin(LookOnly, admin.ModelAdmin):
     account is not repeated on every line, so that the details (an admin's reasons) fit at
     1024 px without a sideways scroll."""
 
-    list_display = ("when", "user", "what", "details", "ip")
+    list_display = ("when", "user", "what", "details", "address")
     list_filter = (_WhatHappenedFilter,)
     search_fields = ("user__username", "user__email", "user__id", "detail", "ip")
     date_hierarchy = "at"
@@ -575,3 +575,7 @@ class AccountEventAdmin(LookOnly, admin.ModelAdmin):
     @admin.display(description="Detail")
     def details(self, obj):
         return event_words.admin_of(obj.kind, obj.detail)[1]
+
+    @admin.display(description="Address", ordering="ip")  # the column was headed "Ip" (U2-21)
+    def address(self, obj):
+        return obj.ip

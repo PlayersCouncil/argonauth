@@ -513,7 +513,9 @@ def test_a_change_made_in_a_process_that_then_ends_reaches_the_site_first(tmp_pa
                 notices.note(user, notices.SIGNED_OUT)
             print("noted", user.pk, flush=True)
         """)
-        env = {**os.environ, "DJANGO_SETTINGS_MODULE": "tests.settings", "ARGONAUTH_DB_NAME": str(tmp_path / "db.sqlite3"),
+        # A database file of its own, whichever database the suite itself is run against
+        env = {**os.environ, "DJANGO_SETTINGS_MODULE": "tests.settings", "ARGONAUTH_DB_ENGINE": "sqlite",
+               "ARGONAUTH_DB_NAME": str(tmp_path / "db.sqlite3"),
                "PYTHONPATH": f"{REPO / 'app'}{os.pathsep}{REPO}"}
         done = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, timeout=120)
         assert done.returncode == 0, done.stderr[-2000:]
