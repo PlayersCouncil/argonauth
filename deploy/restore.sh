@@ -220,7 +220,9 @@ echo "restore: (it must say 0 unreadable), and empty ARGONAUTH_MFA_KEY_OLD again
 echo
 echo "restore: 4. Start the app:  cd $ROOT/docker && docker compose up -d"
 echo
-# LEAD: one sentence here naming the notices agent's command that re-tells the other sites
-# (GEMP, RedBook) what they were told after this dump was made, e.g.:
-#   echo "restore: 5. The other sites were told of changes this restore undid: <command>"
+# The other sites (GEMP, RedBook) were told of the changes this restore has undone
+echo "restore: 5. Once the app is up, tell the other sites how each account they know stands now:"
+echo "restore:     docker exec $APP python manage.py send_notices --tell-again"
+echo "restore: (deploy/README.md, \"Restoring\": what they were told since the dump is otherwise kept there.)"
+echo
 

@@ -423,9 +423,16 @@ for the word `restore` before it starts. What comes back:
 **The other sites were told of what the restore undid.** GEMP and RedBook were called when
 an account was renamed, switched off, erased or signed out since the dump ("Telling The
 Other Sites"), and kept what they were told: a name changed back here stays changed there,
-a ban lifted by the restore stays a ban there. LEAD: one sentence naming the command that
-tells the other sites again, from the restored database, about the accounts changed since
-the dump, and when to run it (after `docker compose up -d`).
+a ban lifted by the restore stays a ban there. So once the app is up again
+(`docker compose up -d`), run
+
+    docker exec argonauth python manage.py send_notices --tell-again
+
+It tells each site again, from the restored database, about every account that site knows:
+its claims and links as they now are, or, for one that is switched off, that it is switched
+off and signed out. A site learns nothing new about accounts it first met after the dump was
+made: to the restored database they have never signed in there, and they count again from
+their next sign-in.
 
 Everybody is signed out by a restore, and app tokens are gone: a session that was signed
 out, or belonged to a password since changed, does not come back with the old data.

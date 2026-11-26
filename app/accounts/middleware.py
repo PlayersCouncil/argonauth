@@ -78,6 +78,10 @@ class AnonymousSessionMiddleware:
             from django.contrib.auth import logout
 
             logout(request)
+            # Said by SignedOutElsewhereMiddleware, in place of its guess at the cause
+            request.signed_out_because = _(
+                "You were signed out, because this browser had not been used for a while. Sign in again to carry on."
+            )
         response = self.get_response(request)
         session = getattr(request, "session", None)
         if session is None or session.is_empty():
@@ -143,7 +147,8 @@ class SignedOutElsewhereMiddleware:
 
             messages.info(
                 request,
-                signout.why_signed_out(request)
+                getattr(request, "signed_out_because", None)
+                or signout.why_signed_out(request)
                 or _("You were signed out, because your password was changed or this browser was signed out from another one. Sign in again to carry on."),
             )
         response = self.get_response(request)

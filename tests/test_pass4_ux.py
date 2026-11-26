@@ -257,7 +257,7 @@ def test_on_a_phone_the_action_pages_boxes_and_the_delete_buttons_can_be_hit(adm
     page = admin_page(f"/admin/accounts/user/{frodo.pk}/replace-email/", ADMIN_PHONE)
     assert page.locator("#id_email").bounding_box()["height"] >= 44 - 0.5  # was 32
     page = admin_page(f"/admin/accounts/user/{frodo.pk}/delete/", ADMIN_PHONE)
-    for button in (page.locator("form input[type=submit]"), page.locator("form a.cancel-link")):
+    for button in (page.locator("form input[type=submit]"), page.locator("form a.cancel-button")):
         assert button.bounding_box()["height"] >= 44 - 0.5  # was 35
         assert button.evaluate("el => getComputedStyle(el).fontSize") == "16px"  # was 13px
 

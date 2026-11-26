@@ -432,6 +432,12 @@ Limits, each answered with `429 rate_limited` and `Retry-After` in seconds:
   has not sent your client a wrong secret is never refused for what other addresses sent.
   A flood of wrong secrets at the token endpoint therefore does not refuse your lookups,
   nor the other way round.
+- Only a few secrets are checked at once (`ARGONAUTH_SECRET_HASHING_SLOTS`, 2 of the four
+  threads), here and at the token endpoint together, so that a flood of wrong ones cannot
+  hold every thread. A check that finds them all busy for half a second is not made and
+  not counted: `429` with `Retry-After: 1` (the token endpoint says "Too many client
+  secrets are being checked at the moment"). Send the call again. It never happens to a
+  secret already remembered as right.
 - Calls that fail to authenticate (a wrong secret, a missing or mangled `Authorization`
   header) are also counted against the address they come from: after 60 in a minute
   (`ARGONAUTH_LINK_API_FAILURES_PER_ADDRESS`) that address gets `429` for anything but a
