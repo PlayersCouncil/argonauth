@@ -183,7 +183,8 @@ def test_admin_removes_a_lost_two_factor_with_a_reason(page: Page, base_url, mem
     # Recorded with who, when and why
     admin_page.get_by_role("link", name="Account Log").click()
     row = admin_page.locator("#result_list tbody tr", has_text="two_factor_removed_by_admin")
-    expect(row).to_contain_text("admin:admin: Browser test: lost phone")
+    expect(row).to_contain_text("admin removed two-factor authentication.")
+    expect(row).to_contain_text("Browser test: lost phone")
     admin_page.go_back()
     admin_page.get_by_role("link", name="History").click()
     expect(admin_page.locator("#change-history")).to_contain_text("Remove Two-Factor. Reason: Browser test")
