@@ -158,7 +158,21 @@ hr { border: 0; border-top: 1px solid var(--line-strong); margin: 1.75rem 0; }
   }
   .side a[aria-current="page"] { border-bottom-color: var(--gold); }
   .content { padding: 1.5rem 1.25rem 3rem; overflow: visible; }
+  /* Folded (argonauth.js): one row, the section shown named on its button; pressed, the
+     sections above unfold beneath it (M2-02) */
+  .side-toggle {
+    display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 2.75rem;
+    padding: 0 .5rem; text-align: left; font: 600 .9375rem/1.3 var(--font);
+    color: var(--gold-hi); background: transparent; border: 0; border-radius: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .side-toggle:hover { color: var(--gold-hi); background: transparent; border: 0; }
+  .side-toggle[aria-expanded="true"] { border-bottom: 1px solid var(--line-strong); }
+  .side-icon { font-size: 1.15rem; line-height: 1; color: var(--gold); }
+  .side.folded ul { display: none; }
 }
+/* Wider than a phone the list is always open, and the button is not there */
+@media (min-width: 46.001rem) { .side-toggle { display: none; } }
 
 /* ---------- plain pages (privacy, errors) ---------- */
 .page { width: 100%; max-width: var(--site); background: var(--page); padding: 2.5rem 2.5rem 4rem; overflow-y: auto; }

@@ -14,5 +14,7 @@ Django's admin in the site's clothes: the same header and footer as every
     <link rel="stylesheet" href="{% static 'bars.css' %}">
     <link rel="stylesheet" href="{% static 'argonauth-admin.css' %}">
 {% endblock %}
+{# On a phone the lists are cards, each value with its column's name (argonauth-admin.js) #}
+{% block extrahead %}{{ block.super }}<script src="{% static 'argonauth-admin.js' %}" defer></script>{% endblock %}
 {% block header %}{% include "_topbar.html" with in_admin=True %}{% endblock %}
 {% block footer %}{% include "_footbar.html" %}{% endblock %}

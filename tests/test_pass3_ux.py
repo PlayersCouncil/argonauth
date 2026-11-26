@@ -104,7 +104,11 @@ def _in_view(page):
 def test_the_wrong_box_on_an_account_page_keeps_the_cursor_and_stays_in_view(site, device):
     make_user("frodo")
     page = site("/accounts/email/", device, signed_in_as="frodo")
-    # Arrived at from the section list, as a person would on a phone
+    # Arrived at from the section list, as a person would on a phone (where it is folded
+    # behind its button first: pass 4, M2-02)
+    toggle = page.locator(".side-toggle")
+    if toggle.is_visible():
+        toggle.click()
     page.locator(".side a[href='/accounts/password/change/']").click()
     page.wait_for_load_state()
     page.fill("#id_oldpassword", PASSWORD)

@@ -137,7 +137,7 @@ def test_email_addresses_is_a_table_with_each_button_only_where_it_does_somethin
     assert 'type="radio"' not in body
     assert buttons(row(body, "frodo@example.com")) == []  # the primary: nothing to do, and no Remove
     assert buttons(row(body, "second@example.com")) == ["Make Primary", "Remove"]
-    assert buttons(row(body, "third@example.com")) == ["Re-send Verification", "Remove"]
+    assert buttons(row(body, "third@example.com")) == ["Send Again", "Remove"]
     assert 'data-confirm="Remove second@example.com from your account?"' in row(body, "second@example.com")
 
 
