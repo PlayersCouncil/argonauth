@@ -46,7 +46,7 @@ def test_add_verify_promote_and_remove_an_email_address(page: Page, base_url, me
     reenter_password(page)
     row = email_row(page, second)
     expect(row.locator(".badge.unverified")).to_be_visible()
-    expect(row.locator("button")).to_have_text([re.compile(r"^Re-send Verification( \(\d+\))?$"), "Remove"])  # counts down while another cannot be sent
+    expect(row.locator("button")).to_have_text([re.compile(r"^Send Again( \(\d+\))?$"), "Remove"])  # counts down while another cannot be sent
 
     page.goto(mail.link(second, r"http://\S+/accounts/confirm-email/\S+"))
     submit(page)
@@ -154,13 +154,22 @@ def test_sessions_lists_this_browser_and_signs_out_the_others(page: Page, browse
     expect(other.locator("h1")).to_have_text("Profile")
 
     page.goto(base_url + "/accounts/sessions/")
-    expect(page.locator("tbody tr")).to_have_count(2)
-    expect(page.locator(".badge.current")).to_have_count(1)
-    expect(page.locator("tbody tr").first).to_contain_text(" on ")  # "Chrome on Linux", not what the browser calls itself
+    sessions, recognised = page.locator("main table.rows").nth(0), page.locator("main table.rows").nth(1)
+    expect(sessions.locator("tbody tr")).to_have_count(2)
+    expect(sessions.locator(".badge.current")).to_have_count(1)
+    expect(sessions.locator("tbody tr").first).to_contain_text(" on ")  # "Chrome on Linux", not what the browser calls itself
+    # Both browsers have signed in, so both are recognised (Decision 13: listed, and can be forgotten)
+    expect(page.locator("h2#recognised")).to_have_text("Recognised Browsers")
+    expect(recognised.locator("tbody tr")).to_have_count(2)
+    expect(recognised.locator(".badge.current")).to_have_count(1)
     page.get_by_role("button", name="Sign Out The Other Browsers").click()
     confirm_dialog(page)
-    expect(page.locator("tbody tr")).to_have_count(1)
+    expect(sessions.locator("tbody tr")).to_have_count(1)
     expect(page.get_by_role("button", name="Sign Out The Other Browsers")).to_have_count(0)  # nothing to press with one
+    # Signing a browser out does not forget it; Forget does, and the row goes
+    expect(recognised.locator("tbody tr")).to_have_count(2)
+    recognised.locator("tbody tr", has_not=page.locator(".badge.current")).get_by_role("button", name="Forget").click()
+    expect(page.locator("main table.rows").nth(1).locator("tbody tr")).to_have_count(1)
 
     other.goto(base_url + "/")
     expect(other).to_have_url(re.compile(r"/accounts/login/"))
@@ -179,7 +188,7 @@ def test_pc_accounts_for_someone_with_none(page: Page, base_url, member):
     )
     expect(page.locator(".system[data-system=gemp]")).to_contain_text("None linked.")
     redbook = page.locator(".system[data-system=redbook]")
-    expect(redbook.get_by_role("link", name="on RedBook")).to_have_attribute("href", "https://redbook.lotrtcgpc.net")
+    expect(redbook.get_by_role("link", name="on RedBook")).to_have_attribute("href", "http://localhost:1300/")  # docker/.env.local.example's
     expect(redbook.locator("button")).to_have_count(0)
 
 

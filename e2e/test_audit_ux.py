@@ -267,10 +267,17 @@ def test_on_a_tall_wide_screen_the_bars_still_stay_put(page: Page, base_url, mem
 
 
 @pytest.mark.parametrize("width", [320, 390])
-def test_every_section_of_the_account_is_on_show_on_a_phone(page: Page, base_url, member, width):
+def test_every_section_of_the_account_is_one_press_away_on_a_phone(page: Page, base_url, member, width):
+    """The sections fold behind one button that names the one shown; pressing it shows all
+    seven, none off the side (the old phone menu hid four of them with no hint, X-07)."""
     page.set_viewport_size({"width": width, "height": 740})
     for path, current in (("/accounts/2fa/", "Two-Factor Authentication"), ("/accounts/sessions/", "Sessions"), ("/username/", "Profile")):
         page.goto(base_url + path)
+        toggle = page.locator("nav.side .side-toggle")
+        expect(toggle).to_contain_text(current)
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded", "true")
         for name in SECTIONS:
             link = page.locator("nav.side").get_by_role("link", name=name, exact=True)
             box = link.bounding_box()
