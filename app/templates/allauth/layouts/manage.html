@@ -1,7 +1,9 @@
 {% extends "allauth/layouts/base.html" %}
 {% load i18n %}
-{# Everything a signed-in person manages: one side list, one content column. On a phone the
-   list is folded behind one button that names the section shown (argonauth.js, M2-02). #}
+{% comment %}
+    Everything a signed-in person manages: one side list, one content column. On a phone the
+    list is folded behind one button that names the section shown (argonauth.js, M2-02).
+{% endcomment %}
 {% block shell %}
     <div class="manage">
         <nav class="side" aria-label="{% trans 'Your Account' %}" data-sections="{% trans 'Sections' %}">
