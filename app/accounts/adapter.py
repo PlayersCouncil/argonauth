@@ -16,7 +16,7 @@ from allauth.core import context as allauth_context
 
 from argonauth.ratelimit import address_key, allow, client_ip
 
-from . import emails, throttle, verification
+from . import emails, recognised, throttle, verification
 from .reserved import check_username_available
 
 
@@ -69,6 +69,7 @@ class AccountAdapter(DefaultAccountAdapter):
         wait = getattr(allauth_context.request, "argonauth_password_wait", None)
         if code in self.WRONG_PASSWORD and wait:
             # This wrong password has started a wait: said now, not at the next try (third pass U3-01)
+            wait["done"] = _("%(wrong)s You can try again now.") % {"wrong": error.message}
             return ValidationError(
                 _("%(wrong)s Try again in %(time)s.") % {"wrong": error.message, "time": _seconds(wait["seconds"])}, code=code
             )
@@ -81,11 +82,15 @@ class AccountAdapter(DefaultAccountAdapter):
     # "Confirm It's You" and Change Password use; the "you already have an account" page;
     # the password on a confirmation link opened elsewhere). The attempt is taken before
     # the hash and given back if the password is right.
-    def _wait_error(self, seconds, network=False):
+    def _wait_error(self, seconds, network=None):
         how_long = _seconds(seconds)
         # First of all: this password was not looked at. "Too many wrong passwords" alone
         # read as "and this one was wrong too", to someone typing the right one (U3-01)
-        if network:
+        if network == throttle.CHECKS:
+            # Every password check counts here, right ones too: ten people signing in at a
+            # venue reach it with nothing wrong at all, so nothing about wrong passwords (W-07)
+            sentence = _("We haven't checked that password. Too many sign-ins have come from your network. Try again in %(time)s.")
+        elif network:
             # Said as it is: on a shared connection (a venue, a campus) these were probably
             # someone else's wrong passwords, and "you got it wrong" would be untrue
             sentence = _("We haven't checked that password. Too many wrong passwords have come from your network. Try again in %(time)s.")
@@ -100,6 +105,10 @@ class AccountAdapter(DefaultAccountAdapter):
             "seconds": seconds,
             # "0 seconds" to "N seconds", in the page's language, for the sentence to count down with
             "words": "|".join(_seconds(n) for n in range(seconds + 1)),
+            # ...and what the sentence becomes when the count reaches 0, in place of "Try again
+            # in 0 seconds" (U4-05). For a wrong password that started the wait, validation_error
+            # puts its own words first.
+            "done": _("We haven't checked that password. You can try again now."),
             "refused": refused,
         }
 
@@ -120,7 +129,20 @@ class AccountAdapter(DefaultAccountAdapter):
         user = super().authenticate(request, **credentials)
         if user is not None and self._attempt is not None:
             self._attempt.right()
+            # The name it was typed with is the one the browser will be recognised at, if
+            # this becomes a completed sign-in (accounts/recognised.py)
+            recognised.note_name(request, user, throttle.identifier(credentials))
         return user
+
+    def logout(self, request):
+        # Recognised browsers outlive sign-out. Said on the page that follows, with a button
+        # to forget this one (Ketura's Decision 13; templates/account/login.html)
+        browser = recognised.this_browser(request) if request.path == reverse("account_logout") else None
+        super().logout(request)
+        if browser is not None and getattr(request, "session", None) is not None:
+            request.session[self.SIGNED_OUT_RECOGNISED] = True
+
+    SIGNED_OUT_RECOGNISED = "argonauth_signed_out_recognised"
 
     def authentication_failed(self, request, **credentials):
         seconds = self._attempt.wrong() if self._attempt is not None else 0

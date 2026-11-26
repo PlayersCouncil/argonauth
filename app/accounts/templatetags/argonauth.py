@@ -89,3 +89,18 @@ def client_ip(request):
         return get_adapter(request).get_client_ip(request)
     except Exception:  # noqa: BLE001 - no address to give: the line says so rather than failing the email
         return "?"
+
+
+@register.simple_tag(takes_context=True)
+def recognised_after_sign_out(context):
+    """True once, on the page that follows signing out here, if this browser is still
+    recognised for an account (accounts/recognised.py): that page says so, with a button to
+    forget it (Ketura's Decision 13)."""
+    from accounts import recognised
+    from accounts.adapter import AccountAdapter
+
+    request = context.get("request")
+    session = getattr(request, "session", None)
+    if session is None or not session.pop(AccountAdapter.SIGNED_OUT_RECOGNISED, False):
+        return False
+    return not request.user.is_authenticated and recognised.this_browser(request) is not None

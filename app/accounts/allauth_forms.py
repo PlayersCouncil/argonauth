@@ -125,6 +125,13 @@ class ChangePasswordForm(AllauthChangePasswordForm):
         # Checked the way a sign-in is, so that wrong guesses here meet the same growing
         # wait (accounts/throttle.py). allauth compares the password directly, which gave
         # whoever held a signed-in browser five guesses a minute for ever (audit R-26).
+        from allauth.core import context
+
+        from . import throttle
+
+        if context.request is not None:
+            # Refused by the network's counts like anyone's, though signed in (throttle._plan, Q-09)
+            setattr(context.request, throttle.CHANGING_PASSWORD, True)
         if not get_adapter().reauthenticate(self.user, self.cleaned_data.get("oldpassword", "")):
             raise get_adapter().validation_error("enter_current_password")
         return self.cleaned_data["oldpassword"]
@@ -134,7 +141,24 @@ class ChangePasswordForm(AllauthChangePasswordForm):
         if cleaned.get("oldpassword") and cleaned.get("oldpassword") == cleaned.get("password1"):
             # It "worked", sent a "password changed" email and signed every other browser out, for nothing
             self.add_error("password1", _("That's your current password. Choose a different one."))
+        self._keep_what_was_not_wrong()
         return cleaned
+
+    def _keep_what_was_not_wrong(self):
+        """When the form comes back, the boxes that were not wrong keep what was typed, so that
+        a wrong current password or a mismatch does not mean typing three passwords again
+        (U4-03, M4-05). Django empties every password box on a redisplay. The page is never
+        stored by a browser or proxy (argonauth/middleware.py: Cache-Control: no-store)."""
+        from allauth.core import context
+
+        wait = getattr(context.request, "argonauth_password_wait", None) or {}
+        keep = {"oldpassword", "password1", "password2"} - set(self.errors)
+        if "password1" in self.errors:
+            keep.discard("password2")  # it was to match a password that is not allowed
+        if wait.get("refused"):
+            keep.add("oldpassword")  # not checked at all, and the page says to try again shortly
+        for name in keep:
+            self.fields[name].widget.render_value = True
 
 
 _stamp = signing.TimestampSigner(salt="argonauth.signup.rendered")

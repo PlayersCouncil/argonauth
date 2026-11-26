@@ -20,6 +20,8 @@
   // page's own language, for each count), the sentence in its form's error list that gives
   // the wait ("Try again in 60 seconds") counts down with it. Only those words change, and
   // a screen reader is not told each second (they are taken out of the alert's announcing).
+  // With data-countdown-done="You can try again now." as well, that is what the sentence
+  // becomes at 0, in place of "Try again in 0 seconds" (U4-05).
   function countingWords(button, words) {
     var form = button.form;
     var phrase = words[words.length - 1];
@@ -68,6 +70,10 @@
       } else {
         button.disabled = false;
         button.textContent = label;
+        if (sentence && button.dataset.countdownDone) {
+          var item = sentence.closest("li") || sentence.parentNode;
+          item.textContent = button.dataset.countdownDone;
+        }
       }
     }
     tick();

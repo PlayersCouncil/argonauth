@@ -490,3 +490,44 @@ class ConfirmEmail(allauth_account.ConfirmEmailView):
                 {account.get_provider().name: account.provider for account in SocialAccount.objects.filter(user=owner)}.items()
             )
         return context
+
+
+# --- Recognised browsers on the Sessions page (Ketura's Decision 13) ----------------------------
+
+from allauth.usersessions.views import ListUserSessionsView  # noqa: E402
+
+from . import recognised  # noqa: E402
+
+
+class Sessions(ListUserSessionsView):
+    """allauth's Sessions page, with the account's recognised browsers listed beneath its
+    sessions (accounts/recognised.py), each with Forget, and Forget All."""
+
+    def get_context_data(self, **kwargs):
+        return {**super().get_context_data(**kwargs), "recognised": recognised.of_account(self.request, self.request.user)}
+
+
+@require_POST
+@login_required
+def forget_recognised(request):
+    """Forget one of the account's recognised browsers (`browser`, its id), or all of them
+    (`browser=all`). Only being signed in is asked for: it only takes something away. Only
+    the account's own are ever found; another account's id forgets nothing."""
+    chosen = request.POST.get("browser", "")
+    response = redirect("usersessions_list")
+    if chosen == "all":
+        recognised.forget_chosen(request, response, request.user)
+        messages.success(request, _("No browser is recognised for your account now."))
+    elif chosen.isdigit() and recognised.forget_chosen(request, response, request.user, int(chosen)):
+        messages.success(request, _("That browser is no longer recognised."))
+    return response
+
+
+@require_POST
+def forget_this_browser(request):
+    """For someone who has just signed out: forget the token in this browser's own cookie,
+    and nothing else. No sign-in needed; nothing but the cookie decides which."""
+    response = redirect("account_login")
+    recognised.forget_this_browser(request, response)
+    messages.success(request, _("This browser is no longer recognised."))
+    return response

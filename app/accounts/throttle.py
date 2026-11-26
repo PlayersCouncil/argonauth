@@ -22,9 +22,19 @@ attempt here first (`begin`), before any hashing.
   Ketura's Decision 8 on the third audit pass): what strangers do to the name does not
   shut its owner out of a browser the owner has used.
 - Per network address, whoever for: a count of wrong passwords (shared by everyone behind
-  one router, so short and loose, and it says so when it refuses), and a looser count of
-  every password check, right or wrong, so that one address cannot keep the four worker
-  threads hashing (third pass Q-09).
+  one router, so short and loose, and it says so when it refuses), and a count of every
+  password check, right or wrong, so that one address cannot keep the four worker threads
+  hashing (third pass Q-09). Each says what it is when it refuses: wrong passwords from
+  the network, or simply many sign-ins from it (a venue, a household), which is no sign of
+  anything wrong (fourth pass W-07).
+- A recognised browser at its own account's name, and a signed-in session at "Confirm It's
+  You", are not refused by either per-address count (Ketura's Decision 10, its addition):
+  one person on a venue's Wi-Fi sending ten requests a minute would otherwise stop everyone
+  there, and the owner's own browser with them. Their checks still count toward them, so
+  that strangers behind the same address are bounded by the whole address's traffic, and
+  their own wait bounds their wrong passwords. Change Password, though signed in, is refused
+  by both as anyone is: it is the check that one address can repeat over accounts of its
+  own to keep the threads hashing (Q-09), and it is never urgent.
 - Each count is claimed before the hash, in one statement (argonauth/ratelimit.py, `claim`):
   of requests sent together, each sees the attempts the others took, so a burst is checked
   no faster than one request at a time would be (third pass Q-01). A right password gives
@@ -52,10 +62,10 @@ NAME_SCOPES = (FAILS, FAILS_ANYWHERE, OWN)
 
 
 class Waiting(Exception):
-    """Refused before any hashing: try again in `seconds`. `network` when it is the
-    network address's count, not the name's."""
+    """Refused before any hashing: try again in `seconds`. `network` is the network address's
+    count that refused (FROM_ADDRESS or CHECKS), or None when it is the name's."""
 
-    def __init__(self, seconds, network=False):
+    def __init__(self, seconds, network=None):
         super().__init__(seconds)
         self.seconds, self.network = seconds, network
 
@@ -97,25 +107,32 @@ def _to_the_end(limit):
     return lambda count, left: left if count >= limit else 0
 
 
+# Whether a password check is for Change Password (accounts/allauth_forms.py marks it)
+CHANGING_PASSWORD = "argonauth_changing_password"
+
+
 def _plan(request, credentials):
     """The counts one password check takes, in order: (scope, key, period, wait, on a
-    right password: "clear" | "undo" | "keep")."""
+    right password: "clear" | "undo" | "keep", whether it refuses). One that does not refuse
+    is counted when it can be and passed over when it is spent."""
     name = identifier(credentials)
     own = recognised.key_for(request, name)
     if own:
-        names = [(OWN, own, settings.PASSWORD_WRONG_MEMORY, _growing, "clear")]
+        names = [(OWN, own, settings.PASSWORD_WRONG_MEMORY, _growing, "clear", True)]
     else:
         limit, period = settings.PASSWORD_WRONG_ANYWHERE
         names = [
-            (FAILS, _here(request, name), settings.PASSWORD_WRONG_MEMORY, _growing, "clear"),
-            (FAILS_ANYWHERE, name, period, _anywhere, "undo"),
+            (FAILS, _here(request, name), settings.PASSWORD_WRONG_MEMORY, _growing, "clear", True),
+            (FAILS_ANYWHERE, name, period, _anywhere, "undo", True),
         ]
+    # Decision 10's addition: the network's counts do not refuse the account's own browser
+    refuses = not own or getattr(request, CHANGING_PASSWORD, False)
     place = _place(request)
     wrong_limit, wrong_period = settings.LOGIN_FAILURES_PER_ADDRESS
     checks_limit, checks_period = settings.PASSWORD_CHECKS_PER_ADDRESS
     return names + [
-        (FROM_ADDRESS, place, wrong_period, _to_the_end(wrong_limit), "undo"),
-        (CHECKS, place, checks_period, _to_the_end(checks_limit), "keep"),
+        (FROM_ADDRESS, place, wrong_period, _to_the_end(wrong_limit), "undo", refuses),
+        (CHECKS, place, checks_period, _to_the_end(checks_limit), "keep", refuses),
     ]
 
 
@@ -142,16 +159,18 @@ def begin(request, credentials):
     """Take an attempt at a password check, before any hashing: an Attempt, or Waiting
     raised with nothing counted."""
     taken = []
-    for scope, key, period, wait, on_right in _plan(request, credentials):
+    for scope, key, period, wait, on_right, refuses in _plan(request, credentials):
         claimed = ratelimit.claim(scope, key, period, wait)
         if isinstance(claimed, ratelimit.Refused):
+            if not refuses:
+                continue  # spent by others: this check goes ahead uncounted by it
             for _, _, _, earlier in taken:
                 ratelimit.undo(earlier)
             if scope in NAME_SCOPES:
                 # The longest of the name's holds, so that the N said is the one that matters
                 seconds = max([claimed.refused] + [ratelimit.held_for(s, k) for s, k, _, _ in taken])
                 raise Waiting(math.ceil(seconds))
-            raise Waiting(math.ceil(claimed.refused), network=True)
+            raise Waiting(math.ceil(claimed.refused), network=scope)
         taken.append((scope, key, on_right, claimed))
     return Attempt(taken)
 

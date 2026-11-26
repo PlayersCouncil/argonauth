@@ -51,8 +51,16 @@ class User(AbstractUser):
         # One transaction for the change and what is written down about it as it is saved
         # (accounts/events.py: the account log's line, and the notice to the other sites,
         # which is sent only once this has committed and so never says the old name)
+        # A new password set by any route allauth does not see (Django's own `manage.py
+        # changepassword`, a script): no browser stays recognised across it (Decision 8).
+        # set_password marks it; a hasher upgrade at sign-in saves without the mark.
+        new_password = self._password is not None and not self._state.adding
         with transaction.atomic():
             super().save(*args, **kwargs)
+            if new_password:
+                from . import recognised
+
+                recognised.forget(self)
 
     def get_full_name(self):
         return self.display_name
@@ -150,9 +158,17 @@ class AppNotice(models.Model):
 class RecognisedBrowser(models.Model):
     """A browser that has completed a sign-in to the account (Ketura's Decision 8 on the
     third audit pass; accounts/recognised.py). Only a digest of the browser's token is
-    kept. It changes which wait a password check from that browser meets, and nothing else."""
+    kept. It changes which wait a password check from that browser meets, and nothing else.
+    Listed on the Sessions page, where it can be forgotten (Decision 13)."""
 
     user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="recognised_browsers")
     digest = models.CharField(max_length=64, unique=True)
-    made = models.DateTimeField()
-    last_used = models.DateTimeField(db_index=True)
+    made = models.DateTimeField()  # first recognised
+    last_used = models.DateTimeField(db_index=True)  # the last sign-in completed in it
+    # What the browser called itself when it was first recognised, for the Sessions page to
+    # tell one from another ("Firefox on Windows"). Empty for those recognised before it was kept.
+    user_agent = models.CharField(max_length=200, blank=True, default="")
+    # A digest of the one name (username or address, tidied as accounts/throttle.py tidies it)
+    # its last sign-in was typed with: the only name it is recognised at, so that the cookie
+    # tells nobody which other names are the account's (fourth pass W-08). Empty: none.
+    name_digest = models.CharField(max_length=64, blank=True, default="")
