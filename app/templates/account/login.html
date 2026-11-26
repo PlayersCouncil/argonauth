@@ -9,15 +9,6 @@
     {% else %}
         <p class="lede">{% trans "One account for GEMP, RedBook and the rest of the Player's Council." %}</p>
     {% endif %}
-    {% recognised_after_sign_out as recognised_here %}
-    {% if recognised_here %}
-        {% comment %} Ketura's Decision 13: the cookie outlives sign-out, and this is the moment to say so (accounts/recognised.py) {% endcomment %}
-        <form method="post" action="{% url 'forget_this_browser' %}" class="notice">
-            {% csrf_token %}
-            <p>{% trans "This browser will still be recognised for your account, though nobody is signed in. On a shared computer, forget it." %}
-            <button type="submit" class="button secondary small">{% trans "Forget This Browser" %}</button></p>
-        </form>
-    {% endif %}
     {% url 'account_login' as login_action %}
     {% element form form=form method="post" action=login_action tags="entrance,login" %}
         {% slot body %}
@@ -31,6 +22,15 @@
             <button type="submit" class="button prominent"{% include "account/snippets/password_wait.html" %}>{% trans "Sign In" %}</button>
         {% endslot %}
     {% endelement %}
+    {% recognised_after_sign_out as recognised_here %}
+    {% if recognised_here %}
+        {% comment %} Ketura's Decision 13: the cookie outlives sign-out, and this is the moment to say so (accounts/recognised.py). Below the sign-in form, so that its button is still the page's first {% endcomment %}
+        <form method="post" action="{% url 'forget_this_browser' %}" class="notice">
+            {% csrf_token %}
+            <p>{% trans "This browser will still be recognised for your account, though nobody is signed in. On a shared computer, forget it." %}
+            <button type="submit" class="button secondary small">{% trans "Forget This Browser" %}</button></p>
+        </form>
+    {% endif %}
     {% if SOCIALACCOUNT_ENABLED %}
         {% include "socialaccount/snippets/login.html" with page_layout="entrance" %}
     {% endif %}

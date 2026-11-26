@@ -367,6 +367,7 @@ def test_signing_out_says_the_browser_is_still_recognised_and_its_button_forgets
     assert guess("frodo", browser=b, password=PASSWORD) == "in"
     page = b.post("/accounts/logout/", follow=True).content.decode()
     assert "This browser will still be recognised" in page and 'action="/accounts/forget-this-browser/"' in page
+    assert re.search(r'<button type="submit"[^>]*>([^<]*)<', page).group(1).strip() == "Sign In"  # still the first button
     assert "This browser will still be recognised" not in b.get("/accounts/login/").content.decode()  # said once
     r = b.post("/accounts/forget-this-browser/")
     assert r.status_code == 302 and r.cookies[COOKIE].value == ""
