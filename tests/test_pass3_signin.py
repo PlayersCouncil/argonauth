@@ -38,7 +38,7 @@ def answer(response):
     if response.status_code == 302:
         return "in"
     text = response.content.decode()
-    told = re.search(r"Too many wrong passwords have come from your network\. Try again in (\d+) seconds?", text)
+    told = re.search(r"Too many (?:wrong passwords|sign-ins) have come from your network\. Try again in (\d+) seconds?", text)
     if told:
         return ("network", int(told.group(1)))
     told = re.search(r"Too many wrong passwords\. Try again in (\d+) seconds?", text)
@@ -222,7 +222,7 @@ def test_right_passwords_are_counted_per_address_too_but_never_reach_a_room_sign
             for n in range(4)
         ]
     assert [r.status_code for r in answers] == [302, 302, 302, 200]
-    assert "Too many wrong passwords have come from your network" in answers[-1].content.decode()
+    assert "Too many sign-ins have come from your network" in answers[-1].content.decode()  # none were wrong (W-07)
     assert len(hashed) == 3  # the fourth was refused before its hash
 
 
@@ -491,16 +491,23 @@ def test_end_to_end_the_owners_browser_gets_in_while_the_name_is_held_from_every
 
 
 def test_one_address_alone_can_no_longer_reach_the_ceiling():
-    """Q-01 at production numbers: four at once every ten seconds, for two hours."""
+    """Q-01 at production numbers: four at once every ten seconds, for two hours, from one
+    address. Both clocks move (the wait's, and the one allauth's own 30 a minute per address
+    reads), so that what bounds the guesses is the wait itself: with allauth's clock left
+    still, its limit answered 429 to nearly every request and this passed with the wait
+    removed (fourth pass). About 67 an hour, as one at a time would get; without the wait,
+    every one of the 1,440 an hour would be checked."""
     make_user()
-    clock = 0
+    clock, per_hour = 0, [0, 0]
     with counting_hashes() as hashed:
         while clock < 2 * 3600:
-            with later(clock):
-                for _ in range(4):
-                    guess("frodo", ip="198.18.70.1")
+            with later(clock), mock.patch("time.time", return_value=timezone.now().timestamp()):
+                before = len(hashed)
+                pages = [Browser(REMOTE_ADDR="198.18.70.1").post("/accounts/login/", {"login": "frodo", "password": WRONG}) for _ in range(4)]
+                per_hour[clock // 3600] += len(hashed) - before
+                assert {page.status_code for page in pages} == {200}  # never allauth's 429: the wait answered
             clock += 10
-    assert len(hashed) <= 2 * 70  # about 67 an hour, as one at a time would get
+    assert all(55 <= n <= 75 for n in per_hour), per_hour
     assert guess("frodo", ip=ELSEWHERE, password=PASSWORD) == "in"
 
 

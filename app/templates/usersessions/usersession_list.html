@@ -44,4 +44,49 @@ what the browser calls itself, and a button that says what it will do.
     {% else %}
         <p class="dim">{% trans "This is the only one." %}</p>
     {% endif %}
+    {% comment %} Ketura's Decision 13: the account's recognised browsers (accounts/recognised.py), each with Forget {% endcomment %}
+    <h2 id="recognised">{% trans "Recognised Browsers" %}</h2>
+    <p>{% trans "Browsers you have signed in with stay recognised after you sign out, so that other people's wrong passwords for your account don't shut you out in them. Being recognised doesn't sign anyone in. On a shared computer, forget it." %}</p>
+    {% if recognised %}
+        <div class="table-wrap">
+            <table class="rows">
+                <thead>
+                    <tr>
+                        <th>{% trans "Browser" %}</th>
+                        <th>{% trans "First Recognised" %}</th>
+                        <th>{% trans "Last Signed In" %}</th>
+                        <th><span class="visually-hidden">{% trans "This Browser?" %}</span></th>
+                        <th><span class="visually-hidden">{% trans "Forget" %}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for browser in recognised %}
+                        <tr>
+                            {% comment %} Those recognised before the browser was kept have nothing to show {% endcomment %}
+                            <td>{% if browser.user_agent %}<span title="{{ browser.user_agent }}">{{ browser.user_agent|browser }}</span>{% else %}<span class="dim">{% trans "Not recorded" %}</span>{% endif %}</td>
+                            <td><span title="{{ browser.made }}">{{ browser.made|naturaltime }}</span></td>
+                            <td><span title="{{ browser.last_used }}">{{ browser.last_used|naturaltime }}</span></td>
+                            <td>{% if browser.is_current %}<span class="badge current">{% trans "This Browser" %}</span>{% endif %}</td>
+                            <td>
+                                <form method="post" action="{% url 'forget_recognised' %}">
+                                    {% csrf_token %}
+                                    <button type="submit" name="browser" value="{{ browser.pk }}" class="button secondary small">{% trans "Forget" %}</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <form method="post" action="{% url 'forget_recognised' %}"
+              data-confirm="{% trans 'Forget every recognised browser? Nobody is signed out.' %}"
+              data-confirm-button="{% trans 'Forget All' %}">
+            {% csrf_token %}
+            <div class="actions">
+                <button type="submit" name="browser" value="all" class="button secondary">{% trans "Forget All" %}</button>
+            </div>
+        </form>
+    {% else %}
+        <p class="dim">{% trans "None." %}</p>
+    {% endif %}
 {% endblock content %}

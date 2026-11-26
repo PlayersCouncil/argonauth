@@ -69,6 +69,10 @@ urlpatterns = [
         views.reauthentication_code(allauth_account.confirm_reauthentication_code),
         name="account_confirm_reauthentication_code",
     ),
+    # Ahead of allauth's Sessions page: ours also lists recognised browsers (Decision 13)
+    path("accounts/sessions/", views.Sessions.as_view(), name="usersessions_list"),
+    path("accounts/sessions/forget/", views.forget_recognised, name="forget_recognised"),
+    path("accounts/forget-this-browser/", views.forget_this_browser, name="forget_this_browser"),
     # Google's one-tap sign-in (a token posted from the page) is not used: no such address
     path("accounts/google/login/token/", views.not_offered),
     path("accounts/", include("allauth.urls")),

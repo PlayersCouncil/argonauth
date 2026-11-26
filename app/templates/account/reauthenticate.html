@@ -11,7 +11,7 @@
             {{ redirect_field }}
         {% endslot %}
         {% slot actions %}
-            {% with wait=request.argonauth_password_wait %}<button type="submit" class="button"{% if wait %} data-countdown="{{ wait.seconds }}" data-countdown-words="{{ wait.words }}"{% endif %}>{% trans "Continue" %}</button>{% endwith %}
+            <button type="submit" class="button"{% include "account/snippets/password_wait.html" %}>{% trans "Continue" %}</button>
         {% endslot %}
     {% endelement %}
 {% endblock %}

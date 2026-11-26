@@ -61,12 +61,23 @@ class AnonymousSessionMiddleware:
     short-lived, settings.ANONYMOUS_SESSION_AGE: without that, every such press left a
     row for months (audit R-09). A member's lasts settings.SESSION_COOKIE_AGE, in step with
     the Council's other sites. A staff member's also opens the admin, so it is shorter:
-    settings.STAFF_SESSION_AGE."""
+    settings.STAFF_SESSION_AGE.
+
+    The staff length is also applied on the way in: a session unused for longer than a staff
+    session lasts, whose account has since been made staff, is over before it is served,
+    exactly as it would have been had the account been staff all along. Applied only on the
+    way out, a member's session idle for 100 days opened the admin on its first request after
+    the promotion (fourth pass W-12)."""
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
+        user = getattr(request, "user", None)
+        if user is not None and user.is_authenticated and user.is_staff and self._idle(request.session) > settings.STAFF_SESSION_AGE:
+            from django.contrib.auth import logout
+
+            logout(request)
         response = self.get_response(request)
         session = getattr(request, "session", None)
         if session is None or session.is_empty():
@@ -81,6 +92,23 @@ class AnonymousSessionMiddleware:
         if session.get("_session_expiry", settings.SESSION_COOKIE_AGE) != wanted:
             session.set_expiry(wanted)
         return response
+
+    @staticmethod
+    def _idle(session):
+        """Seconds since the session was last used: its stored end, less the length it was
+        given then (sessions slide, SESSION_SAVE_EVERY_REQUEST). 0 if it is not stored."""
+        from datetime import timedelta
+
+        from django.contrib.sessions.models import Session
+        from django.utils import timezone
+
+        if not session.session_key:
+            return 0
+        ends = Session.objects.filter(session_key=session.session_key).values_list("expire_date", flat=True).first()
+        if ends is None:
+            return 0
+        last_used = ends - timedelta(seconds=session.get_expiry_age(expiry=session.get("_session_expiry"), modification=ends))
+        return (timezone.now() - last_used).total_seconds()
 
 
 class SignedOutElsewhereMiddleware:

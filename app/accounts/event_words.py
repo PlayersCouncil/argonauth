@@ -19,6 +19,8 @@ SENTENCES = {
     "signed_in": _("Signed in."),
     "wrong_password": _("A wrong password was given for this account."),
     "recovery_code_used": _("Used a two-factor recovery code."),
+    "recognised_browser_forgotten": _("Forgot a recognised browser."),
+    "recognised_browsers_forgotten": _("Forgot every recognised browser."),
     # The person's own changes
     "password_changed": _("Changed their password."),
     "password_set": _("Set a password."),

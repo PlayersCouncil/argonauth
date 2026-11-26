@@ -264,8 +264,11 @@ ACCOUNT_RATE_LIMITS = {
     "login_failed": f"5/{LOCKOUT_SECONDS}s/key",
     "reset_password": f"{_ip(10, 'm')},3/m/key",
     "reset_password_from_key": _ip(20, "m"),
+    # Above what anyone following the wrong-password wait can reach in a minute (three free,
+    # then 1, 2, 4 ... seconds: eight checks), so that the wait's own countdown is never
+    # overtaken by a whole-page "too many tries" (U4-03). The wait bounds wrong passwords.
     "reauthenticate": "10/m/user",
-    "change_password": "5/m/user",
+    "change_password": "10/m/user",
     "manage_email": "10/m/user",
     # One verification email per address a minute: the "Send Again" button counts the same time down
     "confirm_email": f"1/{RESEND_SECONDS}s/key",
