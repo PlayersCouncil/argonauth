@@ -13,8 +13,8 @@ from tests.test_pages import signed_in_browser
 from tests.test_pass3_ux import DESKTOP, PHONE_320, chrome, site  # noqa: F401 (fixtures)
 from tests.test_settings import PROD, load
 
-STRIP = '<div class="dev-banner" role="note" translate="no"><strong>Development Site</strong>'
-SAYS = "Not the real PC account site."
+STRIP = '<div class="dev-banner" role="note" translate="no"><strong>Dev Login Only</strong>. '
+SAYS = "This is not for production use."
 pytestmark = pytest.mark.django_db
 
 
@@ -59,7 +59,7 @@ def test_the_page_shown_when_something_breaks_says_so_too(dev):
 def test_nothing_of_it_is_on_any_page_otherwise():
     for name, response in _pages().items():
         page = response.content.decode()
-        assert "dev-banner" not in page and "Development Site" not in page, name
+        assert "dev-banner" not in page and "Dev Login Only" not in page, name
     assert "dev-banner" not in render_to_string("500.html")
 
 

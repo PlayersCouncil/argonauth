@@ -18,8 +18,8 @@ def dev_banner():
         return ""
     return format_html(
         '<link rel="stylesheet" href="{}dev-banner.css">'
-        '<div class="dev-banner" role="note" translate="no"><strong>Development Site</strong> '
-        "Not the real PC account site.</div>",
+        '<div class="dev-banner" role="note" translate="no"><strong>Dev Login Only</strong>. '
+        "This is not for production use.</div>",
         settings.STATIC_URL,
     )
 

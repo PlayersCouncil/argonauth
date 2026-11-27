@@ -32,7 +32,7 @@ the `docker` folder:
 
 Sign up, open Mailpit, follow the verification link, sign in.
 
-Every page of a local copy has a yellow "Development Site" strip across its top, so that a tab
+Every page of a local copy has a yellow "Dev Login Only" strip across its top, so that a tab
 left open on it is not taken for the real site. A server never shows it.
 
 The admin is at http://localhost:1630/admin: sign in as `admin` / `argonauth-dev-password`.

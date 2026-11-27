@@ -16,6 +16,6 @@
   text-align: center;
   text-transform: none;
 }
-.dev-banner strong { margin-right: .4em; font-weight: 800; color: inherit; }
+.dev-banner strong { font-weight: 800; color: inherit; }
 /* One line on the narrowest phone too */
 @media (max-width: 24rem) { .dev-banner { font-size: .78rem; } }
