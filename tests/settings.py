@@ -19,6 +19,9 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 # Fast hashing; the real hasher list is asserted in test_settings.py
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
+# The suite looks at the pages people will see; the dev strip has tests of its own (test_dev_banner.py)
+DEV_BANNER = False
+
 # Tests post forms instantly; the timing rule has tests of its own (test_signup_timing.py)
 SIGNUP_MIN_SECONDS = 0
 

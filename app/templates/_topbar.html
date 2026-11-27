@@ -1,4 +1,5 @@
-{% load i18n %}{# The header of every page, and of the admin (in_admin=True). Styled by bars.css. #}
+{% load i18n argonauth %}{# The header of every page, and of the admin (in_admin=True). Styled by bars.css. #}
+{% dev_banner %}
 <header class="top">
     <div class="bar">
         <a class="brand" href="{% url 'profile' %}" >{% trans "Manage Your PC Account" %}</a>

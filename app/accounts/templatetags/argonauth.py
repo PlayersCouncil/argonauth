@@ -1,7 +1,27 @@
 from django import template
+from django.conf import settings
+from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
 register = template.Library()
+
+
+@register.simple_tag
+def dev_banner():
+    """The bright strip across the top of every page of a dev machine's copy of the site
+    (settings.DEV_BANNER), and nothing at all anywhere else. It brings its own stylesheet,
+    because it shows on the site's pages, in the admin and on the bare error page, which
+    share none (and the site's Content-Security-Policy allows no inline style). In English
+    only, and marked as not for translating: nobody but the people building the site ever
+    sees it."""
+    if not settings.DEV_BANNER:
+        return ""
+    return format_html(
+        '<link rel="stylesheet" href="{}dev-banner.css">'
+        '<div class="dev-banner" role="note" translate="no"><strong>Development Site</strong> '
+        "Not the real PC account site.</div>",
+        settings.STATIC_URL,
+    )
 
 
 @register.filter

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load argonauth %}<!DOCTYPE html>
 {# Self-contained: when this page shows, nothing else can be relied on. #}
 <html lang="en">
     <head>
@@ -8,6 +8,7 @@
         <link rel="stylesheet" href="/static/argonauth.css">
     </head>
     <body>
+        {% dev_banner %}
         <header class="top"><a class="brand" href="/">Manage Your PC Account</a></header>
         <main class="page">
             <h1>Something Broke</h1>

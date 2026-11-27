@@ -1,0 +1,21 @@
+/* The strip across the top of every page of a dev machine's copy of the site
+   (accounts/templatetags/argonauth.py: dev_banner). Loaded only there. Everything is
+   spelled out and nothing borrowed: it shows on the site's pages, in the admin and on the
+   bare error page, whose stylesheets set different defaults. */
+.dev-banner {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: .4rem .5rem;
+  background: #ffd60a;
+  color: #1a1400;
+  border-bottom: 2px solid #1a1400;
+  font: 500 .9rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: normal;
+  text-align: center;
+  text-transform: none;
+}
+.dev-banner strong { margin-right: .4em; font-weight: 800; color: inherit; }
+/* One line on the narrowest phone too */
+@media (max-width: 24rem) { .dev-banner { font-size: .78rem; } }
