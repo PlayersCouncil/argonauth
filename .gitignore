@@ -15,6 +15,8 @@ __pycache__/
 # Playwright
 test-results/
 playwright-report/
+# Notes kept on one machine: the build journal, the particulars of one installation
+/local-notes/
 # Bundles used to move commits between workspaces
 *.bundle
 /backups/
