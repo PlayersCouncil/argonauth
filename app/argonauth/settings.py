@@ -52,9 +52,12 @@ def env_required_on_a_server(name, local_default, example):
 
 LOCAL = env_bool("ARGONAUTH_LOCAL")
 
-# A dev machine's copy says so in a bright strip across the top of every page, so that a
-# tab left open on it is never taken for the real site (accounts/templatetags: dev_banner).
-DEV_BANNER = LOCAL
+# A copy that is not the real site says so in a bright strip across the top of every page,
+# so that it is never taken for the real one (accounts/templatetags: dev_banner). A dev
+# machine's copy always does. A test copy on a server (dev-auth beside auth) is asked to
+# with ARGONAUTH_DEV_BANNER=1: it is the one dev switch a server may set, since to the
+# eye such a copy is the real site.
+DEV_BANNER = LOCAL or env_bool("ARGONAUTH_DEV_BANNER")
 
 # Django's own debug mode: tracebacks and technical 404 pages in the browser.
 # Off even locally, so that what is seen locally is what users will see.

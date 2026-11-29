@@ -63,11 +63,31 @@ def test_nothing_of_it_is_on_any_page_otherwise():
     assert "dev-banner" not in render_to_string("500.html")
 
 
-def test_it_is_on_for_a_dev_machine_and_off_on_a_server():
-    """Not a setting of its own: a server cannot switch it on, nor a dev machine off."""
-    show = "import argonauth.settings as s; print(s.DEV_BANNER)"
-    assert load(PROD, show).stdout.strip() == "False"
-    assert load({**PROD, "ARGONAUTH_LOCAL": "1", "ARGONAUTH_SITE_URL": "http://localhost:1630"}, show).stdout.strip() == "True"
+def test_a_dev_machine_always_shows_it_and_a_server_only_when_asked():
+    """A test copy on a server (dev-auth) looks exactly like the real site, so it can ask
+    for the strip; the real site, which sets nothing, never shows it."""
+    show = "import argonauth.settings as s; print(s.DEV_BANNER, s.LOCAL)"
+
+    def shown(**env):
+        answer = load({**PROD, **env}, show)
+        assert answer.returncode == 0, answer.stderr  # a server starts with the switch set
+        return answer.stdout.strip()
+
+    assert shown() == "False False"
+    assert shown(ARGONAUTH_DEV_BANNER="") == "False False"
+    assert shown(ARGONAUTH_DEV_BANNER="0") == "False False"
+    assert shown(ARGONAUTH_DEV_BANNER="1") == "True False"  # ...and is still a server in every other way
+    local = {"ARGONAUTH_LOCAL": "1", "ARGONAUTH_SITE_URL": "http://localhost:1630"}
+    assert shown(**local) == "True True"
+    assert shown(**local, ARGONAUTH_DEV_BANNER="0") == "True True"  # a dev machine cannot switch it off
+
+
+def test_the_switch_reaches_the_container_and_is_in_the_servers_example():
+    from pathlib import Path
+
+    docker = Path(__file__).resolve().parent.parent / "docker"
+    assert "ARGONAUTH_DEV_BANNER: ${ARGONAUTH_DEV_BANNER:-}" in (docker / "docker-compose.yml").read_text()
+    assert "\nARGONAUTH_DEV_BANNER=\n" in (docker / ".env.prod.example").read_text()  # empty: the real site's
 
 
 @pytest.mark.parametrize("device", [DESKTOP, PHONE_320], ids=["desktop", "phone"])

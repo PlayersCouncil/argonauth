@@ -201,8 +201,12 @@ file, `install-cron.sh` for its jobs if it should have any. Every command in thi
 that says `docker exec argonauth ...` is `docker exec argonauth_dev ...` there, and
 `docker compose` commands are run from that checkout's `docker` folder.
 
-Four things to decide for a dev instance in particular:
+Five things to decide for a dev instance in particular:
 
+- **Say that it is one.** `ARGONAUTH_DEV_BANNER=1` in its `docker/.env` puts a yellow "Dev
+  Login Only. This is not for production use." strip across the top of every page, the
+  admin and the error pages included. Without it a dev instance looks exactly like the
+  real site. After changing it: `docker compose up -d`.
 - **Mail.** With real SMTP settings it sends real email, under the same "[PC Account]" subject
   as the real one. Give it a sender that says dev, or point it at a mail catcher.
 - **Discord and Google** each need the dev callback address added to the application (or a
