@@ -1,3 +1,6 @@
+# Built with the repository's root as its context (docker-compose.yml says so), so every
+# COPY path below starts there, and the root's .dockerignore decides what the build may see.
+#
 # python:3.13-slim, pinned by digest (resolved 2026-11-20). The monthly rebuild
 # bumps this line deliberately; it never floats.
 ARG PYTHON_IMAGE=python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90

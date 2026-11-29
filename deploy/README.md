@@ -760,7 +760,7 @@ signed in to Gemp or Red Book are not affected: apps keep their own sessions.
 
 **Monthly**, to pick up fixes in the base image: `docker compose build --pull --no-cache`
 then `docker compose up -d`. The Python base image is pinned by digest in the
-`Dockerfile`; moving to a newer one is a one-line change there, made on purpose.
+`docker/Dockerfile`; moving to a newer one is a one-line change there, made on purpose.
 
 **What to watch**: Django's security announcements, and django-allauth's release notes.
 The weekly CI run audits the pinned dependencies and opens an issue when one is flagged.

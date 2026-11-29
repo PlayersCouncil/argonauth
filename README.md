@@ -158,7 +158,7 @@ the last stylesheet un-hides it.
 | `docker/docker-compose.yml` | `argonauth` + `argonauth_db` (+ Mailpit locally), published on 127.0.0.1 only. Project, containers, image and network are named after `ARGONAUTH_INSTANCE` in `docker/.env`, so a second Argonauth can run beside this one: `deploy/README.md`, "A Second Instance" |
 | `docker/.env.*.example` | The settings for each place it runs |
 | `docker/entrypoint.sh` | Container start |
-| `Dockerfile` | The image. At the repo root because the build needs `app/` and `requirements.txt` |
+| `docker/Dockerfile` | The image. Built from the repo root (the build needs `app/` and `requirements.txt`), so its paths start there and `.dockerignore` stays at the root |
 | `tests/` | Unit and flow tests |
 | `e2e/` | Browser tests |
 | `deploy/` | The droplet: nginx site file, cron installer, backup and restore, the runbook |

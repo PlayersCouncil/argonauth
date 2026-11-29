@@ -44,8 +44,10 @@ x-logging: &logging
 services:
   argonauth:
     build:
+      # The whole repository is what the image is built from (app/, requirements.txt), so
+      # the paths in the Dockerfile start at the repository's root, not at this folder
       context: ..
-      dockerfile: Dockerfile
+      dockerfile: docker/Dockerfile
     image: ${ARGONAUTH_INSTANCE:-argonauth}:local
     container_name: ${ARGONAUTH_INSTANCE:-argonauth}
     restart: ${ARGONAUTH_RESTART:?copy one of the .env examples to docker/.env first}
