@@ -16,34 +16,34 @@ msgstr ""
 #, python-format
 msgid "%(n)d second"
 msgid_plural "%(n)d seconds"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "%(n)d sekundu"
+msgstr[1] "%(n)d sekundy"
+msgstr[2] "%(n)d sekundy"
+msgstr[3] "%(n)d sekund"
 
 #: accounts/adapter.py
 #, python-format
 msgid "%(n)d minute"
 msgid_plural "%(n)d minutes"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "%(n)d minutu"
+msgstr[1] "%(n)d minuty"
+msgstr[2] "%(n)d minuty"
+msgstr[3] "%(n)d minut"
 
 #: accounts/adapter.py
 #, python-format
 msgid "Too many tries. Wait %(time)s and try again."
-msgstr ""
+msgstr "Příliš mnoho pokusů. Počkejte %(time)s a zkuste to znovu."
 
 #: accounts/adapter.py
 #, python-format
 msgid "%(wrong)s You can try again now."
-msgstr ""
+msgstr "%(wrong)s Teď to můžete zkusit znovu."
 
 #: accounts/adapter.py accounts/password_wait.py
 #, python-format
 msgid "%(wrong)s Try again in %(time)s."
-msgstr ""
+msgstr "%(wrong)s Zkuste to znovu za %(time)s."
 
 #: accounts/adapter.py
 #, python-format
@@ -51,6 +51,8 @@ msgid ""
 "We haven't checked that password. Too many sign-ins have come from your "
 "network. Try again in %(time)s."
 msgstr ""
+"Toto heslo jsme nekontrolovali. Z vaší sítě přišlo příliš mnoho přihlášení. "
+"Zkuste to znovu za %(time)s."
 
 #: accounts/adapter.py
 #, python-format
@@ -58,6 +60,8 @@ msgid ""
 "We haven't checked that password. Too many wrong passwords have come from "
 "your network. Try again in %(time)s."
 msgstr ""
+"Toto heslo jsme nekontrolovali. Z vaší sítě přišlo příliš mnoho chybných "
+"hesel. Zkuste to znovu za %(time)s."
 
 #: accounts/adapter.py
 #, python-format
@@ -65,10 +69,12 @@ msgid ""
 "We haven't checked that password. Too many wrong passwords. Try again in "
 "%(time)s, or use \"Forgot your password?\"."
 msgstr ""
+"Toto heslo jsme nekontrolovali. Chybných hesel už bylo příliš mnoho. Zkuste "
+"to znovu za %(time)s nebo použijte odkaz „Zapomněli jste heslo?“."
 
 #: accounts/adapter.py
 msgid "We haven't checked that password. You can try again now."
-msgstr ""
+msgstr "Toto heslo jsme nekontrolovali. Teď to můžete zkusit znovu."
 
 #: accounts/adapter.py templates/account/password_reset_done.html
 #, python-format
@@ -76,53 +82,59 @@ msgid ""
 "No email was sent: too many have been asked for from your network today. Try "
 "again tomorrow or from another connection, or write to %(contact)s."
 msgstr ""
+"Žádný e-mail neodešel: z vaší sítě jich dnes bylo vyžádáno příliš mnoho. "
+"Zkuste to zítra nebo z jiného připojení, případně napište na %(contact)s."
 
 #: accounts/adapter.py
 msgid "You can't sign in until your email address is confirmed."
-msgstr ""
+msgstr "Dokud nebude vaše e-mailová adresa potvrzená, nemůžete se přihlásit."
 
 #: accounts/adapter.py
 msgid ""
 "You can't sign in until your email address is confirmed, so we've sent you "
 "the link again."
 msgstr ""
+"Dokud nebude vaše e-mailová adresa potvrzená, nemůžete se přihlásit. Odkaz "
+"jsme vám proto poslali znovu."
 
 #: accounts/adapter.py
 msgid ""
 "You can't sign in until your email address is confirmed. Follow the link in "
 "the email we sent you."
 msgstr ""
+"Dokud nebude vaše e-mailová adresa potvrzená, nemůžete se přihlásit. "
+"Otevřete odkaz v e-mailu, který jsme vám poslali."
 
 #: accounts/admin.py templates/account/email.html
 #: templates/allauth/layouts/manage.html
 msgid "Email Addresses"
-msgstr ""
+msgstr "E-mailové adresy"
 
 #: accounts/admin.py templates/allauth/layouts/manage.html
 #: templates/socialaccount/connections.html
 msgid "Connected Logins"
-msgstr ""
+msgstr "Externí účty"
 
 #: accounts/admin.py
 msgid "Access"
-msgstr ""
+msgstr "Přístup"
 
 #: accounts/admin.py accounts/dev_provider.py accounts/forms.py links/views.py
 #: templates/allauth/layouts/manage.html
 msgid "Password"
-msgstr ""
+msgstr "Heslo"
 
 #: accounts/admin.py
 msgid "Groups And Permissions"
-msgstr ""
+msgstr "Skupiny a oprávnění"
 
 #: accounts/admin.py
 msgid "Dates"
-msgstr ""
+msgstr "Data a časy"
 
 #: accounts/admin.py
 msgid "What Happened"
-msgstr ""
+msgstr "Co se stalo"
 
 #: accounts/admin_actions.py
 #, python-format
@@ -130,18 +142,20 @@ msgid ""
 "That address is verified on another account (%(name)s). An address belongs "
 "to the account that verified it."
 msgstr ""
+"Tato adresa je ověřená u jiného účtu (%(name)s). Adresa patří účtu, který ji "
+"ověřil."
 
 #: accounts/admin_actions.py
 msgid "another account"
-msgstr ""
+msgstr "jiný účet"
 
 #: accounts/admin_actions.py
 msgid "That is already their only address, and it is verified."
-msgstr ""
+msgstr "Tato adresa už je u účtu jediná a je ověřená."
 
 #: accounts/admin_actions.py
 msgid "That login is no longer connected to this account."
-msgstr ""
+msgstr "Tento externí účet už k účtu připojený není."
 
 #: accounts/admin_actions.py
 msgid ""
@@ -149,437 +163,463 @@ msgid ""
 "connected login. Give them a password first (Set password, under Password on "
 "their page), then remove it."
 msgstr ""
+"Tento uživatel se jinak přihlásit nemůže: nemá heslo ani jiný externí účet. "
+"Nejdřív mu nastavte heslo („Nastavit heslo“ v části Heslo na stránce "
+"uživatele) a pak externí účet odpojte."
 
 #: accounts/admin_actions.py
 msgid "That is their username already."
-msgstr ""
+msgstr "Toto uživatelské jméno už účet má."
 
 #: accounts/admin_actions.py
 msgid "This account has links: unlink them first."
 msgstr ""
+"K tomuto účtu jsou propojené staré účty. Nejdřív jejich propojení zrušte."
 
 #: accounts/allauth_forms.py
 msgid "Username Or Email"
-msgstr ""
+msgstr "Uživatelské jméno nebo e-mail"
 
 #: accounts/allauth_forms.py
 msgid "You sign in with this."
-msgstr ""
+msgstr "Tímto jménem se přihlašujete."
 
 #: accounts/allauth_forms.py
 #, python-format
 msgid "From %(provider)s. You can add other addresses once the account exists."
 msgstr ""
+"Ze služby %(provider)s. Další adresy můžete přidat, až bude účet vytvořený."
 
 #: accounts/allauth_forms.py
 msgid "That's your current password. Choose a different one."
-msgstr ""
+msgstr "To je vaše současné heslo. Zvolte jiné."
 
 #: accounts/allauth_forms.py
 msgid "That was quick! Please check your details and press Register again."
 msgstr ""
+"To bylo rychlé! Zkontrolujte prosím údaje a znovu stiskněte „Zaregistrovat "
+"se“."
 
 #: accounts/allauth_forms.py
 msgid ""
 "This page had been open for a while. Please check your details and press "
 "Register again."
 msgstr ""
+"Tato stránka byla otevřená delší dobu. Zkontrolujte prosím údaje a znovu "
+"stiskněte „Zaregistrovat se“."
 
 #: accounts/allauth_forms.py
 msgid "That username was taken a moment ago. Choose another."
-msgstr ""
+msgstr "Toto uživatelské jméno si před chvilkou vzal někdo jiný. Zvolte jiné."
 
 #: accounts/connect_existing.py
 msgid ""
 "You can't remove your only way to sign in. Set a password first, then remove "
 "this login."
 msgstr ""
+"Svůj jediný způsob přihlášení odebrat nemůžete. Nejdřív si nastavte heslo a "
+"pak tento externí účet odpojte."
 
 #: accounts/connect_existing.py
 msgid ""
 "You can't remove this login until your account has a confirmed email "
 "address. Add one under Email Addresses first."
 msgstr ""
+"Tento externí účet nejde odpojit, dokud váš účet nemá potvrzenou e-mailovou "
+"adresu. Nejdřív ji přidejte na stránce E-mailové adresy."
 
 #: accounts/connect_existing.py
 #, python-format
 msgid "%(provider)s is now connected to your account."
-msgstr ""
+msgstr "Externí účet %(provider)s je teď připojený k vašemu účtu."
 
 #: accounts/dev_provider.py
 msgid "Username"
-msgstr ""
+msgstr "Uživatelské jméno"
 
 #: accounts/event_words.py
 msgid "Registered."
-msgstr ""
+msgstr "Registrace účtu."
 
 #: accounts/event_words.py
 msgid "Gave the right password (a sign-in, before any second step)."
-msgstr ""
+msgstr "Zadáno správné heslo (přihlašování, před případným druhým krokem)."
 
 #: accounts/event_words.py
 msgid "Signed in."
-msgstr ""
+msgstr "Přihlášení."
 
 #: accounts/event_words.py
 msgid "A wrong password was given for this account."
-msgstr ""
+msgstr "K tomuto účtu bylo zadáno chybné heslo."
 
 #: accounts/event_words.py
 msgid "Used a two-factor recovery code."
-msgstr ""
+msgstr "Použit záchranný kód dvoufaktorové autentizace."
 
 #: accounts/event_words.py
 msgid "Forgot a recognised browser."
-msgstr ""
+msgstr "Zapomenut jeden známý prohlížeč."
 
 #: accounts/event_words.py
 msgid "Forgot every recognised browser."
-msgstr ""
+msgstr "Zapomenuty všechny známé prohlížeče."
 
 #: accounts/event_words.py
 msgid "Changed their password."
-msgstr ""
+msgstr "Změněno heslo."
 
 #: accounts/event_words.py
 msgid "Set a password."
-msgstr ""
+msgstr "Nastaveno heslo."
 
 #: accounts/event_words.py
 msgid "Reset their password from an emailed link."
-msgstr ""
+msgstr "Heslo obnoveno přes odkaz z e-mailu."
 
 #: accounts/event_words.py
 msgid "Confirmed an email address."
-msgstr ""
+msgstr "Potvrzena e-mailová adresa."
 
 #: accounts/event_words.py
 msgid "Added an email address."
-msgstr ""
+msgstr "Přidána e-mailová adresa."
 
 #: accounts/event_words.py
 msgid "Removed an email address."
-msgstr ""
+msgstr "Odebrána e-mailová adresa."
 
 #: accounts/event_words.py
 msgid "Changed their main email address."
-msgstr ""
+msgstr "Změněna primární e-mailová adresa."
 
 #: accounts/event_words.py
 msgid "Connected a login."
-msgstr ""
+msgstr "Připojen externí účet."
 
 #: accounts/event_words.py
 msgid "Removed a connected login."
-msgstr ""
+msgstr "Odpojen externí účet."
 
 #: accounts/event_words.py
 msgid "Set up two-factor authentication."
-msgstr ""
+msgstr "Nastavena dvoufaktorová autentizace."
 
 #: accounts/event_words.py
 msgid "Removed two-factor authentication."
-msgstr ""
+msgstr "Zrušena dvoufaktorová autentizace."
 
 #: accounts/event_words.py
 msgid "The username changed."
-msgstr ""
+msgstr "Změnilo se uživatelské jméno."
 
 #: accounts/event_words.py
 msgid "The display name changed."
-msgstr ""
+msgstr "Změnilo se zobrazované jméno."
 
 #: accounts/event_words.py
 msgid "The language changed."
-msgstr ""
+msgstr "Změnil se jazyk."
 
 #: accounts/event_words.py
 msgid "The account was switched on."
-msgstr ""
+msgstr "Účet byl aktivován."
 
 #: accounts/event_words.py
 msgid "The account was switched off."
-msgstr ""
+msgstr "Účet byl deaktivován."
 
 #: accounts/event_words.py
 msgid "An admin made this account."
-msgstr ""
+msgstr "Účet vytvořil admin."
 
 #: accounts/event_words.py
 msgid "An admin changed the account's page."
-msgstr ""
+msgstr "Admin upravil údaje na stránce účtu."
 
 #: accounts/event_words.py
 msgid "An admin set a new password."
-msgstr ""
+msgstr "Admin nastavil nové heslo."
 
 #: accounts/event_words.py
 msgid "An admin switched off password sign-in."
-msgstr ""
+msgstr "Admin vypnul přihlašování heslem."
 
 #: accounts/event_words.py
 msgid "An admin replaced the email address."
-msgstr ""
+msgstr "Admin nahradil e-mailovou adresu."
 
 #: accounts/event_words.py
 msgid "An admin removed a connected login."
-msgstr ""
+msgstr "Admin odpojil externí účet."
 
 #: accounts/event_words.py
 msgid "An admin changed the username."
-msgstr ""
+msgstr "Admin změnil uživatelské jméno."
 
 #: accounts/event_words.py
 msgid "An admin approved a username request."
-msgstr ""
+msgstr "Admin schválil žádost o změnu uživatelského jména."
 
 #: accounts/event_words.py
 msgid "An admin removed two-factor authentication."
-msgstr ""
+msgstr "Admin zrušil dvoufaktorovou autentizaci."
 
 #: accounts/event_words.py
 msgid "An admin linked an old account."
-msgstr ""
+msgstr "Admin propojil starý účet."
 
 #: accounts/event_words.py
 msgid "An admin unlinked an old account."
-msgstr ""
+msgstr "Admin zrušil propojení starého účtu."
 
 #: accounts/event_words.py
 msgid "An admin released the hold on an old username."
-msgstr ""
+msgstr "Admin uvolnil rezervované dřívější uživatelské jméno."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s made this account."
-msgstr ""
+msgstr "Účet vytvořil admin %(admin)s."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s changed the account's page."
-msgstr ""
+msgstr "Admin %(admin)s upravil údaje na stránce účtu."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s set a new password."
-msgstr ""
+msgstr "Admin %(admin)s nastavil nové heslo."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s switched off password sign-in."
-msgstr ""
+msgstr "Admin %(admin)s vypnul přihlašování heslem."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s replaced the email address."
-msgstr ""
+msgstr "Admin %(admin)s nahradil e-mailovou adresu."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s removed a connected login."
-msgstr ""
+msgstr "Admin %(admin)s odpojil externí účet."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s changed the username."
-msgstr ""
+msgstr "Admin %(admin)s změnil uživatelské jméno."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s approved a username request."
-msgstr ""
+msgstr "Admin %(admin)s schválil žádost o změnu uživatelského jména."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s removed two-factor authentication."
-msgstr ""
+msgstr "Admin %(admin)s zrušil dvoufaktorovou autentizaci."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s linked an old account."
-msgstr ""
+msgstr "Admin %(admin)s propojil starý účet."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s unlinked an old account."
-msgstr ""
+msgstr "Admin %(admin)s zrušil propojení starého účtu."
 
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s released the hold on an old username."
-msgstr ""
+msgstr "Admin %(admin)s uvolnil rezervované dřívější uživatelské jméno."
 
 #: accounts/forms.py accounts/models.py
 msgid "Display Name"
-msgstr ""
+msgstr "Zobrazované jméno"
 
 #: accounts/forms.py
 msgid ""
 "What other players see. It doesn't have to be unique, and you can change it."
 msgstr ""
+"Jméno, které vidí ostatní hráči. Nemusí být jedinečné a můžete ho změnit."
 
 #: accounts/forms.py
 msgid "What other players see. It doesn't have to be unique."
-msgstr ""
+msgstr "Jméno, které vidí ostatní hráči. Nemusí být jedinečné."
 
 #: accounts/forms.py
 msgid ""
 "You sign in with this. To change it, ask an admin with Request Username "
 "Change."
 msgstr ""
+"Tímto jménem se přihlašujete. O změnu požádejte admina přes „Požádat o změnu "
+"jména“."
 
 #: accounts/forms.py
 msgid ""
 "For this site and for emails from it. Other Council sites are told your "
 "choice."
 msgstr ""
+"Pro tento web a e-maily z něj. Vaši volbu předáme i ostatním webům Player's "
+"Council."
 
 #: accounts/forms.py templates/accounts/username_request.html
 msgid "Request Username Change"
-msgstr ""
+msgstr "Požádat o změnu jména"
 
 #: accounts/forms.py
 msgid "New Username"
-msgstr ""
+msgstr "Nové uživatelské jméno"
 
 #: accounts/forms.py
 msgid "Why You'd Like To Change"
-msgstr ""
+msgstr "Důvod změny"
 
 #: accounts/forms.py
 msgid "An admin reads this and decides. A sentence is enough."
-msgstr ""
+msgstr "Přečte si to admin a rozhodne. Stačí jedna věta."
 
 #: accounts/forms.py
 msgid "That is your username already."
-msgstr ""
+msgstr "Toto uživatelské jméno už máte."
 
 #: accounts/forms.py templates/account/confirm_reauthentication_code.html
 #: templates/account/verification_sent.html
 msgid "Code From The Email"
-msgstr ""
+msgstr "Kód z e-mailu"
 
 #: accounts/middleware.py
 msgid ""
 "You were signed out, because this browser had not been used for a while. "
 "Sign in again to carry on."
 msgstr ""
+"Odhlásili jsme vás, protože se tento prohlížeč delší dobu nepoužíval. Chcete-"
+"li pokračovat, přihlaste se znovu."
 
 #: accounts/middleware.py
 msgid ""
 "You were signed out, because your password was changed or this browser was "
 "signed out from another one. Sign in again to carry on."
 msgstr ""
+"Odhlásili jsme vás, protože se změnilo vaše heslo nebo byl tento prohlížeč "
+"odhlášen z jiného prohlížeče. Chcete-li pokračovat, přihlaste se znovu."
 
 #: accounts/models.py
 msgid "username"
-msgstr ""
+msgstr "uživatelské jméno"
 
 #: accounts/models.py accounts/reserved.py
 msgid "That username is taken."
-msgstr ""
+msgstr "Toto uživatelské jméno je obsazené."
 
 #: accounts/models.py
 msgid "language"
-msgstr ""
+msgstr "jazyk"
 
 #: accounts/reserved.py
 msgid "That username is reserved."
-msgstr ""
+msgstr "Toto uživatelské jméno je vyhrazené."
 
 #: accounts/reserved.py
 msgid "That username was in use recently and isn't available yet."
-msgstr ""
+msgstr "Toto uživatelské jméno se nedávno používalo a zatím není volné."
 
 #. Translators: the site's English for this is: Password (Again)
 #: accounts/reworded.py
 msgid "Password (again)"
-msgstr ""
+msgstr "Heslo (znovu)"
 
 #. Translators: the site's English for this is: New Password (Again)
 #: accounts/reworded.py
 msgid "New Password (again)"
-msgstr ""
+msgstr "Nové heslo (znovu)"
 
 #. Translators: the site's English for this is: That username or password is not correct.
 #: accounts/reworded.py
 msgid "The username and/or password you specified are not correct."
-msgstr ""
+msgstr "Uživatelské jméno nebo heslo není správné."
 
 #. Translators: the site's English for this is: That email address or password is not correct.
 #: accounts/reworded.py
 msgid "The email address and/or password you specified are not correct."
-msgstr ""
+msgstr "E-mailová adresa nebo heslo není správné."
 
 #. Translators: the site's English for this is: That isn't your password.
 #: accounts/reworded.py
 msgid "Incorrect password."
-msgstr ""
+msgstr "To není vaše heslo."
 
 #. Translators: the site's English for this is: That code isn't right. Check it and try again.
 #: accounts/reworded.py
 msgid "Incorrect code."
-msgstr ""
+msgstr "Tento kód není správný. Zkontrolujte ho a zkuste to znovu."
 
 #. Translators: the site's English for this is: That address is now your primary address.
 #: accounts/reworded.py
 msgid "Primary email address set."
-msgstr ""
+msgstr "Tato adresa je teď vaše primární."
 
 #. Translators: the site's English for this is: We've sent an email to %(email)s. Follow the link in it to confirm the address.
 #: accounts/reworded.py
 #, python-format
 msgid "Confirmation email sent to %(email)s."
 msgstr ""
+"Na adresu %(email)s jsme poslali e-mail. Adresu potvrdíte otevřením odkazu, "
+"který v něm najdete."
 
 #. Translators: the site's English for this is: %(email)s has been removed from your account.
 #: accounts/reworded.py
 #, python-format
 msgid "Removed email address %(email)s."
-msgstr ""
+msgstr "Adresa %(email)s byla z vašeho účtu odebrána."
 
 #. Translators: the site's English for this is: %(email)s is your primary address, so it can't be removed. Make another address primary first.
 #: accounts/reworded.py
 #, python-format
 msgid "You cannot remove your primary email address (%(email)s)."
 msgstr ""
+"Adresa %(email)s je vaše primární, proto ji nejde odebrat. Nejdřív nastavte "
+"jako primární jinou adresu."
 
 #. Translators: the site's English for this is: Only a verified address can be your primary address.
 #: accounts/reworded.py
 msgid "Your primary email address must be verified."
-msgstr ""
+msgstr "Primární může být jen ověřená adresa."
 
 #. Translators: the site's English for this is: That address is already on your account.
 #: accounts/reworded.py
 msgid "This email address is already associated with this account."
-msgstr ""
+msgstr "Tuto adresu už u svého účtu máte."
 
 #. Translators: the site's English for this is: You can't add more than %d email addresses.
 #: accounts/reworded.py
 #, python-format
 msgid "You cannot add more than %d email addresses."
-msgstr ""
+msgstr "Nemůžete přidat víc e-mailových adres než %d."
 
 #. Translators: the site's English for this is: Two-factor authentication is on.
 #: accounts/reworded.py
 msgid "Authenticator app activated."
-msgstr ""
+msgstr "Dvoufaktorová autentizace je zapnutá."
 
 #. Translators: the site's English for this is: Two-factor authentication is off.
 #: accounts/reworded.py
 msgid "Authenticator app deactivated."
-msgstr ""
+msgstr "Dvoufaktorová autentizace je vypnutá."
 
 #. Translators: the site's English for this is: You have a new set of recovery codes.
 #: accounts/reworded.py
 msgid "A new set of recovery codes has been generated."
-msgstr ""
+msgstr "Máte novou sadu záchranných kódů."
 
 #. Translators: the site's English for this is: last sign-in
 #: accounts/reworded.py
 msgid "last login"
-msgstr ""
+msgstr "poslední přihlášení"
 
 #. Translators: the site's English for this is: Untick to switch the account off: they can no longer sign in. Do this rather than deleting the account.
 #: accounts/reworded.py
@@ -587,44 +627,52 @@ msgid ""
 "Designates whether this user should be treated as active. Unselect this "
 "instead of deleting accounts."
 msgstr ""
+"Zrušením zaškrtnutí účet deaktivujete: uživatel se už nepřihlásí. Dejte tomu "
+"přednost před smazáním účtu."
 
 #. Translators: the site's English for this is: Can do everything in the admin, without being given each permission.
 #: accounts/reworded.py
 msgid ""
 "Designates that this user has all permissions without explicitly assigning "
 "them."
-msgstr ""
+msgstr "Může v administraci všechno, i bez přidělení jednotlivých oprávnění."
 
 #: accounts/signout.py
 msgid ""
 "You were signed out here because an admin replaced the email address of your "
 "account, and that signs it out everywhere. Sign in again to carry on."
 msgstr ""
+"Odhlásili jsme vás, protože admin nahradil e-mailovou adresu vašeho účtu, a "
+"tím se účet všude odhlásí. Chcete-li pokračovat, přihlaste se znovu."
 
 #: accounts/signout.py
 msgid ""
 "You were signed out here because an admin removed a connected login from "
 "your account, and that signs it out everywhere. Sign in again to carry on."
 msgstr ""
+"Odhlásili jsme vás, protože admin odpojil od vašeho účtu externí účet, a tím "
+"se váš účet všude odhlásí. Chcete-li pokračovat, přihlaste se znovu."
 
 #: accounts/signout.py
 msgid "You were signed out here because your account was deleted."
-msgstr ""
+msgstr "Odhlásili jsme vás, protože byl váš účet smazán."
 
 #: accounts/signout.py
 msgid "You were signed out here because your account was switched off."
-msgstr ""
+msgstr "Odhlásili jsme vás, protože byl váš účet deaktivován."
 
 #: accounts/signout.py
 msgid ""
 "You were signed out here: a change to your account signed it out everywhere. "
 "Sign in again to carry on."
 msgstr ""
+"Odhlásili jsme vás: kvůli změně v účtu se váš účet všude odhlásil. Chcete-li "
+"pokračovat, přihlaste se znovu."
 
 #: accounts/templatetags/argonauth.py templates/account/connect_existing.html
 #: templates/socialaccount/snippets/login.html
 msgid "or"
-msgstr ""
+msgstr "nebo"
 
 #: accounts/totp_forms.py
 msgid ""
@@ -632,6 +680,9 @@ msgid ""
 "Remove that entry from your app, add this key instead, and enter the code it "
 "shows."
 msgstr ""
+"Klíč na této stránce je nový: platnost toho, který máte v aplikaci, "
+"vypršela. Odeberte z aplikace starou položku, přidejte místo ní tento klíč a "
+"zadejte kód, který aplikace ukáže."
 
 #: accounts/totp_forms.py
 #, python-format
@@ -640,6 +691,9 @@ msgid ""
 "here. The code you typed may be right. Write to %(contact)s and an admin "
 "will help."
 msgstr ""
+"Vaši dvoufaktorovou autentizaci teď nejde ověřit, protože se nedaří načíst "
+"její údaje. Kód, který jste zadali, může být správný. Napište na %(contact)s "
+"a admin vám pomůže."
 
 #: accounts/two_factor.py
 #, python-format
@@ -649,248 +703,274 @@ msgid ""
 "put it right. Nothing is wrong with your authenticator app or your codes. "
 "Write to %(contact)s and an admin will help."
 msgstr ""
+"Údaje vaší dvoufaktorové autentizace se teď nedaří načíst. Nejde je proto "
+"zobrazit ani změnit a přihlášení s ní nebude fungovat, dokud to admin "
+"nespraví. Vaše ověřovací aplikace i kódy jsou v pořádku. Napište na "
+"%(contact)s a admin vám pomůže."
 
 #: accounts/useragent.py
 #, python-format
 msgid "%(browser)s on %(system)s"
-msgstr ""
+msgstr "%(browser)s (%(system)s)"
 
 #: accounts/useragent.py
 #, python-format
 msgid "a browser on %(system)s"
-msgstr ""
+msgstr "neznámý prohlížeč (%(system)s)"
 
 #: accounts/useragent.py
 msgid "an unknown browser"
-msgstr ""
+msgstr "neznámý prohlížeč"
 
 #: accounts/username_requests.py
 msgid "That account no longer exists. Mark the item addressed instead."
-msgstr ""
+msgstr "Tento účet už neexistuje. Označte položku jako vyřízenou."
 
 #: accounts/username_requests.py
 #, python-format
 msgid "Your New Username Is %(name)s"
-msgstr ""
+msgstr "Vaše nové uživatelské jméno je %(name)s"
 
 #: accounts/username_requests.py
 #, python-format
 msgid "%(previous)s is now %(requested)s, and has been emailed."
 msgstr ""
+"Uživatelské jméno %(previous)s se změnilo na %(requested)s. Uživateli o tom "
+"odešel e-mail."
 
 #: accounts/username_requests.py
 msgid "Your Username Request Was Declined"
-msgstr ""
+msgstr "Vaše žádost o změnu uživatelského jména byla zamítnuta"
 
 #: accounts/username_requests.py
 #, python-format
 msgid "Declined. %(name)s has been emailed, with your note if you wrote one."
 msgstr ""
+"Zamítnuto. Uživateli %(name)s odešel e-mail, i s vaší poznámkou, pokud jste "
+"ji napsali."
 
 #: accounts/username_requests.py
 msgid "Username Change"
-msgstr ""
+msgstr "Změna uživatelského jména"
 
 #: accounts/username_requests.py
 #, python-format
 msgid "%(current)s asks to become %(requested)s"
-msgstr ""
+msgstr "%(current)s žádá o nové jméno %(requested)s"
 
 #: accounts/username_requests.py
 msgid "Approve"
-msgstr ""
+msgstr "Schválit"
 
 #: accounts/username_requests.py
 #, python-brace-format
 msgid "{who} approved this"
-msgstr ""
+msgstr "Schváleno ({who})"
 
 #: accounts/username_requests.py
 msgid ""
 "Change this account's username now? Apps are told the new name the next time "
 "the person signs in."
 msgstr ""
+"Změnit teď uživatelské jméno tohoto účtu? Aplikace se nové jméno dozvědí, až "
+"se uživatel příště přihlásí."
 
 #: accounts/username_requests.py
 msgid "Decline"
-msgstr ""
+msgstr "Zamítnout"
 
 #: accounts/username_requests.py
 #, python-brace-format
 msgid "{who} declined this"
-msgstr ""
+msgstr "Zamítnuto ({who})"
 
 #: accounts/username_requests.py
 msgid ""
 "Decline this request? The person is emailed now, with your note as the "
 "reason if you wrote one."
 msgstr ""
+"Zamítnout tuto žádost? Uživateli hned odejde e-mail. Pokud jste napsali "
+"poznámku, bude v něm jako důvod."
 
 #: accounts/validators.py
 msgid ""
 "Usernames are 3 to 30 characters: letters, digits, underscore and hyphen."
 msgstr ""
+"Uživatelské jméno musí mít 3 až 30 znaků: písmena bez diakritiky, číslice, "
+"podtržítka a spojovníky."
 
 #: accounts/validators.py
 msgid ""
 "That contains a character that cannot be shown. Type it again without "
 "pasting."
 msgstr ""
+"Je tu znak, který nejde zobrazit. Napište to znovu ručně, bez vkládání."
 
 #: accounts/validators.py
 msgid "Put one ordinary space between words."
-msgstr ""
+msgstr "Mezi slovy nechte jednu obyčejnou mezeru."
 
 #: accounts/validators.py
 msgid "3 to 30 letters, digits, underscores or hyphens."
 msgstr ""
+"3 až 30 znaků: písmena bez diakritiky, číslice, podtržítka nebo spojovníky."
 
 #: accounts/verification.py
 msgid "That isn't the code from the email. Check it and try again."
-msgstr ""
+msgstr "To není kód z e-mailu. Zkontrolujte ho a zkuste to znovu."
 
 #: accounts/verification.py
 msgid ""
 "That code was replaced by a newer email. Enter the code from the newest one."
-msgstr ""
+msgstr "Tento kód už nahradil novější e-mail. Zadejte kód z toho nejnovějšího."
 
 #: accounts/verification.py
 msgid "Your email address is verified. Sign in to carry on."
-msgstr ""
+msgstr "Vaše e-mailová adresa je ověřená. Pokračujte přihlášením."
 
 #: accounts/views.py
 msgid "Profile saved."
-msgstr ""
+msgstr "Profil uložen."
 
 #: accounts/views.py
 msgid "Request withdrawn."
-msgstr ""
+msgstr "Žádost vzata zpět."
 
 #: accounts/views.py
 msgid "You've asked several times today. Try again tomorrow."
-msgstr ""
+msgstr "Dnes už jste žádali několikrát. Zkuste to zítra."
 
 #: accounts/views.py
 msgid ""
 "Request sent. An admin will look at it, and you'll get an email either way."
 msgstr ""
+"Žádost odeslána. Podívá se na ni admin a výsledek vám v každém případě "
+"přijde e-mailem."
 
 #: accounts/views.py
 msgid "That isn't the password for this account."
-msgstr ""
+msgstr "To není heslo k tomuto účtu."
 
 #: accounts/views.py
 #, python-format
 msgid "Your Code To Connect %(provider)s"
-msgstr ""
+msgstr "Váš kód pro připojení účtu %(provider)s"
 
 #: accounts/views.py
 #, python-format
 msgid "We've emailed a code to %(email)s."
-msgstr ""
+msgstr "Na adresu %(email)s jsme poslali kód."
 
 #: accounts/views.py
 msgid "Too many codes have been sent. Wait an hour, or use another way."
 msgstr ""
+"Odešlo už příliš mnoho kódů. Počkejte hodinu, nebo použijte jiný způsob."
 
 #: accounts/views.py
 msgid "That isn't the code we sent. Check the email and try again."
 msgstr ""
+"To není kód, který jsme poslali. Podívejte se do e-mailu a zkuste to znovu."
 
 #: accounts/views.py
 msgid "That code has expired or been tried too often. Send a new one."
 msgstr ""
+"Platnost kódu vypršela, nebo u něj bylo příliš mnoho pokusů. Nechte si "
+"poslat nový."
 
 #: accounts/views.py
 #, python-format
 msgid "Verification email sent again to %(email)s."
-msgstr ""
+msgstr "Ověřovací e-mail byl znovu odeslán na adresu %(email)s."
 
 #: accounts/views.py
 msgid "Enter the account's password to confirm this address."
-msgstr ""
+msgstr "Tuto adresu potvrdíte zadáním hesla k účtu."
 
 #: accounts/views.py
 msgid "No browser is recognised for your account now."
-msgstr ""
+msgstr "Váš účet teď nemá žádný známý prohlížeč."
 
 #: accounts/views.py
 msgid "That browser is no longer recognised."
-msgstr ""
+msgstr "Vybraný prohlížeč už není známý."
 
 #: accounts/views.py
 msgid "This browser is no longer recognised."
-msgstr ""
+msgstr "Tento prohlížeč už není známý."
 
 #: argonauth/middleware.py
 msgid ""
 "Staff accounts must switch on two-factor authentication before using the "
 "admin."
 msgstr ""
+"Účty adminů musí mít před vstupem do administrace zapnutou dvoufaktorovou "
+"autentizaci."
 
 #: links/views.py
 msgid "Signed In There"
-msgstr ""
+msgstr "Přihlášení na daném webu"
 
 #: links/views.py
 msgid "Emailed Code"
-msgstr ""
+msgstr "Kód z e-mailu"
 
 #: links/views.py
 msgid "Created With This Account"
-msgstr ""
+msgstr "Vznikl s tímto účtem"
 
 #: links/views.py
 msgid "An Admin"
-msgstr ""
+msgstr "Admin"
 
 #: modqueue/models.py modqueue/views.py
 msgid "Open"
-msgstr ""
+msgstr "Otevřené"
 
 #: modqueue/models.py modqueue/views.py
 msgid "Addressed"
-msgstr ""
+msgstr "Vyřízené"
 
 #: modqueue/queue.py
 #, python-brace-format
 msgid ""
 "{who} closed this: it was overtaken by another change, so it no longer "
 "applies"
-msgstr ""
+msgstr "Uzavřeno ({who}): mezitím proběhla jiná změna, takže žádost už neplatí"
 
 #: modqueue/queue.py
 msgid "[link removed]"
-msgstr ""
+msgstr "[odkaz odstraněn]"
 
 #: modqueue/queue.py
 msgid "[more in the mod queue]"
-msgstr ""
+msgstr "[další text je ve frontě moderace]"
 
 #: modqueue/queue.py
 #, python-format
 msgid "Mod Queue: %(title)s"
-msgstr ""
+msgstr "Fronta moderace: %(title)s"
 
 #: modqueue/queue.py
 msgid ""
 "That can't be done to this item any more. Nothing was changed, and no email "
 "was sent."
 msgstr ""
+"S touto položkou už to udělat nejde. Nic se nezměnilo a žádný e-mail "
+"neodešel."
 
 #: modqueue/queue.py modqueue/views.py
 #, python-brace-format
 msgid "{who} marked this addressed"
-msgstr ""
+msgstr "Vyřízeno ({who})"
 
 #: modqueue/queue.py modqueue/views.py
 #, python-brace-format
 msgid "{who} withdrew the request"
-msgstr ""
+msgstr "Žádost vzata zpět ({who})"
 
 #: modqueue/queue.py
 msgid "someone"
-msgstr ""
+msgstr "neznámý uživatel"
 
 #: modqueue/queue.py
 #, python-format
@@ -898,151 +978,163 @@ msgid ""
 "That can't be done to this item any more: %(what)s first. Nothing was "
 "changed, and no email was sent."
 msgstr ""
+"S touto položkou už to udělat nejde. Její stav: %(what)s. Teď se nic "
+"nezměnilo a žádný e-mail neodešel."
 
 #: modqueue/views.py
 #, python-brace-format
 msgid "{who} asked"
-msgstr ""
+msgstr "Podána žádost ({who})"
 
 #: modqueue/views.py
 #, python-brace-format
 msgid "{who} reopened this"
-msgstr ""
+msgstr "Znovu otevřeno ({who})"
 
 #: modqueue/views.py
 #, python-brace-format
 msgid "{who} added a note"
-msgstr ""
+msgstr "Přidána poznámka ({who})"
 
 #: modqueue/views.py
 msgid "System"
-msgstr ""
+msgstr "Systém"
 
 #: modqueue/views.py
 msgid "All"
-msgstr ""
+msgstr "Vše"
 
 #: modqueue/views.py
 msgid "This one needs a decision: the person was promised an answer."
-msgstr ""
+msgstr "Tady je potřeba rozhodnout: uživatel má slíbenou odpověď."
 
 #: modqueue/views.py
 msgid "Marked addressed. It stays in the list under Addressed."
-msgstr ""
+msgstr "Označeno jako vyřízené. Najdete to dál v seznamu pod „Vyřízené“."
 
 #: modqueue/views.py
 msgid "Reopened."
-msgstr ""
+msgstr "Znovu otevřeno."
 
 #: modqueue/views.py
 msgid "Note added."
-msgstr ""
+msgstr "Poznámka přidána."
 
 #: modqueue/views.py
 msgid "Write the note first."
-msgstr ""
+msgstr "Nejdřív napište poznámku."
 
 #: modqueue/views.py
 msgid "That can't be done to this item any more."
-msgstr ""
+msgstr "S touto položkou už to udělat nejde."
 
 #: templates/400.html
 msgid "That Request Didn't Make Sense"
-msgstr ""
+msgstr "Tomuto požadavku nerozumíme"
 
 #: templates/400.html
 msgid ""
 "Something about the request was malformed. Going back and trying again "
 "usually fixes it."
 msgstr ""
+"Požadavek měl chybný tvar. Většinou pomůže vrátit se a zkusit to znovu."
 
 #: templates/403.html
 msgid "Not Allowed"
-msgstr ""
+msgstr "Přístup odepřen"
 
 #: templates/403.html
 msgid ""
 "Your account doesn't have access to this page. Some pages are for Council "
 "admins only."
 msgstr ""
+"Váš účet nemá k této stránce přístup. Některé stránky jsou jen pro adminy "
+"Player's Council."
 
 #: templates/403_csrf.html
 msgid "That Page Was Out Of Date"
-msgstr ""
+msgstr "Stránka byla zastaralá"
 
 #: templates/403_csrf.html
 msgid ""
 "Nothing was changed. This happens when you have signed in or out in another "
 "tab since the page was opened, or when it has been open for a very long time."
 msgstr ""
+"Nic se nezměnilo. Stává se to, když se od otevření stránky přihlásíte nebo "
+"odhlásíte na jiné kartě, nebo když je stránka otevřená velmi dlouho."
 
 #: templates/403_csrf.html
 msgid "Open The Page Again"
-msgstr ""
+msgstr "Otevřít stránku znovu"
 
 #: templates/404.html
 msgid "Nothing Here"
-msgstr ""
+msgstr "Nic tu není"
 
 #: templates/404.html
 msgid ""
 "There's no page at this address. If you followed a link, it may be old or "
 "mistyped."
 msgstr ""
+"Na této adrese žádná stránka není. Pokud vás sem přivedl odkaz, může být "
+"starý nebo s překlepem."
 
 #: templates/429.html
 msgid "Too Many Tries"
-msgstr ""
+msgstr "Příliš mnoho pokusů"
 
 #: templates/429.html
 msgid ""
 "That's more attempts than we allow in a short time. Wait a minute, then try "
 "again."
 msgstr ""
+"Tolik pokusů za krátkou dobu nepovolujeme. Počkejte minutu a zkuste to znovu."
 
 #: templates/_footbar.html templates/account/email/base_message.txt
 #: templates/modqueue/email/new_item.txt
 msgid "Your Player's Council Account"
-msgstr ""
+msgstr "Váš účet Player's Council"
 
 #: templates/_footbar.html templates/pages/privacy.html
 msgid "Privacy"
-msgstr ""
+msgstr "Soukromí"
 
 #: templates/_topbar.html
 msgid "Manage Your PC Account"
-msgstr ""
+msgstr "Spravovat účet PC"
 
 #: templates/_topbar.html templates/modqueue/queue.html
 msgid "Mod Queue"
-msgstr ""
+msgstr "Fronta moderace"
 
 #: templates/_topbar.html
 msgid "Main Site"
-msgstr ""
+msgstr "Hlavní web"
 
 #: templates/_topbar.html
 msgid "Admin Dashboard"
-msgstr ""
+msgstr "Administrace"
 
 #: templates/_topbar.html templates/account/logout.html
 #: templates/idp/oidc/logout.html
 msgid "Sign Out"
-msgstr ""
+msgstr "Odhlásit se"
 
 #: templates/_topbar.html
 msgid "Language"
-msgstr ""
+msgstr "Jazyk"
 
 #: templates/account/account_inactive.html
 msgid "Account Switched Off"
-msgstr ""
+msgstr "Účet je deaktivovaný"
 
 #: templates/account/account_inactive.html
 msgid ""
 "This account has been switched off by a Council admin, so you can't sign in "
 "with it."
 msgstr ""
+"Tento účet deaktivoval admin Player's Council, takže se k němu nemůžete "
+"přihlásit."
 
 #: templates/account/account_inactive.html
 #, python-format
@@ -1050,14 +1142,16 @@ msgid ""
 "If you think this is a mistake, write to <a href=\"mailto:%(address)s\" "
 "translate=\"no\">%(address)s</a> from the account's email address."
 msgstr ""
+"Pokud je to podle vás omyl, napište z e-mailové adresy účtu na <a "
+"href=\"mailto:%(address)s\" translate=\"no\">%(address)s</a>."
 
 #: templates/account/base_reauthenticate.html
 msgid "Confirm It's You"
-msgstr ""
+msgstr "Potvrďte, že jste to vy"
 
 #: templates/account/base_reauthenticate.html
 msgid "Other Ways To Confirm"
-msgstr ""
+msgstr "Jiné způsoby potvrzení"
 
 #: templates/account/confirm_reauthentication_code.html
 #, python-format
@@ -1068,18 +1162,26 @@ msgid_plural ""
 "We've emailed a code to <strong translate=\"no\">%(email)s</strong>. Enter "
 "it here to continue. It works for %(minutes)s minutes."
 msgstr[0] ""
+"Na adresu <strong translate=\"no\">%(email)s</strong> jsme poslali kód. "
+"Zadejte ho sem a pokračujte. Platí %(minutes)s minutu."
 msgstr[1] ""
+"Na adresu <strong translate=\"no\">%(email)s</strong> jsme poslali kód. "
+"Zadejte ho sem a pokračujte. Platí %(minutes)s minuty."
 msgstr[2] ""
+"Na adresu <strong translate=\"no\">%(email)s</strong> jsme poslali kód. "
+"Zadejte ho sem a pokračujte. Platí %(minutes)s minuty."
 msgstr[3] ""
+"Na adresu <strong translate=\"no\">%(email)s</strong> jsme poslali kód. "
+"Zadejte ho sem a pokračujte. Platí %(minutes)s minut."
 
 #: templates/account/confirm_reauthentication_code.html
 #: templates/account/reauthenticate.html templates/mfa/reauthenticate.html
 msgid "Continue"
-msgstr ""
+msgstr "Pokračovat"
 
 #: templates/account/confirm_reauthentication_code.html
 msgid "Send A New Code"
-msgstr ""
+msgstr "Poslat nový kód"
 
 #: templates/account/confirm_reauthentication_code.html
 #: templates/account/password_reset_from_key.html
@@ -1091,20 +1193,20 @@ msgstr ""
 #: templates/mfa/recovery_codes/generate.html
 #: templates/mfa/totp/deactivate_form.html
 msgid "Cancel"
-msgstr ""
+msgstr "Zrušit"
 
 #: templates/account/confirm_reauthentication_code.html
 msgid "Nothing arrived? Look in your spam folder, or send a new code."
-msgstr ""
+msgstr "Nic nepřišlo? Podívejte se do spamu, nebo si nechte poslat nový kód."
 
 #: templates/account/connect_existing.html
 #, python-format
 msgid "Connect %(provider)s"
-msgstr ""
+msgstr "Připojit %(provider)s"
 
 #: templates/account/connect_existing.html
 msgid "You Already Have An Account"
-msgstr ""
+msgstr "Účet už máte"
 
 #: templates/account/connect_existing.html
 #, python-format
@@ -1113,102 +1215,107 @@ msgid ""
 "%(provider)s will be connected to it, so you can sign in either way from now "
 "on."
 msgstr ""
+"Účet PC s adresou <strong>%(email)s</strong> už existuje. Doložte, že je "
+"váš, a my k němu %(provider)s připojíme. Pak se budete moct přihlašovat "
+"oběma způsoby."
 
 #: templates/account/connect_existing.html
 msgid "Connect With The Code"
-msgstr ""
+msgstr "Připojit pomocí kódu"
 
 #: templates/account/connect_existing.html
 msgid "Connect With My Password"
-msgstr ""
+msgstr "Připojit pomocí hesla"
 
 #: templates/account/connect_existing.html templates/account/email_confirm.html
 msgid "Forgot your password?"
-msgstr ""
+msgstr "Zapomněli jste heslo?"
 
 #: templates/account/connect_existing.html
 msgid "The code we emailed you, above, needs no password."
-msgstr ""
+msgstr "S kódem, který jsme vám poslali e-mailem (výše), heslo nepotřebujete."
 
 #: templates/account/connect_existing.html
 msgid "The code by email, below, needs no password."
-msgstr ""
+msgstr "S kódem zaslaným e-mailem (níže) heslo nepotřebujete."
 
 #: templates/account/connect_existing.html
 msgid "Email Me A New Code"
-msgstr ""
+msgstr "Poslat nový kód e-mailem"
 
 #: templates/account/connect_existing.html
 msgid "Email Me A Code Instead"
-msgstr ""
+msgstr "Poslat místo toho kód e-mailem"
 
 #: templates/account/connect_existing.html
 #, python-format
 msgid "Sign in with %(other)s to connect %(provider)s"
-msgstr ""
+msgstr "Přihlásit se přes %(other)s a připojit %(provider)s"
 
 #: templates/account/connect_existing.html
 msgid "Cancel, And Don't Connect Anything"
-msgstr ""
+msgstr "Zrušit a nic nepřipojovat"
 
 #: templates/account/connect_existing.html
 msgid "This page stops working after five minutes."
-msgstr ""
+msgstr "Tato stránka přestane po pěti minutách fungovat."
 
 #: templates/account/email.html
 msgid ""
 "Your primary address is where we write to you, and how you recover this "
 "account. Any verified address can be used to sign in."
 msgstr ""
+"Na primární adresu vám píšeme a pomocí ní získáte zpět přístup k účtu. K "
+"přihlášení můžete použít kteroukoli ověřenou adresu."
 
 #: templates/account/email.html templates/usersessions/usersession_list.html
 msgid "Address"
-msgstr ""
+msgstr "Adresa"
 
 #: templates/account/email.html
 msgid "Status"
-msgstr ""
+msgstr "Stav"
 
 #: templates/account/email.html templates/socialaccount/connections.html
 msgid "Actions"
-msgstr ""
+msgstr "Možnosti"
 
 #: templates/account/email.html templates/links/pc_accounts.html
 msgid "Primary"
-msgstr ""
+msgstr "Primární"
 
 #: templates/account/email.html
 msgid "Verified"
-msgstr ""
+msgstr "Ověřeno"
 
 #: templates/account/email.html
 msgid "Unverified"
-msgstr ""
+msgstr "Neověřeno"
 
 #: templates/account/email.html templates/account/verification_sent.html
 msgid "Send Again"
-msgstr ""
+msgstr "Poslat znovu"
 
 #: templates/account/email.html
 msgid "Make Primary"
-msgstr ""
+msgstr "Nastavit jako primární"
 
 #: templates/account/email.html
 #, python-format
 msgid "Remove %(email)s from your account?"
-msgstr ""
+msgstr "Odebrat adresu %(email)s z vašeho účtu?"
 
 #: templates/account/email.html templates/socialaccount/connections.html
 msgid "Remove"
-msgstr ""
+msgstr "Odebrat"
 
 #: templates/account/email.html
 msgid "Add Email Address"
-msgstr ""
+msgstr "Přidat e-mailovou adresu"
 
 #: templates/account/email.html
 msgid "Add Email"
-msgstr ""
+msgstr "Přidat e-mail"
 
 #: templates/account/email/_browser_code.txt
 #, python-format
@@ -1220,17 +1327,27 @@ msgid ""
 "Enter it on the page you have open and you will carry straight on to "
 "%(app)s. It works for %(minutes)s minutes, in that browser only."
 msgstr ""
+"Váš kód:\n"
+"\n"
+"    %(browser_code)s\n"
+"\n"
+"Zadejte ho na stránce, kterou máte otevřenou, a budete rovnou pokračovat na "
+"web %(app)s. Kód platí %(minutes)s min, a to jen v tom prohlížeči."
 
 #: templates/account/email/_browser_code.txt
 msgid ""
 "Or open this link instead. In any other browser it asks for your password "
 "first:"
 msgstr ""
+"Nebo místo toho otevřete tento odkaz. V jiném prohlížeči si nejdřív vyžádá "
+"vaše heslo:"
 
 #: templates/account/email/_browser_code.txt
 msgid ""
 "Or open this link instead. In any other browser it asks you to sign in first:"
 msgstr ""
+"Nebo místo toho otevřete tento odkaz. V jiném prohlížeči se budete muset "
+"nejdřív přihlásit:"
 
 #: templates/account/email/account_already_exists_message.txt
 #, python-format
@@ -1239,30 +1356,35 @@ msgid ""
 "address (%(email)s). There is already an account with this address, so no "
 "new one was made."
 msgstr ""
+"Někdo, možná vy, se pokusil zaregistrovat nový účet PC s touto e-mailovou "
+"adresou (%(email)s). Účet s touto adresou už existuje, takže žádný nový "
+"nevznikl."
 
 #: templates/account/email/account_already_exists_message.txt
 msgid "If you've forgotten your password, choose a new one here:"
-msgstr ""
+msgstr "Pokud jste zapomněli heslo, zvolte si nové tady:"
 
 #: templates/account/email/account_already_exists_message.txt
 msgid ""
 "If a page is asking you for a code from this email, there isn't one: you "
 "already have an account, so sign in instead."
 msgstr ""
+"Pokud po vás nějaká stránka chce kód z tohoto e-mailu, žádný tu není: účet "
+"už máte, takže se stačí přihlásit."
 
 #: templates/account/email/account_already_exists_message.txt
 #: templates/account/email/unknown_account_message.txt
 msgid "If it wasn't you, ignore this email. Nothing has changed."
-msgstr ""
+msgstr "Pokud jste to nebyli vy, e-mail ignorujte. Nic se nezměnilo."
 
 #: templates/account/email/base_notification.txt
 #, python-format
 msgid "A change was made to your PC account (%(name)s):"
-msgstr ""
+msgstr "Ve vašem účtu PC (%(name)s) proběhla změna:"
 
 #: templates/account/email/base_notification.txt
 msgid "If this was you, there is nothing more to do."
-msgstr ""
+msgstr "Pokud jste to byli vy, nemusíte nic dělat."
 
 #: templates/account/email/base_notification.txt
 #, python-format
@@ -1270,6 +1392,8 @@ msgid ""
 "If this wasn't you, reset your password straight away, and write to "
 "%(address)s to tell us:"
 msgstr ""
+"Pokud jste to nebyli vy, dejte nám vědět na %(address)s a hned si obnovte "
+"heslo tímto odkazem:"
 
 #: templates/account/email/base_notification.txt
 #, python-format
@@ -1277,6 +1401,8 @@ msgid ""
 "You sign in with %(logins)s. If this wasn't you, set a password for your PC "
 "account straight away with this link, and write to %(address)s to tell us:"
 msgstr ""
+"Přihlašujete se přes %(logins)s. Pokud jste to nebyli vy, dejte nám vědět na "
+"%(address)s a hned si k účtu PC nastavte heslo tímto odkazem:"
 
 #: templates/account/email/base_notification.txt
 #, python-format
@@ -1284,26 +1410,28 @@ msgid ""
 "If this wasn't you, set a password for your PC account straight away with "
 "this link, and write to %(address)s to tell us:"
 msgstr ""
+"Pokud jste to nebyli vy, dejte nám vědět na %(address)s a hned si k účtu PC "
+"nastavte heslo tímto odkazem:"
 
 #: templates/account/email/base_notification.txt
 msgid "Where the change was made from:"
-msgstr ""
+msgstr "Odkud změna přišla:"
 
 #: templates/account/email/base_notification.txt
 #: templates/account/email/login_code_message.txt
 msgid "Browser:"
-msgstr ""
+msgstr "Prohlížeč:"
 
 #: templates/account/email/base_notification.txt
 #: templates/account/email/login_code_message.txt
 msgid "IP Address:"
-msgstr ""
+msgstr "IP adresa:"
 
 #: templates/account/email/base_notification.txt
 #: templates/account/email/login_code_message.txt
 #, python-format
 msgid "Time: %(when)s UTC"
-msgstr ""
+msgstr "Čas: %(when)s UTC"
 
 #: templates/account/email/connect_existing_code.txt
 #, python-format
@@ -1320,11 +1448,23 @@ msgid ""
 "If it wasn't you, ignore this email. Nothing has been connected, and nothing "
 "will be without the code."
 msgstr ""
+"Někdo se přihlásil přes %(provider)s s touto e-mailovou adresou a požádal o "
+"připojení k vašemu účtu PC.\n"
+"\n"
+"Pokud jste to byli vy, zadejte na stránce, kterou máte otevřenou, tento "
+"kód:\n"
+"\n"
+"    %(code)s\n"
+"\n"
+"Platí 5 minut.\n"
+"\n"
+"Pokud jste to nebyli vy, e-mail ignorujte. Nic se nepřipojilo a bez kódu se "
+"ani nic nepřipojí."
 
 #: templates/account/email/email_changed_message.txt
 #, python-format
 msgid "Its main email address was changed from %(from_email)s to %(to_email)s."
-msgstr ""
+msgstr "Primární e-mailová adresa se změnila z %(from_email)s na %(to_email)s."
 
 #: templates/account/email/email_confirmation_message.txt
 #, python-format
@@ -1332,26 +1472,33 @@ msgid ""
 "Someone asked to add this email address (%(email)s) to their PC account, "
 "%(name)s."
 msgstr ""
+"Někdo požádal o přidání této e-mailové adresy (%(email)s) ke svému účtu PC "
+"%(name)s."
 
 #: templates/account/email/email_confirmation_message.txt
 msgid "If that was you, confirm the address by opening this link:"
-msgstr ""
+msgstr "Pokud jste to byli vy, potvrďte adresu otevřením tohoto odkazu:"
 
 #: templates/account/email/email_confirmation_message.txt
 msgid ""
 "If it wasn't you, ignore this email. Nothing changes, and any PC account of "
 "your own is not affected."
 msgstr ""
+"Pokud jste to nebyli vy, e-mail ignorujte. Nic se nezmění, a máte-li vlastní "
+"účet PC, nijak se ho to netýká."
 
 #: templates/account/email/email_confirmation_message.txt
 #, python-format
 msgid ""
 "To finish setting up your PC account (%(name)s), confirm your email address."
 msgstr ""
+"Chcete-li dokončit vytvoření účtu PC (%(name)s), potvrďte svou e-mailovou "
+"adresu."
 
 #: templates/account/email/email_confirmation_message.txt
 msgid "If you didn't register, ignore this email. Nothing more will happen."
 msgstr ""
+"Pokud jste se neregistrovali, e-mail ignorujte. Nic dalšího se nestane."
 
 #: templates/account/email/email_confirmation_message.txt
 #, python-format
@@ -1359,11 +1506,13 @@ msgid ""
 "To finish setting up your PC account (%(name)s), confirm your email address "
 "by opening this link:"
 msgstr ""
+"Chcete-li dokončit vytvoření účtu PC (%(name)s), potvrďte svou e-mailovou "
+"adresu otevřením tohoto odkazu:"
 
 #: templates/account/email/email_deleted_message.txt
 #, python-format
 msgid "The email address %(deleted_email)s was removed from it."
-msgstr ""
+msgstr "E-mailová adresa %(deleted_email)s byla odebrána."
 
 #: templates/account/email/email_replaced_by_admin.txt
 #, python-format
@@ -1381,6 +1530,18 @@ msgid ""
 "\n"
 "If you did not ask for this, write to %(contact_email)s straight away."
 msgstr ""
+"Admin nahradil e-mailovou adresu vašeho účtu PC (%(name)s). Původní adresa: "
+"%(old)s. Nová adresa: %(new)s.\n"
+"\n"
+"Přihlašovací kódy, odkazy pro obnovení hesla a zprávy o vašem účtu teď chodí "
+"jen na %(new)s.\n"
+"\n"
+"Pro jistotu jsme váš účet PC odhlásili na všech zařízeních, takže se budete "
+"muset přihlásit znovu.\n"
+"\n"
+"Pokud jste o to požádali, nemusíte nic dělat.\n"
+"\n"
+"Pokud jste o to nežádali, napište hned na %(contact_email)s."
 
 #: templates/account/email/held_name_released_by_admin.txt
 #, python-format
@@ -1394,14 +1555,22 @@ msgid ""
 "\n"
 "If you have any questions about this, write to %(contact_email)s."
 msgstr ""
+"Admin uvolnil jméno %(name)s, dřívější uživatelské jméno vašeho účtu PC. "
+"Drželi jsme ho pro vás, aby si ho nemohl hned vzít někdo jiný. Teď si ho "
+"může zvolit kdokoli.\n"
+"\n"
+"Vaše uživatelské jméno je dál %(current)s a nic jiného se ve vašem účtu "
+"nezměnilo.\n"
+"\n"
+"Máte-li k tomu otázky, napište na %(contact_email)s."
 
 #: templates/account/email/login_code_message.txt
 msgid "Your sign-in code:"
-msgstr ""
+msgstr "Váš přihlašovací kód:"
 
 #: templates/account/email/login_code_message.txt
 msgid "If you did not try to sign in, ignore this email."
-msgstr ""
+msgstr "Pokud jste se nepokoušeli přihlásit, e-mail ignorujte."
 
 #: templates/account/email/login_code_message.txt
 #, python-format
@@ -1409,19 +1578,22 @@ msgid ""
 "Someone signed in to your PC account (%(name)s) is about to change how it "
 "signs in, and we need to check it's you first."
 msgstr ""
+"Někdo, kdo je přihlášený k vašemu účtu PC (%(name)s), se chystá změnit "
+"způsob přihlašování. Nejdřív potřebujeme ověřit, že jste to vy."
 
 #: templates/account/email/login_code_message.txt
 msgid "If that was you, enter this code on the page you have open:"
 msgstr ""
+"Pokud jste to byli vy, zadejte na stránce, kterou máte otevřenou, tento kód:"
 
 #: templates/account/email/login_code_message.txt
 #, python-format
 msgid "It works for %(minutes)s minute."
 msgid_plural "It works for %(minutes)s minutes."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Platí %(minutes)s minutu."
+msgstr[1] "Platí %(minutes)s minuty."
+msgstr[2] "Platí %(minutes)s minuty."
+msgstr[3] "Platí %(minutes)s minut."
 
 #: templates/account/email/login_code_message.txt
 #, python-format
@@ -1430,18 +1602,21 @@ msgid ""
 "them the code. Sign out every other browser on the Sessions page, and write "
 "to %(address)s to tell us:"
 msgstr ""
+"Pokud jste to nebyli vy, je k vašemu účtu přihlášený někdo jiný. Kód mu "
+"nedávejte. Dejte nám vědět na %(address)s a na stránce Relace hned odhlaste "
+"všechny ostatní prohlížeče:"
 
 #: templates/account/email/login_code_message.txt
 msgid "Where the request came from:"
-msgstr ""
+msgstr "Odkud požadavek přišel:"
 
 #: templates/account/email/login_code_subject.txt
 msgid "Your Code To Confirm It's You"
-msgstr ""
+msgstr "Váš kód k potvrzení, že jste to vy"
 
 #: templates/account/email/login_code_subject.txt
 msgid "Your Sign-In Code"
-msgstr ""
+msgstr "Váš přihlašovací kód"
 
 #: templates/account/email/login_removed_by_admin.txt
 #, python-format
@@ -1455,10 +1630,18 @@ msgid ""
 "\n"
 "If you did not ask for this, write to %(contact_email)s straight away."
 msgstr ""
+"Admin odpojil externí účet %(provider)s od vašeho účtu PC (%(name)s). Už se "
+"přes něj nedá přihlásit.\n"
+"\n"
+"Pro jistotu jsme váš účet PC odhlásili na všech zařízeních, takže se budete "
+"muset přihlásit znovu. Dál se můžete přihlašovat heslem nebo kterýmkoli "
+"jiným externím účtem, který máte připojený.\n"
+"\n"
+"Pokud jste o to nežádali, napište hned na %(contact_email)s."
 
 #: templates/account/email/password_changed_message.txt
 msgid "Its password was changed."
-msgstr ""
+msgstr "Heslo bylo změněno."
 
 #: templates/account/email/password_disabled_by_admin.txt
 #, python-format
@@ -1466,45 +1649,51 @@ msgid ""
 "An admin has switched off password sign-in on your PC account (%(name)s). "
 "Your password no longer works."
 msgstr ""
+"Admin u vašeho účtu PC (%(name)s) vypnul přihlašování heslem. Vaše heslo už "
+"neplatí."
 
 #: templates/account/email/password_disabled_by_admin.txt
 msgid "You can still sign in with a login you have connected."
-msgstr ""
+msgstr "Dál se můžete přihlašovat externím účtem, který máte připojený."
 
 #: templates/account/email/password_disabled_by_admin.txt
 msgid ""
 "To use a password again, choose a new one with \"Forgot your password?\" on "
 "the sign-in page."
 msgstr ""
+"Chcete-li zase používat heslo, zvolte si nové přes odkaz „Zapomněli jste "
+"heslo?“ na přihlašovací stránce."
 
 #: templates/account/email/password_disabled_by_admin.txt
 #, python-format
 msgid "If you did not ask for this, write to %(contact_email)s straight away."
-msgstr ""
+msgstr "Pokud jste o to nežádali, napište hned na %(contact_email)s."
 
 #: templates/account/email/password_reset_key_message.txt
 msgid ""
 "Someone, maybe you, asked to reset the password of your PC account. To "
 "choose a new password, open this link:"
 msgstr ""
+"Někdo, možná vy, požádal o obnovení hesla k vašemu účtu PC. Nové heslo si "
+"zvolíte po otevření tohoto odkazu:"
 
 #: templates/account/email/password_reset_key_message.txt
 #, python-format
 msgid "Your username is %(username)s."
-msgstr ""
+msgstr "Vaše uživatelské jméno je %(username)s."
 
 #: templates/account/email/password_reset_key_message.txt
 msgid ""
 "If you didn't ask for this, ignore this email. Your password stays as it is."
-msgstr ""
+msgstr "Pokud jste o to nežádali, e-mail ignorujte. Vaše heslo zůstává stejné."
 
 #: templates/account/email/password_reset_key_subject.txt
 msgid "Reset Your Password"
-msgstr ""
+msgstr "Obnovení hesla"
 
 #: templates/account/email/password_reset_message.txt
 msgid "Its password was reset, with a link sent by email."
-msgstr ""
+msgstr "Heslo bylo obnoveno přes odkaz zaslaný e-mailem."
 
 #: templates/account/email/password_set_by_admin.txt
 #, python-format
@@ -1516,10 +1705,16 @@ msgid ""
 "\n"
 "If you did not ask for this, write to %(address)s straight away."
 msgstr ""
+"Admin nastavil u vašeho účtu PC (%(name)s) nové heslo.\n"
+"\n"
+"Pokud jste o to požádali, zvolte si přes odkaz „Zapomněli jste heslo?“ na "
+"přihlašovací stránce heslo, které budete znát jen vy.\n"
+"\n"
+"Pokud jste o to nežádali, napište hned na %(address)s."
 
 #: templates/account/email/password_set_message.txt
 msgid "A password was set on it."
-msgstr ""
+msgstr "K účtu bylo nastaveno heslo."
 
 #: templates/account/email/two_factor_removed_by_admin.txt
 #, python-format
@@ -1533,6 +1728,13 @@ msgid ""
 "If you did not ask for this, change your password and write to %(address)s "
 "straight away."
 msgstr ""
+"Admin zrušil u vašeho účtu PC (%(name)s) dvoufaktorovou autentizaci, takže k "
+"přihlášení teď stačí heslo.\n"
+"\n"
+"Po přihlášení si ji znovu nastavte na stránce Dvoufaktorová autentizace a "
+"nové záchranné kódy si uložte někam, kde je neztratíte.\n"
+"\n"
+"Pokud jste o to nežádali, změňte si heslo a hned napište na %(address)s."
 
 #: templates/account/email/unknown_account_message.txt
 #, python-format
@@ -1541,6 +1743,9 @@ msgid ""
 "email address (%(email)s). A sign-up with this address is waiting to be "
 "confirmed, and its password can't be reset until it is."
 msgstr ""
+"Někdo, možná vy, požádal o obnovení hesla k účtu PC s touto e-mailovou "
+"adresou (%(email)s). Registrace s touto adresou čeká na potvrzení a do té "
+"doby její heslo nejde obnovit."
 
 #: templates/account/email/unknown_account_message.txt
 msgid ""
@@ -1548,6 +1753,10 @@ msgid ""
 "open the link in the verification email there, or type its code there if it "
 "has one. Neither needs the password. If you can't, register again:"
 msgstr ""
+"Pokud jste se právě zaregistrovali: vraťte se do prohlížeče, ve kterém jste "
+"se registrovali, a otevřete v něm odkaz z ověřovacího e-mailu, nebo tam "
+"zadejte kód, pokud v e-mailu je. Ani k jednomu nepotřebujete heslo. Pokud to "
+"nejde, zaregistrujte se znovu:"
 
 #: templates/account/email/unknown_account_message.txt
 #, python-format
@@ -1556,10 +1765,13 @@ msgid ""
 "email address (%(email)s). No PC account uses this address, so there is no "
 "password to reset."
 msgstr ""
+"Někdo, možná vy, požádal o obnovení hesla k účtu PC s touto e-mailovou "
+"adresou (%(email)s). Tuto adresu žádný účet PC nepoužívá, takže není jaké "
+"heslo obnovit."
 
 #: templates/account/email/unknown_account_message.txt
 msgid "If you'd like an account, you can register here:"
-msgstr ""
+msgstr "Pokud účet chcete, můžete se zaregistrovat tady:"
 
 #: templates/account/email/username_changed_by_admin.txt
 #, python-format
@@ -1572,6 +1784,12 @@ msgid ""
 "\n"
 "If you did not ask for this, write to %(contact_email)s straight away."
 msgstr ""
+"Admin změnil uživatelské jméno vašeho účtu PC: teď je %(name)s (dřív "
+"%(previous)s).\n"
+"\n"
+"Přihlašujte se novým jménem nebo e-mailovou adresou. Heslo se nezměnilo.\n"
+"\n"
+"Pokud jste o to nežádali, napište hned na %(contact_email)s."
 
 #: templates/account/email/username_changed_by_admin.txt
 #, python-format
@@ -1579,6 +1797,8 @@ msgid ""
 "Your request to become %(requested)s was closed, since your username has now "
 "been changed."
 msgstr ""
+"Vaši žádost o jméno %(requested)s jsme uzavřeli, protože se vaše uživatelské "
+"jméno mezitím změnilo."
 
 #: templates/account/email/username_request_approved.txt
 #, python-format
@@ -1589,12 +1809,16 @@ msgid ""
 "Sign in with the new name or with your email address. Your password is "
 "unchanged."
 msgstr ""
+"Admin schválil vaši žádost: uživatelské jméno vašeho účtu PC je teď %(name)s "
+"(dřív %(previous)s).\n"
+"\n"
+"Přihlašujte se novým jménem nebo e-mailovou adresou. Heslo se nezměnilo."
 
 #: templates/account/email/username_request_approved.txt
 #: templates/account/email/username_request_declined.txt
 #: templates/accounts/username_request.html
 msgid "The admin's note:"
-msgstr ""
+msgstr "Poznámka admina:"
 
 #: templates/account/email/username_request_declined.txt
 #, python-format
@@ -1602,14 +1826,16 @@ msgid ""
 "An admin declined your request to change your PC account username to "
 "%(requested)s. Your username is still %(name)s."
 msgstr ""
+"Admin zamítl vaši žádost o změnu uživatelského jména účtu PC na "
+"%(requested)s. Vaše uživatelské jméno je dál %(name)s."
 
 #: templates/account/email/username_request_declined.txt
 msgid "You're welcome to ask again for a different name."
-msgstr ""
+msgstr "Klidně požádejte znovu o jiné jméno."
 
 #: templates/account/email_confirm.html
 msgid "Confirm Email Address"
-msgstr ""
+msgstr "Potvrzení e-mailové adresy"
 
 #: templates/account/email_confirm.html
 #, python-format
@@ -1617,6 +1843,8 @@ msgid ""
 "Is <strong>%(email)s</strong> an email address of the PC account "
 "<strong>%(user_display)s</strong>?"
 msgstr ""
+"Patří e-mailová adresa <strong>%(email)s</strong> k účtu PC "
+"<strong>%(user_display)s</strong>?"
 
 #: templates/account/email_confirm.html
 #, python-format
@@ -1624,6 +1852,8 @@ msgid ""
 "This browser is signed in as <strong>%(other)s</strong>, a different "
 "account. Confirming will sign %(other)s out here."
 msgstr ""
+"Tento prohlížeč je přihlášený k jinému účtu: <strong>%(other)s</strong>. "
+"Potvrzením se tu účet %(other)s odhlásí."
 
 #: templates/account/email_confirm.html
 #, python-format
@@ -1632,18 +1862,25 @@ msgid ""
 "easiest way: go back to the page you registered on, in that browser, and "
 "type the code from this email there."
 msgstr ""
+"<strong>Registrovali jste se z webu <span translate=\"no\">%(app)s</span>?</"
+"strong> Nejjednodušší je vrátit se v tom prohlížeči na stránku, kde jste se "
+"registrovali, a zadat tam kód z tohoto e-mailu."
 
 #: templates/account/email_confirm.html
 msgid ""
 "<strong>Added this address in another browser?</strong> The easiest way: "
 "open this link in that browser."
 msgstr ""
+"<strong>Přidali jste tuto adresu v jiném prohlížeči?</strong> Nejjednodušší "
+"je otevřít tento odkaz v něm."
 
 #: templates/account/email_confirm.html
 msgid ""
 "<strong>Registered in another browser?</strong> The easiest way: open this "
 "link in that browser."
 msgstr ""
+"<strong>Registrovali jste se v jiném prohlížeči?</strong> Nejjednodušší je "
+"otevřít tento odkaz v něm."
 
 #: templates/account/email_confirm.html
 #, python-format
@@ -1652,18 +1889,21 @@ msgid ""
 "login it was made with. If you did not create that account, close this page: "
 "nothing has been confirmed."
 msgstr ""
+"Nebo adresu potvrďte tady: nejdřív se přihlaste k účtu "
+"<strong>%(user_display)s</strong> přes externí účet, se kterým vznikl. Pokud "
+"jste ten účet nevytvořili vy, zavřete tuto stránku: nic se nepotvrdilo."
 
 #: templates/account/email_confirm.html
 #, python-format
 msgid "Sign In With %(provider)s"
-msgstr ""
+msgstr "Přihlásit se přes %(provider)s"
 
 #: templates/account/email_confirm.html templates/account/login.html
 #: templates/account/password_reset_from_key_done.html
 #: templates/allauth/snippets/entrance_tabs.html
 #: templates/mfa/authenticate.html
 msgid "Sign In"
-msgstr ""
+msgstr "Přihlásit se"
 
 #: templates/account/email_confirm.html
 #, python-format
@@ -1671,31 +1911,38 @@ msgid ""
 "Or confirm here: enter the password of <strong>%(user_display)s</strong>. If "
 "you did not create that account, close this page: nothing has been confirmed."
 msgstr ""
+"Nebo adresu potvrďte tady: zadejte heslo k účtu <strong>%(user_display)s</"
+"strong>. Pokud jste ten účet nevytvořili vy, zavřete tuto stránku: nic se "
+"nepotvrdilo."
 
 #: templates/account/email_confirm.html templates/allauth/layouts/base.html
 msgid "Confirm"
-msgstr ""
+msgstr "Potvrdit"
 
 #: templates/account/email_confirm.html
 msgid "Or sign in to that account first"
-msgstr ""
+msgstr "Nebo se nejdřív přihlaste k tomu účtu"
 
 #: templates/account/email_confirm.html
 msgid ""
 "Don't know the password? Type the code from this email on the page you "
 "registered on: it needs no password."
 msgstr ""
+"Neznáte heslo? Zadejte kód z tohoto e-mailu na stránce, kde jste se "
+"registrovali: tam heslo nepotřebujete."
 
 #: templates/account/email_confirm.html
 msgid ""
 "Don't know the password? Open this link in the browser you registered in: "
 "there it needs no password."
 msgstr ""
+"Neznáte heslo? Otevřete tento odkaz v prohlížeči, ve kterém jste se "
+"registrovali: tam heslo nepotřebujete."
 
 #: templates/account/email_confirm.html
 #, python-format
 msgid "If you can't, <a href=\"%(url)s\">register again</a>."
-msgstr ""
+msgstr "Pokud to nejde, <a href=\"%(url)s\">zaregistrujte se znovu</a>."
 
 #: templates/account/email_confirm.html
 #, python-format
@@ -1705,6 +1952,10 @@ msgid ""
 "confirmed on a PC account. If that one is yours, nothing has changed and "
 "there is nothing to do."
 msgstr ""
+"Tento odkaz měl přidat adresu <strong>%(email)s</strong> k účtu PC "
+"<strong>%(user_display)s</strong>. To nejde: adresa už je potvrzená u "
+"některého účtu PC. Pokud je ten účet váš, nic se nezměnilo a nemusíte nic "
+"dělat."
 
 #: templates/account/email_confirm.html
 #, python-format
@@ -1712,6 +1963,8 @@ msgid ""
 "<strong>%(email)s</strong> is confirmed, for the PC account "
 "<strong>%(account)s</strong>."
 msgstr ""
+"Adresa <strong>%(email)s</strong> je potvrzená pro účet PC "
+"<strong>%(account)s</strong>."
 
 #: templates/account/email_confirm.html
 #, python-format
@@ -1719,10 +1972,12 @@ msgid ""
 "Go back to <strong translate=\"no\">%(app)s</strong>, to the page you "
 "registered on, to carry on there."
 msgstr ""
+"Vraťte se na web <strong translate=\"no\">%(app)s</strong>, na stránku, kde "
+"jste se registrovali, a pokračujte tam."
 
 #: templates/account/email_confirm.html
 msgid "Go To Your Account"
-msgstr ""
+msgstr "Přejít na svůj účet"
 
 #: templates/account/email_confirm.html
 msgid ""
@@ -1730,109 +1985,127 @@ msgid ""
 "email address, so it can't be used. If the newer one was yours, use the "
 "email that came last. If not, register again."
 msgstr ""
+"Tento odkaz patřil k registraci, kterou nahradila novější se stejnou e-"
+"mailovou adresou, takže ho nejde použít. Pokud byla ta novější vaše, "
+"použijte e-mail, který přišel jako poslední. Pokud ne, zaregistrujte se "
+"znovu."
 
 #: templates/account/email_confirm.html
 #: templates/account/verification_sent.html
 msgid "Register Again"
-msgstr ""
+msgstr "Zaregistrovat se znovu"
 
 #: templates/account/email_confirm.html
 msgid "This link has run out. Sign in and you will be sent a new one."
-msgstr ""
+msgstr "Platnost odkazu vypršela. Přihlaste se a pošleme vám nový."
 
 #: templates/account/email_confirm.html
 msgid "This link has run out. Sign in and send a new one from Email Addresses."
 msgstr ""
+"Platnost odkazu vypršela. Přihlaste se a nechte si poslat nový na stránce E-"
+"mailové adresy."
 
 #: templates/account/email_confirm.html
 msgid "This link has already been used, or has expired."
-msgstr ""
+msgstr "Tento odkaz už byl použit, nebo vypršela jeho platnost."
 
 #: templates/account/email_confirm.html
 msgid ""
 "If you have confirmed this address, there is nothing more to do: sign in. If "
 "not, sign in and you will be sent a new link."
 msgstr ""
+"Pokud už jste tuto adresu potvrdili, stačí se přihlásit. Pokud ne, přihlaste "
+"se a pošleme vám nový odkaz."
 
 #: templates/account/login.html
 #, python-format
 msgid "Sign in to carry on to <strong translate=\"no\">%(app)s</strong>."
 msgstr ""
+"Přihlaste se a pokračujte na web <strong translate=\"no\">%(app)s</strong>."
 
 #: templates/account/login.html templates/account/signup.html
 msgid ""
 "It uses your Player's Council account, as GEMP, RedBook and the rest do."
 msgstr ""
+"Používá váš účet Player's Council, stejně jako GEMP, RedBook a ostatní."
 
 #: templates/account/login.html templates/account/signup.html
 msgid "One account for GEMP, RedBook and the rest of the Player's Council."
-msgstr ""
+msgstr "Jeden účet pro GEMP, RedBook a všechno ostatní od Player's Council."
 
 #: templates/account/login.html
 msgid ""
 "This browser will still be recognised for your account, though nobody is "
 "signed in. On a shared computer, forget it."
 msgstr ""
+"Tento prohlížeč zůstane pro váš účet známý, i když v něm nikdo není "
+"přihlášený. Na sdíleném počítači ho zapomeňte."
 
 #: templates/account/login.html
 msgid "Forget This Browser"
-msgstr ""
+msgstr "Zapomenout tento prohlížeč"
 
 #: templates/account/logout.html
 msgid "This signs you out of your Player's Council account in this browser."
-msgstr ""
+msgstr "Tímto se v tomto prohlížeči odhlásíte ze svého účtu Player's Council."
 
 #: templates/account/logout.html
 msgid ""
 "GEMP, RedBook and the other sites keep you signed in until you sign out "
 "there too."
 msgstr ""
+"Na webech GEMP, RedBook a dalších přihlášení zůstane, dokud se neodhlásíte i "
+"tam."
 
 #: templates/account/logout.html templates/idp/oidc/logout.html
 msgid "Stay Signed In"
-msgstr ""
+msgstr "Neodhlašovat se"
 
 #: templates/account/messages/logged_in.txt
 #, python-format
 msgid "You're signed in as %(name)s."
-msgstr ""
+msgstr "Přihlášení proběhlo. Váš účet: %(name)s."
 
 #: templates/account/messages/login_code_sent.txt
 #, python-format
 msgid "We've emailed a code to %(recipient)s."
-msgstr ""
+msgstr "Na adresu %(recipient)s jsme poslali kód."
 
 #: templates/account/messages/password_changed.txt
 msgid ""
 "Your password has been changed. Anywhere else you were signed in has been "
 "signed out."
-msgstr ""
+msgstr "Vaše heslo je změněné. Všude jinde jsme váš účet odhlásili."
 
 #: templates/account/messages/password_set.txt
 msgid ""
 "Your password is set. You can now sign in with your username or email "
 "address and this password."
 msgstr ""
+"Vaše heslo je nastavené. Teď se můžete přihlašovat uživatelským jménem nebo "
+"e-mailovou adresou a tímto heslem."
 
 #: templates/account/password_change.html
 #: templates/account/password_reset_from_key.html
 msgid "Change Password"
-msgstr ""
+msgstr "Změnit heslo"
 
 #: templates/account/password_reset.html
 #: templates/account/password_reset_done.html
 msgid "Password Reset"
-msgstr ""
+msgstr "Obnovení hesla"
 
 #: templates/account/password_reset.html
 msgid ""
 "Enter the email address on your account, and we'll email you a link to "
 "choose a new password."
 msgstr ""
+"Zadejte e-mailovou adresu svého účtu a my vám pošleme odkaz, přes který si "
+"zvolíte nové heslo."
 
 #: templates/account/password_reset.html
 msgid "Reset My Password"
-msgstr ""
+msgstr "Obnovit heslo"
 
 #: templates/account/password_reset.html
 #, python-format
@@ -1840,12 +2113,16 @@ msgid ""
 "Trouble resetting your password? Write to <a href=\"mailto:%(address)s\" "
 "translate=\"no\">%(address)s</a> from the email address on your account."
 msgstr ""
+"Nedaří se vám heslo obnovit? Napište z e-mailové adresy svého účtu na <a "
+"href=\"mailto:%(address)s\" translate=\"no\">%(address)s</a>."
 
 #: templates/account/password_reset_done.html
 msgid ""
 "We've sent you an email with a link to choose a new password. If it isn't in "
 "your inbox, look in your spam folder."
 msgstr ""
+"Poslali jsme vám e-mail s odkazem, přes který si zvolíte nové heslo. Pokud "
+"ho nemáte v doručené poště, podívejte se do spamu."
 
 #: templates/account/password_reset_done.html
 #, python-format
@@ -1853,81 +2130,93 @@ msgid ""
 "Nothing after a few minutes? Write to <a href=\"mailto:%(address)s\" "
 "translate=\"no\">%(address)s</a> from the email address on your account."
 msgstr ""
+"Ani po pár minutách nic nepřišlo? Napište z e-mailové adresy svého účtu na "
+"<a href=\"mailto:%(address)s\" translate=\"no\">%(address)s</a>."
 
 #: templates/account/password_reset_from_key.html
 msgid "This Link Has Already Been Used Or Has Expired"
-msgstr ""
+msgstr "Odkaz už byl použit, nebo vypršela jeho platnost"
 
 #: templates/account/password_reset_from_key.html
 msgid ""
 "Each password reset link works only once, and only for a limited time. Ask "
 "for a new one."
 msgstr ""
+"Každý odkaz pro obnovení hesla funguje jen jednou a jen po omezenou dobu. "
+"Nechte si poslat nový."
 
 #: templates/account/password_reset_from_key.html
 msgid "Send A New Link"
-msgstr ""
+msgstr "Poslat nový odkaz"
 
 #: templates/account/password_reset_from_key_done.html
 msgid "Password Changed"
-msgstr ""
+msgstr "Heslo změněno"
 
 #: templates/account/password_reset_from_key_done.html
 msgid ""
 "Your new password is set. Anywhere else you were signed in has been signed "
 "out."
-msgstr ""
+msgstr "Vaše nové heslo je nastavené. Všude jinde jsme váš účet odhlásili."
 
 #: templates/account/password_set.html
 msgid "Set Password"
-msgstr ""
+msgstr "Nastavit heslo"
 
 #: templates/account/reauthenticate.html
 msgid ""
 "Enter your password again to continue. We ask for it before any change to "
 "how you sign in."
 msgstr ""
+"Chcete-li pokračovat, zadejte znovu své heslo. Ptáme se na něj před každou "
+"změnou způsobu přihlašování."
 
 #: templates/account/request_reauthentication_code.html
 msgid ""
 "Your account has no password yet. To set one, we first email you a code, to "
 "check it's you."
 msgstr ""
+"Váš účet zatím nemá heslo. Než si ho nastavíte, pošleme vám e-mailem kód, "
+"abychom ověřili, že jste to vy."
 
 #: templates/account/request_reauthentication_code.html
 msgid "To continue, we'll email you a code, to check it's you."
 msgstr ""
+"Než budete pokračovat, pošleme vám e-mailem kód, abychom ověřili, že jste to "
+"vy."
 
 #: templates/account/request_reauthentication_code.html
 msgid "Send The Code To"
-msgstr ""
+msgstr "Kam kód poslat"
 
 #: templates/account/request_reauthentication_code.html
 msgid "Email Me A Code"
-msgstr ""
+msgstr "Poslat kód e-mailem"
 
 #: templates/account/signup.html templates/allauth/snippets/entrance_tabs.html
 #: templates/socialaccount/signup.html
 msgid "Register"
-msgstr ""
+msgstr "Zaregistrovat se"
 
 #: templates/account/signup.html
 #, python-format
 msgid "Register to carry on to <strong translate=\"no\">%(app)s</strong>."
 msgstr ""
+"Zaregistrujte se a pokračujte na web <strong translate=\"no\">%(app)s</"
+"strong>."
 
 #: templates/account/snippets/already_logged_in.html
 #, python-format
 msgid "You're already signed in as %(name)s."
-msgstr ""
+msgstr "V tomto prohlížeči už přihlášení proběhlo. Váš účet: %(name)s."
 
 #: templates/account/verification_sent.html
 msgid "This Sign-Up Was Replaced"
-msgstr ""
+msgstr "Tuto registraci nahradila jiná"
 
 #: templates/account/verification_sent.html
 msgid "Verify Your Email Address"
-msgstr ""
+msgstr "Ověřte svou e-mailovou adresu"
 
 #: templates/account/verification_sent.html
 #, python-format
@@ -1936,12 +2225,18 @@ msgid ""
 "translate=\"no\">%(email)s</strong>, so it can't be finished. If the newer "
 "one was yours, use the email that came last. If not, register again."
 msgstr ""
+"Tuto registraci nahradila novější se stejnou e-mailovou adresou, <strong "
+"translate=\"no\">%(email)s</strong>, takže ji nejde dokončit. Pokud byla ta "
+"novější vaše, použijte e-mail, který přišel jako poslední. Pokud ne, "
+"zaregistrujte se znovu."
 
 #: templates/account/verification_sent.html
 msgid ""
 "We have sent you an email. Follow the link in it to finish. If it isn't in "
 "your inbox, look in your spam folder."
 msgstr ""
+"Poslali jsme vám e-mail. Registraci dokončíte otevřením odkazu, který v něm "
+"najdete. Pokud e-mail nemáte v doručené poště, podívejte se do spamu."
 
 #: templates/account/verification_sent.html
 #, python-format
@@ -1950,6 +2245,9 @@ msgid ""
 "sign-up yet: one went to that address less than a minute ago. Press Send "
 "Again when it's ready to send one for this sign-up."
 msgstr ""
+"Na adresu <strong translate=\"no\">%(email)s</strong> zatím e-mail k této "
+"registraci neodešel: před necelou minutou tam odešel jiný. Až půjde "
+"stisknout tlačítko „Poslat znovu“, pošlete si jím e-mail k této registraci."
 
 #: templates/account/verification_sent.html
 #, python-format
@@ -1959,6 +2257,10 @@ msgid ""
 "translate=\"no\">%(app)s</strong>. If it isn't in your inbox, look in your "
 "spam folder."
 msgstr ""
+"Na adresu <strong translate=\"no\">%(email)s</strong> jsme poslali e-mail s "
+"kódem. Zadejte kód níže a pokračujte na web <strong "
+"translate=\"no\">%(app)s</strong>. Pokud e-mail nemáte v doručené poště, "
+"podívejte se do spamu."
 
 #: templates/account/verification_sent.html
 #, python-format
@@ -1967,6 +2269,9 @@ msgid ""
 "the link in it to finish. If it isn't in your inbox, look in your spam "
 "folder."
 msgstr ""
+"Na adresu <strong translate=\"no\">%(email)s</strong> jsme poslali e-mail. "
+"Registraci dokončíte otevřením odkazu, který v něm najdete. Pokud e-mail "
+"nemáte v doručené poště, podívejte se do spamu."
 
 #: templates/account/verification_sent.html
 #, python-format
@@ -1974,49 +2279,53 @@ msgid ""
 "Enter it here to carry straight on to <strong translate=\"no\">%(app)s</"
 "strong>."
 msgstr ""
+"Zadejte ho sem a budete rovnou pokračovat na web <strong "
+"translate=\"no\">%(app)s</strong>."
 
 #: templates/account/verification_sent.html
 msgid "Verify"
-msgstr ""
+msgstr "Ověřit"
 
 #: templates/account/verification_sent.html
 msgid ""
 "Too many wrong codes today: no code will work for this address until "
 "tomorrow. The link in the email still works."
 msgstr ""
+"Dnes bylo zadáno příliš mnoho chybných kódů: do zítřka u této adresy žádný "
+"kód fungovat nebude. Odkaz v e-mailu funguje dál."
 
 #: templates/account/verification_sent.html
 msgid "That code can no longer be used. Press Send Again for a new one."
-msgstr ""
+msgstr "Tento kód už nejde použít. Nový získáte tlačítkem „Poslat znovu“."
 
 #: templates/account/verification_sent.html
 msgid "Nothing after a minute or so?"
-msgstr ""
+msgstr "Ani po minutě nic nepřišlo?"
 
 #: templates/account/verification_sent.html
 msgid "Opened the link on another device?"
-msgstr ""
+msgstr "Otevřeli jste odkaz na jiném zařízení?"
 
 #: templates/account/verification_sent.html
 msgid "Carry on here"
-msgstr ""
+msgstr "Pokračovat tady"
 
 #: templates/accounts/_way_on.html templates/allauth/layouts/manage.html
 msgid "Your Account"
-msgstr ""
+msgstr "Váš účet"
 
 #: templates/accounts/_way_on.html templates/allauth/layouts/entrance.html
 #: templates/pages/privacy.html
 msgid "Back To Sign In"
-msgstr ""
+msgstr "Zpět na přihlášení"
 
 #: templates/accounts/_where_next.html
 msgid "You're signed in. Where to?"
-msgstr ""
+msgstr "Přihlášení proběhlo. Kam dál?"
 
 #: templates/accounts/profile.html templates/allauth/layouts/manage.html
 msgid "Profile"
-msgstr ""
+msgstr "Profil"
 
 #: templates/accounts/profile.html
 #, python-format
@@ -2024,14 +2333,16 @@ msgid ""
 "Your request to change your username to <strong>%(name)s</strong> is waiting "
 "for an admin."
 msgstr ""
+"Vaše žádost o změnu uživatelského jména na <strong>%(name)s</strong> čeká na "
+"admina."
 
 #: templates/accounts/profile.html
 msgid "See Request"
-msgstr ""
+msgstr "Zobrazit žádost"
 
 #: templates/accounts/profile.html
 msgid "Save Changes"
-msgstr ""
+msgstr "Uložit změny"
 
 #: templates/accounts/username_request.html
 #, python-format
@@ -2039,22 +2350,24 @@ msgid ""
 "You asked on %(date)s to change your username to <strong>%(name)s</strong>. "
 "An admin hasn't decided yet; you'll get an email when they do."
 msgstr ""
+"Požádali jste o změnu uživatelského jména na <strong>%(name)s</strong> "
+"(%(date)s). Admin zatím nerozhodl; až rozhodne, přijde vám e-mail."
 
 #: templates/accounts/username_request.html
 msgid "Withdraw this request?"
-msgstr ""
+msgstr "Vzít tuto žádost zpět?"
 
 #: templates/accounts/username_request.html
 msgid "Withdraw"
-msgstr ""
+msgstr "Vzít zpět"
 
 #: templates/accounts/username_request.html
 msgid "Withdraw Request"
-msgstr ""
+msgstr "Vzít žádost zpět"
 
 #: templates/accounts/username_request.html
 msgid "Back To Profile"
-msgstr ""
+msgstr "Zpět na profil"
 
 #: templates/accounts/username_request.html
 #, python-format
@@ -2063,6 +2376,9 @@ msgid ""
 "<strong translate=\"no\">%(old)s</strong> to <strong "
 "translate=\"no\">%(new)s</strong>. The old name no longer signs in."
 msgstr ""
+"Admin vaši poslední žádost schválil (%(date)s): uživatelské jméno se změnilo "
+"z <strong translate=\"no\">%(old)s</strong> na <strong "
+"translate=\"no\">%(new)s</strong>. Starým jménem už se nepřihlásíte."
 
 #: templates/accounts/username_request.html
 #, python-format
@@ -2070,6 +2386,8 @@ msgid ""
 "On %(date)s an admin declined your last request, to change your username to "
 "<strong translate=\"no\">%(new)s</strong>."
 msgstr ""
+"Admin vaši poslední žádost zamítl (%(date)s). Žádali jste o změnu "
+"uživatelského jména na <strong translate=\"no\">%(new)s</strong>."
 
 #: templates/accounts/username_request.html
 #, python-format
@@ -2078,134 +2396,142 @@ msgid ""
 "admin: say which name you'd like and why, and you'll get an email with the "
 "decision."
 msgstr ""
+"Vaše uživatelské jméno je <strong>%(name)s</strong>. Uživatelská jména mění "
+"admin: napište, jaké jméno chcete a proč, a rozhodnutí vám přijde e-mailem."
 
 #: templates/accounts/username_request.html
 msgid "Send Request"
-msgstr ""
+msgstr "Odeslat žádost"
 
 #: templates/admin/accounts/user/change_form.html
 msgid "Save"
-msgstr ""
+msgstr "Uložit"
 
 #: templates/admin/accounts/user/change_password.html
 msgid "Error:"
-msgstr ""
+msgstr "Chyba:"
 
 #: templates/admin/accounts/user/change_password.html
 msgid "Home"
-msgstr ""
+msgstr "Domů"
 
 #: templates/admin/accounts/user/change_password.html
 msgid "Change password"
-msgstr ""
+msgstr "Změnit heslo"
 
 #: templates/admin/accounts/user/change_password.html
 msgid "Set password"
-msgstr ""
+msgstr "Nastavit heslo"
 
 #: templates/admin/accounts/user/change_password.html
 msgid "Please correct the error below."
 msgid_plural "Please correct the errors below."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Opravte prosím níže uvedenou chybu."
+msgstr[1] "Opravte prosím níže uvedené chyby."
+msgstr[2] "Opravte prosím níže uvedené chyby."
+msgstr[3] "Opravte prosím níže uvedené chyby."
 
 #: templates/admin/accounts/user/change_password.html
 #, python-format
 msgid "Enter a new password for the user <strong>%(username)s</strong>."
-msgstr ""
+msgstr "Zadejte nové heslo pro uživatele <strong>%(username)s</strong>."
 
 #: templates/admin/accounts/user/change_password.html
 msgid ""
 "This action will <strong>enable</strong> password-based authentication for "
 "this user."
-msgstr ""
+msgstr "Tímto se pro uživatele <strong>zapne</strong> přihlašování heslem."
 
 #: templates/admin/accounts/user/change_password.html
 msgid "Disable password-based authentication"
-msgstr ""
+msgstr "Vypnout přihlašování heslem"
 
 #: templates/admin/accounts/user/change_password.html
 msgid "Enable password-based authentication"
-msgstr ""
+msgstr "Zapnout přihlašování heslem"
 
 #: templates/admin/links/link/delete_confirmation.html
 msgid "No, Take Me Back"
-msgstr ""
+msgstr "Ne, vrátit se zpět"
 
 #: templates/allauth/elements/provider.html
 #, python-format
 msgid "Continue With %(name)s"
-msgstr ""
+msgstr "Pokračovat přes %(name)s"
 
 #: templates/allauth/layouts/base.html
 msgid "PC Account"
-msgstr ""
+msgstr "Účet PC"
 
 #: templates/allauth/layouts/base.html templates/modqueue/queue.html
 msgid "Show"
-msgstr ""
+msgstr "Zobrazit"
 
 #: templates/allauth/layouts/base.html
 msgid "Hide"
-msgstr ""
+msgstr "Skrýt"
 
 #: templates/allauth/layouts/base.html
 msgid "JavaScript Is Switched Off"
-msgstr ""
+msgstr "JavaScript je vypnutý"
 
 #: templates/allauth/layouts/base.html
 msgid ""
 "This site needs JavaScript. Allow it for this site in your browser or script "
 "blocker, then reload the page."
 msgstr ""
+"Tento web potřebuje JavaScript. Povolte ho pro tento web v prohlížeči nebo v "
+"blokovači skriptů a pak stránku načtěte znovu."
 
 #: templates/allauth/layouts/manage.html
 msgid "Sections"
-msgstr ""
+msgstr "Sekce"
 
 #: templates/allauth/layouts/manage.html templates/links/pc_accounts.html
 msgid "PC Accounts"
-msgstr ""
+msgstr "Účty PC"
 
 #: templates/allauth/layouts/manage.html templates/mfa/authenticate.html
 #: templates/mfa/index.html templates/mfa/unreadable.html
 msgid "Two-Factor Authentication"
-msgstr ""
+msgstr "Dvoufaktorová autentizace"
 
 #: templates/allauth/layouts/manage.html
 #: templates/usersessions/usersession_list.html
 msgid "Sessions"
-msgstr ""
+msgstr "Relace"
 
 #: templates/allauth/snippets/entrance_tabs.html
 msgid "Sign In Or Register"
-msgstr ""
+msgstr "Přihlášení nebo registrace"
 
 #: templates/idp/oidc/error.html
 msgid "This Sign-Out Link Doesn't Work"
-msgstr ""
+msgstr "Tento odkaz pro odhlášení nefunguje"
 
 #: templates/idp/oidc/error.html
 msgid "This Sign-In Link Doesn't Work"
-msgstr ""
+msgstr "Tento odkaz pro přihlášení nefunguje"
 
 #: templates/idp/oidc/error.html
 msgid ""
 "This sign-out link is broken or out of date, so nothing was changed. Go back "
 "to the site you came from and try again."
 msgstr ""
+"Tento odkaz pro odhlášení je poškozený nebo zastaralý, takže se nic "
+"nezměnilo. Vraťte se na web, ze kterého jste přišli, a zkuste to znovu."
 
 #: templates/idp/oidc/error.html
 msgid ""
 "This sign-in link is broken or out of date. Go back to the site you came "
 "from and try again."
 msgstr ""
+"Tento odkaz pro přihlášení je poškozený nebo zastaralý. Vraťte se na web, ze "
+"kterého jste přišli, a zkuste to znovu."
 
 #: templates/idp/oidc/error.html
 msgid "Technical Details"
-msgstr ""
+msgstr "Technické podrobnosti"
 
 #: templates/idp/oidc/logout.html
 #, python-format
@@ -2213,20 +2539,23 @@ msgid ""
 "<strong translate=\"no\">%(app)s</strong> has signed you out. Sign out of "
 "your Player's Council account in this browser as well?"
 msgstr ""
+"Na webu <strong translate=\"no\">%(app)s</strong> odhlášení proběhlo. Chcete "
+"se v tomto prohlížeči odhlásit i ze svého účtu Player's Council?"
 
 #: templates/idp/oidc/logout.html
 msgid "Sign out of your Player's Council account in this browser?"
-msgstr ""
+msgstr "Chcete se v tomto prohlížeči odhlásit ze svého účtu Player's Council?"
 
 #: templates/idp/oidc/logout.html
 msgid ""
 "The other sites you are signed in to keep you signed in until you sign out "
 "there too."
 msgstr ""
+"Na ostatních webech vaše přihlášení zůstane, dokud se neodhlásíte i tam."
 
 #: templates/links/pc_accounts.html
 msgid "These legacy PC accounts have been claimed by you."
-msgstr ""
+msgstr "Tyto starší účty PC jste převzali."
 
 #: templates/links/pc_accounts.html
 msgid ""
@@ -2234,74 +2563,86 @@ msgid ""
 "an account on one of the sites below, this is where it will show once you "
 "have linked it."
 msgstr ""
+"Zatím jste nepropojili žádný starý účet. Pokud už hrajete na GEMPu nebo jste "
+"měli účet na některém z webů níže, uvidíte ho tady, jakmile ho propojíte."
 
 #: templates/links/pc_accounts.html templates/socialaccount/connections.html
 msgid "Account"
-msgstr ""
+msgstr "Účet"
 
 #: templates/links/pc_accounts.html
 msgid "Shown To Be Yours By"
-msgstr ""
+msgstr "Způsob ověření"
 
 #: templates/links/pc_accounts.html
 msgid "Linked"
-msgstr ""
+msgstr "Propojeno"
 
 #: templates/links/pc_accounts.html
 msgid "None linked."
-msgstr ""
+msgstr "Žádný propojený účet."
 
 #: templates/links/pc_accounts.html
 #, python-format
 msgid ""
 "Claim your historical accounts <a href=\"%(redbook_url)s\">on RedBook</a>."
 msgstr ""
+"Své historické účty si můžete převzít <a href=\"%(redbook_url)s\">na "
+"RedBooku</a>."
 
 #: templates/links/pc_accounts.html
 msgid "Link Account"
-msgstr ""
+msgstr "Propojit účet"
 
 #: templates/links/pc_accounts.html
 msgid "Not available yet."
-msgstr ""
+msgstr "Zatím není k dispozici."
 
 #: templates/mfa/authenticate.html
 msgid "Enter the six-digit code from your authenticator app."
-msgstr ""
+msgstr "Zadejte šestimístný kód z ověřovací aplikace."
 
 #: templates/mfa/authenticate.html
 msgid "Lost your phone? Enter one of your recovery codes in the same box."
 msgstr ""
+"Ztratili jste telefon? Zadejte do stejného pole jeden ze svých záchranných "
+"kódů."
 
 #: templates/mfa/email/recovery_codes_generated_message.txt
 msgid ""
 "New recovery codes were generated for two-factor authentication. The old "
 "ones no longer work."
 msgstr ""
+"Byly vygenerovány nové záchranné kódy pro dvoufaktorovou autentizaci. Staré "
+"už neplatí."
 
 #: templates/mfa/email/recovery_codes_generated_subject.txt
 msgid "New Recovery Codes Were Generated"
-msgstr ""
+msgstr "Nové záchranné kódy byly vygenerovány"
 
 #: templates/mfa/email/totp_activated_message.txt
 msgid ""
 "Two-factor authentication was turned on: signing in now also asks for a code "
 "from an authenticator app."
 msgstr ""
+"Dvoufaktorová autentizace byla zapnuta: k přihlášení je teď potřeba i kód z "
+"ověřovací aplikace."
 
 #: templates/mfa/email/totp_activated_subject.txt
 msgid "Two-Factor Authentication Was Turned On"
-msgstr ""
+msgstr "Dvoufaktorová autentizace byla zapnuta"
 
 #: templates/mfa/email/totp_deactivated_message.txt
 msgid ""
 "Two-factor authentication was turned off: signing in no longer asks for a "
 "code from an authenticator app, and its recovery codes no longer work."
 msgstr ""
+"Dvoufaktorová autentizace byla vypnuta: k přihlášení už není potřeba kód z "
+"ověřovací aplikace a její záchranné kódy už neplatí."
 
 #: templates/mfa/email/totp_deactivated_subject.txt
 msgid "Two-Factor Authentication Was Turned Off"
-msgstr ""
+msgstr "Dvoufaktorová autentizace byla vypnuta"
 
 #: templates/mfa/index.html
 msgid ""
@@ -2310,55 +2651,58 @@ msgid ""
 "choice here; when set you will be prompted to provide its code whenever you "
 "sign in, in addition to your password."
 msgstr ""
+"Dvoufaktorová autentizace je nepovinná další ochrana účtu nad rámec hesla. "
+"Můžete si tu připojit ověřovací aplikaci podle svého výběru. Při každém "
+"přihlášení pak kromě hesla zadáte i kód z ní."
 
 #: templates/mfa/index.html
 msgid "Authenticator App"
-msgstr ""
+msgstr "Ověřovací aplikace"
 
 #: templates/mfa/index.html
 msgid "On: signing in asks for a code from your authenticator app."
-msgstr ""
+msgstr "Zapnuto: k přihlášení je potřeba kód z vaší ověřovací aplikace."
 
 #: templates/mfa/index.html
 msgid "Off: no authenticator app is set up."
-msgstr ""
+msgstr "Vypnuto: žádná ověřovací aplikace není nastavená."
 
 #: templates/mfa/index.html templates/mfa/totp/deactivate_form.html
 msgid "Deactivate"
-msgstr ""
+msgstr "Deaktivovat"
 
 #: templates/mfa/index.html templates/mfa/totp/activate_form.html
 msgid "Activate"
-msgstr ""
+msgstr "Aktivovat"
 
 #: templates/mfa/index.html
 msgid "Security Keys"
-msgstr ""
+msgstr "Bezpečnostní klíče"
 
 #: templates/mfa/index.html
 #, python-format
 msgid "You have added %(count)s security key."
 msgid_plural "You have added %(count)s security keys."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Přidali jste %(count)s bezpečnostní klíč."
+msgstr[1] "Přidali jste %(count)s bezpečnostní klíče."
+msgstr[2] "Přidali jste %(count)s bezpečnostního klíče."
+msgstr[3] "Přidali jste %(count)s bezpečnostních klíčů."
 
 #: templates/mfa/index.html
 msgid "No security keys have been added."
-msgstr ""
+msgstr "Nemáte přidaný žádný bezpečnostní klíč."
 
 #: templates/mfa/index.html
 msgid "Manage"
-msgstr ""
+msgstr "Spravovat"
 
 #: templates/mfa/index.html
 msgid "Add"
-msgstr ""
+msgstr "Přidat"
 
 #: templates/mfa/index.html templates/mfa/recovery_codes/index.html
 msgid "Recovery Codes"
-msgstr ""
+msgstr "Záchranné kódy"
 
 #: templates/mfa/index.html templates/mfa/recovery_codes/index.html
 #, python-format
@@ -2366,62 +2710,68 @@ msgid ""
 "%(unused_count)s of your %(total_count)s recovery codes is still unused."
 msgid_plural ""
 "%(unused_count)s of your %(total_count)s recovery codes are still unused."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Nepoužité záchranné kódy: %(unused_count)s z %(total_count)s."
+msgstr[1] "Nepoužité záchranné kódy: %(unused_count)s z %(total_count)s."
+msgstr[2] "Nepoužité záchranné kódy: %(unused_count)s z %(total_count)s."
+msgstr[3] "Nepoužité záchranné kódy: %(unused_count)s z %(total_count)s."
 
 #: templates/mfa/index.html
 msgid "No recovery codes set up."
-msgstr ""
+msgstr "Nemáte žádné záchranné kódy."
 
 #: templates/mfa/index.html
 msgid "View"
-msgstr ""
+msgstr "Zobrazit"
 
 #: templates/mfa/index.html
 msgid "Download"
-msgstr ""
+msgstr "Stáhnout"
 
 #: templates/mfa/index.html
 msgid "Generate"
-msgstr ""
+msgstr "Vygenerovat"
 
 #: templates/mfa/reauthenticate.html
 msgid ""
 "Enter the six-digit code from your authenticator app to continue. A recovery "
 "code works here too."
 msgstr ""
+"Pokračujte zadáním šestimístného kódu z ověřovací aplikace. Můžete tu použít "
+"i záchranný kód."
 
 #: templates/mfa/recovery_codes/download.txt
 #, python-format
 msgid "Recovery codes for the Player's Council account \"%(name)s\""
-msgstr ""
+msgstr "Záchranné kódy k účtu Player's Council „%(name)s“"
 
 #: templates/mfa/recovery_codes/download.txt
 msgid ""
 "Each code signs you in once, in place of the code from your authenticator "
 "app. Keep them somewhere other than your phone."
 msgstr ""
+"Každý kód můžete při přihlášení použít jednou, místo kódu z ověřovací "
+"aplikace. Uložte si je jinam než do telefonu."
 
 #: templates/mfa/recovery_codes/generate.html
 msgid "Generate New Recovery Codes"
-msgstr ""
+msgstr "Vygenerovat nové záchranné kódy"
 
 #: templates/mfa/recovery_codes/generate.html
 msgid ""
 "You will get a new set of recovery codes, and the ones you have now will "
 "stop working. Save the new ones straight away."
 msgstr ""
+"Získáte novou sadu záchranných kódů a ty současné přestanou platit. Nové si "
+"hned uložte."
 
 #: templates/mfa/recovery_codes/generate.html
 msgid "You will get a new set of recovery codes. Save them straight away."
-msgstr ""
+msgstr "Získáte novou sadu záchranných kódů. Hned si je uložte."
 
 #: templates/mfa/recovery_codes/generate.html
 #: templates/mfa/recovery_codes/index.html
 msgid "Generate New Codes"
-msgstr ""
+msgstr "Vygenerovat nové kódy"
 
 #: templates/mfa/recovery_codes/index.html
 msgid ""
@@ -2429,86 +2779,95 @@ msgid ""
 "lose your phone, each code signs you in once in place of the code from the "
 "app. Without them, only a Council admin can get you back in."
 msgstr ""
+"<strong>Hned si je uložte</strong>, a to jinam než do telefonu. Když telefon "
+"ztratíte, můžete každý kód při přihlášení použít jednou místo kódu z "
+"aplikace. Bez nich vám přístup k účtu může vrátit jen admin Player's Council."
 
 #: templates/mfa/recovery_codes/index.html
 msgid "Unused Codes"
-msgstr ""
+msgstr "Nepoužité kódy"
 
 #: templates/mfa/recovery_codes/index.html
 #: templates/mfa/totp/activate_form.html
 msgid "Copied"
-msgstr ""
+msgstr "Zkopírováno"
 
 #: templates/mfa/recovery_codes/index.html
 #: templates/mfa/totp/activate_form.html
 msgid "Selected: Copy It Yourself"
-msgstr ""
+msgstr "Označeno, zkopírujte ručně"
 
 #: templates/mfa/recovery_codes/index.html
 msgid "Copy Codes"
-msgstr ""
+msgstr "Zkopírovat kódy"
 
 #: templates/mfa/recovery_codes/index.html
 msgid "Download Codes"
-msgstr ""
+msgstr "Stáhnout kódy"
 
 #: templates/mfa/totp/activate_form.html
 msgid "Activate Authenticator App"
-msgstr ""
+msgstr "Aktivovat ověřovací aplikaci"
 
 #: templates/mfa/totp/activate_form.html
 msgid ""
 "Add this account to your authenticator app in one of these ways, then enter "
 "the six-digit code the app shows."
 msgstr ""
+"Přidejte tento účet do ověřovací aplikace jedním z těchto způsobů a pak "
+"zadejte šestimístný kód, který aplikace ukáže."
 
 #: templates/mfa/totp/activate_form.html
 msgid "Is the app on this device?"
-msgstr ""
+msgstr "Máte aplikaci na tomto zařízení?"
 
 #: templates/mfa/totp/activate_form.html
 msgid "Open It In The App"
-msgstr ""
+msgstr "Otevřít v aplikaci"
 
 #: templates/mfa/totp/activate_form.html
 msgid "QR code for your authenticator app"
-msgstr ""
+msgstr "QR kód pro ověřovací aplikaci"
 
 #: templates/mfa/totp/activate_form.html
 msgid "Or Type This Key Into The App"
-msgstr ""
+msgstr "Nebo do aplikace zadejte tento klíč"
 
 #: templates/mfa/totp/activate_form.html
 msgid "Copy Key"
-msgstr ""
+msgstr "Zkopírovat klíč"
 
 #: templates/mfa/totp/activate_form.html
 msgid ""
 "Anyone with this key can make your codes. There is no need to keep it once "
 "the app is set up."
 msgstr ""
+"Kdo má tento klíč, může vytvářet vaše kódy. Až bude aplikace nastavená, "
+"nemusíte si ho nechávat."
 
 #: templates/mfa/totp/activate_form.html
 msgid "Code From The App"
-msgstr ""
+msgstr "Kód z aplikace"
 
 #: templates/mfa/totp/deactivate_form.html
 msgid "Deactivate Authenticator App"
-msgstr ""
+msgstr "Deaktivovat ověřovací aplikaci"
 
 #: templates/mfa/totp/deactivate_form.html
 msgid ""
 "Signing in will no longer ask for a code from your authenticator app, and "
 "your recovery codes will stop working."
 msgstr ""
+"K přihlášení už nebude potřeba kód z ověřovací aplikace a vaše záchranné "
+"kódy přestanou platit."
 
 #: templates/modqueue/email/new_item.txt
 msgid "A new item is waiting in the PC Account mod queue:"
-msgstr ""
+msgstr "Ve frontě moderace účtů PC čeká nová položka:"
 
 #: templates/modqueue/email/new_item.txt
 msgid "See it and act on it here:"
-msgstr ""
+msgstr "Zobrazit a vyřídit ji můžete tady:"
 
 #: templates/modqueue/email/new_item.txt
 msgid ""
@@ -2516,78 +2875,84 @@ msgid ""
 "dots shown as [.] so that it can't be clicked; the only real link in this "
 "email is the one above):"
 msgstr ""
+"Text od uživatele (citace: webové odkazy jsou odstraněné a v ostatních "
+"adresách jsou tečky nahrazené [.], aby na ně nešlo kliknout; jediný skutečný "
+"odkaz v tomto e-mailu je ten výše):"
 
 #: templates/modqueue/queue.html
 msgid "Search"
-msgstr ""
+msgstr "Hledat"
 
 #: templates/modqueue/queue.html
 msgid "Username, Title Or Note"
-msgstr ""
+msgstr "Uživatelské jméno, název nebo poznámka"
 
 #: templates/modqueue/queue.html
 msgid "Find"
-msgstr ""
+msgstr "Najít"
 
 #: templates/modqueue/queue.html
 msgid "Showing one item. See the whole queue."
-msgstr ""
+msgstr "Zobrazuje se jedna položka. Zobrazit celou frontu."
 
 #: templates/modqueue/queue.html
 msgid "Note (Optional)"
-msgstr ""
+msgstr "Poznámka (nepovinná)"
 
 #: templates/modqueue/queue.html
 msgid "Kept with the item. With Approve or Decline, the person is sent it too."
 msgstr ""
+"Uloží se k položce. Při schválení nebo zamítnutí ji dostane i uživatel."
 
 #: templates/modqueue/queue.html
 msgid "Mark Addressed"
-msgstr ""
+msgstr "Označit jako vyřízené"
 
 #: templates/modqueue/queue.html
 msgid "Reopen"
-msgstr ""
+msgstr "Znovu otevřít"
 
 #: templates/modqueue/queue.html
 msgid "Add Note"
-msgstr ""
+msgstr "Přidat poznámku"
 
 #: templates/modqueue/queue.html
 msgid "Nothing is waiting."
-msgstr ""
+msgstr "Nic nečeká."
 
 #: templates/modqueue/queue.html
 msgid "Nothing matches."
-msgstr ""
+msgstr "Nic nenalezeno."
 
 #: templates/modqueue/queue.html
 msgid "Newer"
-msgstr ""
+msgstr "Novější"
 
 #: templates/modqueue/queue.html
 #, python-format
 msgid "Page %(n)s of %(of)s"
-msgstr ""
+msgstr "Stránka %(n)s z %(of)s"
 
 #: templates/modqueue/queue.html
 msgid "Older"
-msgstr ""
+msgstr "Starší"
 
 #: templates/modqueue/username_change.html
 #, python-format
 msgid "(now %(now)s)"
-msgstr ""
+msgstr "(teď %(now)s)"
 
 #: templates/pages/privacy.html
 msgid ""
 "This site is the account manager for the Lord of the Rings TCG Player's "
 "Council. It permits you to have a single account across all PC applications."
 msgstr ""
+"Tento web spravuje účty Player's Council pro Lord of the Rings TCG. Díky "
+"němu vám na všechny aplikace PC stačí jeden účet."
 
 #: templates/pages/privacy.html
 msgid "What We Keep"
-msgstr ""
+msgstr "Co uchováváme"
 
 #: templates/pages/privacy.html
 msgid ""
@@ -2599,6 +2964,13 @@ msgid ""
 "service). We do not ask for your real name, birthday, or picture (though you "
 "are free to use your real name as your display name if you decide to do so)."
 msgstr ""
+"Uchováváme vaše uživatelské jméno, zobrazovaná jména, e-mailové adresy, "
+"zvolený jazyk a heslo. Pokud se přihlašujete přes externí účet, například "
+"Discord nebo Google, ukládáme ID a e-mailovou adresu, které nám o vás ta "
+"služba předá, a také další údaje o účtu, které s nimi pošle (například vaše "
+"uživatelské jméno, avatar a nastavení jazyka v té službě). Nechceme po vás "
+"skutečné jméno, datum narození ani fotku (své skutečné jméno ale můžete "
+"používat jako zobrazované, pokud se tak rozhodnete)."
 
 #: templates/pages/privacy.html
 msgid ""
@@ -2608,6 +2980,10 @@ msgid ""
 "admins can see that list, but it is otherwise private and not shared "
 "publicly."
 msgstr ""
+"Uchováváme také seznam všech starších účtů, které jste propojili: GEMP, "
+"wiki, fórum PC a The Last Homely House / CobraCards. Pokud jste museli "
+"doložit, že vám ty účty patří, ukládáme i tento doklad. Seznam vidíte vy a "
+"admini PC, jinak je soukromý a nikde ho nezveřejňujeme."
 
 #: templates/pages/privacy.html
 msgid ""
@@ -2615,22 +2991,29 @@ msgid ""
 "in, and a record of account changes (display name changes, account links, "
 "recovery email address changes, and so on)."
 msgstr ""
+"Kvůli bezpečnosti zaznamenáváme také to, kdy a z jaké IP adresy se "
+"přihlašujete, a změny v účtu (změny zobrazovaného jména, propojení účtů, "
+"změny e-mailové adresy pro obnovení přístupu a podobně)."
 
 #: templates/pages/privacy.html
 msgid ""
 "That record is kept for two years. The lines in it about something a PC "
 "admin did to your account are kept for as long as the account exists."
 msgstr ""
+"Tyto záznamy uchováváme dva roky. Záznamy o tom, co s vaším účtem udělal "
+"admin PC, uchováváme po celou dobu existence účtu."
 
 #: templates/pages/privacy.html
 msgid "Cookies"
-msgstr ""
+msgstr "Cookies"
 
 #: templates/pages/privacy.html
 msgid ""
 "This site uses cookies to keep you signed in, to protect its forms, and to "
 "remember your language."
 msgstr ""
+"Tento web používá cookies, aby udržel vaše přihlášení, chránil formuláře a "
+"pamatoval si váš jazyk."
 
 #: templates/pages/privacy.html
 msgid ""
@@ -2643,16 +3026,25 @@ msgid ""
 "and you can forget it at any time on the Sessions page, or with Forget This "
 "Browser after signing out."
 msgstr ""
+"Po odhlášení zůstávají cookies, které chrání formuláře a pamatují si váš "
+"jazyk, a k nim ještě jedna. Obsahuje náhodný token, podle kterého poznáme, "
+"že se v tomto prohlížeči už někdo k vašemu účtu přihlásil, aby se vám "
+"přístup nezablokoval, když cizí lidé hádají vaše heslo. K ničemu jinému "
+"neslouží: nepřihlásí vás. Platí rok od vašeho posledního přihlášení v tomto "
+"prohlížeči. Zapomene se při změně hesla a vy ji můžete kdykoli zapomenout na "
+"stránce Relace nebo po odhlášení tlačítkem „Zapomenout tento prohlížeč“."
 
 #: templates/pages/privacy.html
 msgid "What We Share"
-msgstr ""
+msgstr "Co sdílíme"
 
 #: templates/pages/privacy.html
 msgid ""
 "Nothing is sold, shared with advertisers, or used for tracking. There are no "
 "analytics on the PC network of sites."
 msgstr ""
+"Nic neprodáváme, nesdílíme s inzerenty ani nepoužíváme ke sledování. Na "
+"webech PC není žádná analytika."
 
 #: templates/pages/privacy.html
 msgid ""
@@ -2660,6 +3052,9 @@ msgid ""
 "site is given your username, display name, email address and language, and "
 "the older accounts of yours that it is set up to see."
 msgstr ""
+"Když se účtem PC přihlásíte na některý z webů Player's Council, předáme mu "
+"vaše uživatelské jméno, zobrazované jméno, e-mailovou adresu a jazyk a také "
+"ty z vašich starších účtů, které podle svého nastavení smí vidět."
 
 #: templates/pages/privacy.html
 msgid ""
@@ -2671,10 +3066,16 @@ msgid ""
 "there. Nothing is sent about an account before its email address is "
 "confirmed."
 msgstr ""
+"Když se pak změní vaše jméno, e-mailová adresa nebo jazyk, když se změní "
+"vaše heslo (weby se dozvědí jen to, že se změnilo) nebo když je váš účet "
+"deaktivován, všude odhlášen či vymazán, dáme to vědět webům Player's "
+"Council, na které jste se přihlásili nebo kde byl propojen váš starý účet, "
+"aby mohly aktualizovat svou kopii údajů a ukončit tam vaše relace. Dokud "
+"není e-mailová adresa účtu potvrzená, neposíláme o něm nic."
 
 #: templates/pages/privacy.html
 msgid "Removing Your Data"
-msgstr ""
+msgstr "Odstranění vašich údajů"
 
 #: templates/pages/privacy.html
 #, python-format
@@ -2687,6 +3088,13 @@ msgid ""
 "you have made public, such as posts on RedBook or replays on GEMP, is part "
 "of the community's heritage and will not be removed."
 msgstr ""
+"Pokud chcete svůj účet deaktivovat nebo odstranit, napište z některé adresy "
+"svého účtu na <a href=\"mailto:%(address)s\" translate=\"no\">%(address)s</"
+"a>. Admin vymaže vaše e-mailové adresy, jména a způsoby přihlášení. ID "
+"vašeho účtu a jeho propojení zůstanou uložené bez jakýchkoli osobních údajů, "
+"aby si vaše staré účty nemohl později převzít někdo jiný. Všechno, co jste "
+"zveřejnili, například příspěvky na RedBooku nebo záznamy partií na GEMPu, je "
+"součástí dědictví komunity a odstraněno nebude."
 
 #: templates/pages/privacy.html
 msgid ""
@@ -2695,6 +3103,9 @@ msgid ""
 "included. The admins' own records keep only that it was deleted, when, by "
 "whom and why, and the account's ID."
 msgstr ""
+"Admin může účet také úplně smazat, například když vznikl omylem nebo kvůli "
+"spamu. Pak zmizí všechno, co k účtu patří, včetně jeho ID a propojení. V "
+"záznamech adminů zůstane jen to, že byl smazán, kdy, kým a proč, a ID účtu."
 
 #: templates/pages/privacy.html
 msgid ""
@@ -2702,92 +3113,104 @@ msgid ""
 "again if a backup is ever restored. It holds the time of each and the "
 "account's ID, and nothing else."
 msgstr ""
+"Uchováváme také seznam vymazání a smazání, abychom je mohli provést znovu, "
+"kdyby se někdy obnovovala záloha. U každého obsahuje čas a ID účtu, nic "
+"jiného."
 
 #: templates/pages/privacy.html
 msgid ""
 "Nightly backups of all of this are kept for 30 days, so once your account is "
 "erased, it is gone from them within 30 days as they age out."
 msgstr ""
+"Každou noc se to všechno zálohuje a zálohy uchováváme 30 dní. Po vymazání "
+"tedy váš účet do 30 dnů zmizí i z nich, jak se staré zálohy odstraňují."
 
 #: templates/socialaccount/authentication_error.html
 msgid "That Sign-In Didn't Work"
-msgstr ""
+msgstr "Přihlášení se nepovedlo"
 
 #: templates/socialaccount/authentication_error.html
 msgid ""
 "Something went wrong while signing in with Discord or Google, so nothing has "
 "changed. Try again in a moment."
 msgstr ""
+"Při přihlašování přes Discord nebo Google se něco pokazilo, takže se nic "
+"nezměnilo. Zkuste to za chvíli znovu."
 
 #: templates/socialaccount/authentication_error.html
 #: templates/socialaccount/login_cancelled.html
 msgid "Back To Connected Logins"
-msgstr ""
+msgstr "Zpět na externí účty"
 
 #: templates/socialaccount/connections.html
 msgid ""
 "You can use the below accounts to sign in to this PC account.  They are used "
 "for signing in only; we do not access information on these accounts."
 msgstr ""
+"K tomuto účtu PC se můžete přihlašovat účty uvedenými níže. Slouží jen k "
+"přihlášení; k informacím v nich nepřistupujeme."
 
 #: templates/socialaccount/connections.html
 msgid "Set A Password"
-msgstr ""
+msgstr "Nastavit heslo"
 
 #: templates/socialaccount/connections.html
 msgid "Service"
-msgstr ""
+msgstr "Služba"
 
 #: templates/socialaccount/connections.html
 msgid "Connected"
-msgstr ""
+msgstr "Připojeno"
 
 #: templates/socialaccount/connections.html
 #, python-format
 msgid "Remove %(name)s? You will no longer be able to sign in with it."
-msgstr ""
+msgstr "Odebrat externí účet %(name)s? Už se přes něj nebudete moct přihlásit."
 
 #: templates/socialaccount/connections.html
 msgid "No third-party logins are connected. You sign in with your password."
-msgstr ""
+msgstr "Nemáte připojený žádný externí účet. Přihlašujete se heslem."
 
 #: templates/socialaccount/connections.html
 msgid "Add Third-Party Login"
-msgstr ""
+msgstr "Přidat externí účet"
 
 #: templates/socialaccount/email/account_connected_message.txt
 #, python-format
 msgid "%(provider)s was connected to it, and can now be used to sign in."
-msgstr ""
+msgstr "Byl připojen externí účet %(provider)s. Teď se přes něj dá přihlásit."
 
 #: templates/socialaccount/email/account_connected_subject.txt
 #, python-format
 msgid "%(provider)s Login Connected"
-msgstr ""
+msgstr "Externí účet %(provider)s byl připojen"
 
 #: templates/socialaccount/email/account_disconnected_message.txt
 #, python-format
 msgid "%(provider)s was removed from it, and can no longer be used to sign in."
-msgstr ""
+msgstr "Byl odpojen externí účet %(provider)s. Už se přes něj nedá přihlásit."
 
 #: templates/socialaccount/email/account_disconnected_subject.txt
 #, python-format
 msgid "%(provider)s Login Removed"
-msgstr ""
+msgstr "Externí účet %(provider)s byl odpojen"
 
 #: templates/socialaccount/login_cancelled.html
 msgid "Sign-In Cancelled"
-msgstr ""
+msgstr "Přihlášení zrušeno"
 
 #: templates/socialaccount/login_cancelled.html
 msgid ""
 "You went back without finishing with Discord or Google. Nothing has changed."
 msgstr ""
+"Vrátili jste se, aniž jste přihlášení přes Discord nebo Google dokončili. "
+"Nic se nezměnilo."
 
 #: templates/socialaccount/messages/account_connected.txt
 #, python-format
 msgid "%(provider)s is connected. You can now use it to sign in."
 msgstr ""
+"Externí účet %(provider)s je připojený. Teď se přes něj můžete přihlašovat."
 
 #: templates/socialaccount/messages/account_connected_other.txt
 #, python-format
@@ -2795,10 +3218,12 @@ msgid ""
 "That %(provider)s login is already connected to a different PC account, so "
 "it wasn't connected to this one."
 msgstr ""
+"Tento externí účet %(provider)s už je připojený k jinému účtu PC, takže k "
+"tomuto se nepřipojil."
 
 #: templates/socialaccount/messages/account_disconnected.txt
 msgid "Login removed. You can no longer sign in with it."
-msgstr ""
+msgstr "Externí účet odpojen. Už se přes něj nepřihlásíte."
 
 #: templates/socialaccount/signup.html
 #, python-format
@@ -2806,54 +3231,56 @@ msgid ""
 "You'll sign in with %(provider_name)s from now on. Pick the names you'll go "
 "by here; both can be changed later."
 msgstr ""
+"Odteď se budete přihlašovat přes %(provider_name)s. Zvolte si jména, pod "
+"kterými tu budete vystupovat; obě jde později změnit."
 
 #: templates/usersessions/messages/sessions_logged_out.txt
 msgid "Every other browser has been signed out."
-msgstr ""
+msgstr "Všechny ostatní prohlížeče jsou odhlášené."
 
 #: templates/usersessions/usersession_list.html
 msgid "Every browser signed in to your PC account."
-msgstr ""
+msgstr "Všechny prohlížeče přihlášené k vašemu účtu PC."
 
 #: templates/usersessions/usersession_list.html
 msgid "Browser"
-msgstr ""
+msgstr "Prohlížeč"
 
 #: templates/usersessions/usersession_list.html
 msgid "Signed In"
-msgstr ""
+msgstr "Přihlášení"
 
 #: templates/usersessions/usersession_list.html
 msgid "Last Seen"
-msgstr ""
+msgstr "Naposledy použit"
 
 #: templates/usersessions/usersession_list.html
 msgid "This Browser?"
-msgstr ""
+msgstr "Tento prohlížeč?"
 
 #: templates/usersessions/usersession_list.html
 msgid "This Browser"
-msgstr ""
+msgstr "Tento prohlížeč"
 
 #: templates/usersessions/usersession_list.html
 msgid "Sign out every other browser? This one stays signed in."
-msgstr ""
+msgstr "Odhlásit všechny ostatní prohlížeče? Tento zůstane přihlášený."
 
 #: templates/usersessions/usersession_list.html
 msgid "Sign Out The Others"
-msgstr ""
+msgstr "Odhlásit ostatní"
 
 #: templates/usersessions/usersession_list.html
 msgid "Sign Out The Other Browsers"
-msgstr ""
+msgstr "Odhlásit ostatní prohlížeče"
 
 #: templates/usersessions/usersession_list.html
 msgid "This is the only one."
-msgstr ""
+msgstr "Žádný jiný přihlášený není."
 
 #: templates/usersessions/usersession_list.html
 msgid "Recognised Browsers"
-msgstr ""
+msgstr "Známé prohlížeče"
 
 #: templates/usersessions/usersession_list.html
 msgid ""
@@ -2861,31 +3288,35 @@ msgid ""
 "other people's wrong passwords for your account don't shut you out in them. "
 "Being recognised doesn't sign anyone in. On a shared computer, forget it."
 msgstr ""
+"Prohlížeče, ve kterých jste se přihlásili, zůstávají známé i po odhlášení. "
+"Když pak někdo jiný zadává k vašemu účtu chybná hesla, vám se v nich přístup "
+"nezablokuje. Známý prohlížeč nikoho nepřihlásí. Na sdíleném počítači ho "
+"zapomeňte."
 
 #: templates/usersessions/usersession_list.html
 msgid "First Recognised"
-msgstr ""
+msgstr "Zapamatován"
 
 #: templates/usersessions/usersession_list.html
 msgid "Last Signed In"
-msgstr ""
+msgstr "Poslední přihlášení"
 
 #: templates/usersessions/usersession_list.html
 msgid "Forget"
-msgstr ""
+msgstr "Zapomenout"
 
 #: templates/usersessions/usersession_list.html
 msgid "Not recorded"
-msgstr ""
+msgstr "Nezaznamenáno"
 
 #: templates/usersessions/usersession_list.html
 msgid "Forget every recognised browser? Nobody is signed out."
-msgstr ""
+msgstr "Zapomenout všechny známé prohlížeče? Nikdo se tím neodhlásí."
 
 #: templates/usersessions/usersession_list.html
 msgid "Forget All"
-msgstr ""
+msgstr "Zapomenout všechny"
 
 #: templates/usersessions/usersession_list.html
 msgid "None."
-msgstr ""
+msgstr "Žádné."
