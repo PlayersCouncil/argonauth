@@ -2587,8 +2587,8 @@ msgstr "Žádný propojený účet."
 msgid ""
 "Claim your historical accounts <a href=\"%(redbook_url)s\">on RedBook</a>."
 msgstr ""
-"Své historické účty si můžete převzít <a href=\"%(redbook_url)s\">na "
-"RedBooku</a>."
+"Své archivní účty si můžete převzít <a href=\"%(redbook_url)s\">na RedBooku</"
+"a>."
 
 #: templates/links/pc_accounts.html
 msgid "Link Account"
