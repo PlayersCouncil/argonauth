@@ -108,7 +108,7 @@ def test_nothing_animates_as_a_page_loads(page: Page, base_url, member):
 
 # --- Second round of cases (the test-case sheet: LAY-09, LAY-10, LAY-11) -------------
 
-LANGUAGES = ["en", "fr", "cs", "pl", "pt-br"]
+LANGUAGES = ["en", "fr", "cs", "pl", "pt-br", "es", "de", "it"]
 TEMPLATE_LEFTOVERS = re.compile(r"\{\{|\}\}|\{%|%\}|%\(\w+\)s|\{\w+\}|&(amp|lt|gt|quot|#\d+);")
 
 

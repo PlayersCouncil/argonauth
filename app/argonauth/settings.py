@@ -640,19 +640,26 @@ APP_LINKS = [link for link in APP_LINKS if link["url"] and link["url"].lower() !
 
 # --- Languages ---------------------------------------------------------------
 LANGUAGE_CODE = "en"
+# Each but English has a catalog a translator fills in, locale/<language>/LC_MESSAGES/django.po
+# (docs/TRANSLATING.md). To add a language: a line here, then `python update_translations.py`,
+# which makes its catalog.
 LANGUAGES = [
     ("en", "English"),
     ("fr", "Français"),
     ("cs", "Čeština"),
     ("pl", "Polski"),
     ("pt-br", "Português (Brasil)"),
+    ("es", "Español"),
+    ("de", "Deutsch"),
+    ("it", "Italiano"),
 ]
 # DevLang (Ketura, 2026-11-23): on a dev machine only, and offered only to admins.
 # Every sentence is the English one with ## at each end, so anything on a page
 # without them is text that the translation system cannot reach. It is a complete
 # language as far as Django is concerned: a real catalog, locale/xx/LC_MESSAGES/django.po
-# and .mo, covering Argonauth's, allauth's and Django's sentences. Rebuild it after
-# adding or changing any text: `manage.py make_devlang` (needs GNU gettext).
+# and .mo, covering Argonauth's, allauth's and Django's sentences. Rebuilt with the
+# translators' catalogs after adding or changing any text: `python update_translations.py`
+# in the repository's root (needs GNU gettext).
 DEVLANG = "xx"
 if LOCAL:
     from django.conf.locale import LANG_INFO

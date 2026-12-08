@@ -1,0 +1,2876 @@
+# Deutsch, for the Player's Council account site.
+# Translators: how to work on this file is in docs/TRANSLATING.md.
+# The sentences are gathered by `python update_translations.py`: translate the
+# msgstr lines and leave everything else as it is.
+msgid ""
+msgstr ""
+"Project-Id-Version: PC Account\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: accounts/adapter.py
+#, python-format
+msgid "%(n)d second"
+msgid_plural "%(n)d seconds"
+msgstr[0] ""
+msgstr[1] ""
+
+#: accounts/adapter.py
+#, python-format
+msgid "%(n)d minute"
+msgid_plural "%(n)d minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: accounts/adapter.py
+#, python-format
+msgid "Too many tries. Wait %(time)s and try again."
+msgstr ""
+
+#: accounts/adapter.py
+#, python-format
+msgid "%(wrong)s You can try again now."
+msgstr ""
+
+#: accounts/adapter.py accounts/password_wait.py
+#, python-format
+msgid "%(wrong)s Try again in %(time)s."
+msgstr ""
+
+#: accounts/adapter.py
+#, python-format
+msgid ""
+"We haven't checked that password. Too many sign-ins have come from your "
+"network. Try again in %(time)s."
+msgstr ""
+
+#: accounts/adapter.py
+#, python-format
+msgid ""
+"We haven't checked that password. Too many wrong passwords have come from "
+"your network. Try again in %(time)s."
+msgstr ""
+
+#: accounts/adapter.py
+#, python-format
+msgid ""
+"We haven't checked that password. Too many wrong passwords. Try again in "
+"%(time)s, or use \"Forgot your password?\"."
+msgstr ""
+
+#: accounts/adapter.py
+msgid "We haven't checked that password. You can try again now."
+msgstr ""
+
+#: accounts/adapter.py templates/account/password_reset_done.html
+#, python-format
+msgid ""
+"No email was sent: too many have been asked for from your network today. Try "
+"again tomorrow or from another connection, or write to %(contact)s."
+msgstr ""
+
+#: accounts/adapter.py
+msgid "You can't sign in until your email address is confirmed."
+msgstr ""
+
+#: accounts/adapter.py
+msgid ""
+"You can't sign in until your email address is confirmed, so we've sent you "
+"the link again."
+msgstr ""
+
+#: accounts/adapter.py
+msgid ""
+"You can't sign in until your email address is confirmed. Follow the link in "
+"the email we sent you."
+msgstr ""
+
+#: accounts/admin.py templates/account/email.html
+#: templates/allauth/layouts/manage.html
+msgid "Email Addresses"
+msgstr ""
+
+#: accounts/admin.py templates/allauth/layouts/manage.html
+#: templates/socialaccount/connections.html
+msgid "Connected Logins"
+msgstr ""
+
+#: accounts/admin.py
+msgid "Access"
+msgstr ""
+
+#: accounts/admin.py accounts/dev_provider.py accounts/forms.py links/views.py
+#: templates/allauth/layouts/manage.html
+msgid "Password"
+msgstr ""
+
+#: accounts/admin.py
+msgid "Groups And Permissions"
+msgstr ""
+
+#: accounts/admin.py
+msgid "Dates"
+msgstr ""
+
+#: accounts/admin.py
+msgid "What Happened"
+msgstr ""
+
+#: accounts/admin_actions.py
+#, python-format
+msgid ""
+"That address is verified on another account (%(name)s). An address belongs "
+"to the account that verified it."
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "another account"
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "That is already their only address, and it is verified."
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "That login is no longer connected to this account."
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid ""
+"This is their only way to sign in: they have no password and no other "
+"connected login. Give them a password first (Set password, under Password on "
+"their page), then remove it."
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "That is their username already."
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "This account has links: unlink them first."
+msgstr ""
+
+#: accounts/allauth_forms.py
+msgid "Username Or Email"
+msgstr ""
+
+#: accounts/allauth_forms.py
+msgid "You sign in with this."
+msgstr ""
+
+#: accounts/allauth_forms.py
+#, python-format
+msgid "From %(provider)s. You can add other addresses once the account exists."
+msgstr ""
+
+#: accounts/allauth_forms.py
+msgid "That's your current password. Choose a different one."
+msgstr ""
+
+#: accounts/allauth_forms.py
+msgid "That was quick! Please check your details and press Register again."
+msgstr ""
+
+#: accounts/allauth_forms.py
+msgid ""
+"This page had been open for a while. Please check your details and press "
+"Register again."
+msgstr ""
+
+#: accounts/allauth_forms.py
+msgid "That username was taken a moment ago. Choose another."
+msgstr ""
+
+#: accounts/connect_existing.py
+msgid ""
+"You can't remove your only way to sign in. Set a password first, then remove "
+"this login."
+msgstr ""
+
+#: accounts/connect_existing.py
+msgid ""
+"You can't remove this login until your account has a confirmed email "
+"address. Add one under Email Addresses first."
+msgstr ""
+
+#: accounts/connect_existing.py
+#, python-format
+msgid "%(provider)s is now connected to your account."
+msgstr ""
+
+#: accounts/dev_provider.py
+msgid "Username"
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Registered."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Gave the right password (a sign-in, before any second step)."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Signed in."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "A wrong password was given for this account."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Used a two-factor recovery code."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Forgot a recognised browser."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Forgot every recognised browser."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Changed their password."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Set a password."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Reset their password from an emailed link."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Confirmed an email address."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Added an email address."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Removed an email address."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Changed their main email address."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Connected a login."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Removed a connected login."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Set up two-factor authentication."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "Removed two-factor authentication."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "The username changed."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "The display name changed."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "The language changed."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "The account was switched on."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "The account was switched off."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin made this account."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin changed the account's page."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin set a new password."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin switched off password sign-in."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin replaced the email address."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin removed a connected login."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin changed the username."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin approved a username request."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin removed two-factor authentication."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin linked an old account."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin unlinked an old account."
+msgstr ""
+
+#: accounts/event_words.py
+msgid "An admin released the hold on an old username."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s made this account."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s changed the account's page."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s set a new password."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s switched off password sign-in."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s replaced the email address."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s removed a connected login."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s changed the username."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s approved a username request."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s removed two-factor authentication."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s linked an old account."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s unlinked an old account."
+msgstr ""
+
+#: accounts/event_words.py
+#, python-format
+msgid "%(admin)s released the hold on an old username."
+msgstr ""
+
+#: accounts/forms.py accounts/models.py
+msgid "Display Name"
+msgstr ""
+
+#: accounts/forms.py
+msgid ""
+"What other players see. It doesn't have to be unique, and you can change it."
+msgstr ""
+
+#: accounts/forms.py
+msgid "What other players see. It doesn't have to be unique."
+msgstr ""
+
+#: accounts/forms.py
+msgid ""
+"You sign in with this. To change it, ask an admin with Request Username "
+"Change."
+msgstr ""
+
+#: accounts/forms.py
+msgid ""
+"For this site and for emails from it. Other Council sites are told your "
+"choice."
+msgstr ""
+
+#: accounts/forms.py templates/accounts/username_request.html
+msgid "Request Username Change"
+msgstr ""
+
+#: accounts/forms.py
+msgid "New Username"
+msgstr ""
+
+#: accounts/forms.py
+msgid "Why You'd Like To Change"
+msgstr ""
+
+#: accounts/forms.py
+msgid "An admin reads this and decides. A sentence is enough."
+msgstr ""
+
+#: accounts/forms.py
+msgid "That is your username already."
+msgstr ""
+
+#: accounts/forms.py templates/account/confirm_reauthentication_code.html
+#: templates/account/verification_sent.html
+msgid "Code From The Email"
+msgstr ""
+
+#: accounts/middleware.py
+msgid ""
+"You were signed out, because this browser had not been used for a while. "
+"Sign in again to carry on."
+msgstr ""
+
+#: accounts/middleware.py
+msgid ""
+"You were signed out, because your password was changed or this browser was "
+"signed out from another one. Sign in again to carry on."
+msgstr ""
+
+#: accounts/models.py
+msgid "username"
+msgstr ""
+
+#: accounts/models.py accounts/reserved.py
+msgid "That username is taken."
+msgstr ""
+
+#: accounts/models.py
+msgid "language"
+msgstr ""
+
+#: accounts/reserved.py
+msgid "That username is reserved."
+msgstr ""
+
+#: accounts/reserved.py
+msgid "That username was in use recently and isn't available yet."
+msgstr ""
+
+#. Translators: the site's English for this is: Password (Again)
+#: accounts/reworded.py
+msgid "Password (again)"
+msgstr ""
+
+#. Translators: the site's English for this is: New Password (Again)
+#: accounts/reworded.py
+msgid "New Password (again)"
+msgstr ""
+
+#. Translators: the site's English for this is: That username or password is not correct.
+#: accounts/reworded.py
+msgid "The username and/or password you specified are not correct."
+msgstr ""
+
+#. Translators: the site's English for this is: That email address or password is not correct.
+#: accounts/reworded.py
+msgid "The email address and/or password you specified are not correct."
+msgstr ""
+
+#. Translators: the site's English for this is: That isn't your password.
+#: accounts/reworded.py
+msgid "Incorrect password."
+msgstr ""
+
+#. Translators: the site's English for this is: That code isn't right. Check it and try again.
+#: accounts/reworded.py
+msgid "Incorrect code."
+msgstr ""
+
+#. Translators: the site's English for this is: That address is now your primary address.
+#: accounts/reworded.py
+msgid "Primary email address set."
+msgstr ""
+
+#. Translators: the site's English for this is: We've sent an email to %(email)s. Follow the link in it to confirm the address.
+#: accounts/reworded.py
+#, python-format
+msgid "Confirmation email sent to %(email)s."
+msgstr ""
+
+#. Translators: the site's English for this is: %(email)s has been removed from your account.
+#: accounts/reworded.py
+#, python-format
+msgid "Removed email address %(email)s."
+msgstr ""
+
+#. Translators: the site's English for this is: %(email)s is your primary address, so it can't be removed. Make another address primary first.
+#: accounts/reworded.py
+#, python-format
+msgid "You cannot remove your primary email address (%(email)s)."
+msgstr ""
+
+#. Translators: the site's English for this is: Only a verified address can be your primary address.
+#: accounts/reworded.py
+msgid "Your primary email address must be verified."
+msgstr ""
+
+#. Translators: the site's English for this is: That address is already on your account.
+#: accounts/reworded.py
+msgid "This email address is already associated with this account."
+msgstr ""
+
+#. Translators: the site's English for this is: You can't add more than %d email addresses.
+#: accounts/reworded.py
+#, python-format
+msgid "You cannot add more than %d email addresses."
+msgstr ""
+
+#. Translators: the site's English for this is: Two-factor authentication is on.
+#: accounts/reworded.py
+msgid "Authenticator app activated."
+msgstr ""
+
+#. Translators: the site's English for this is: Two-factor authentication is off.
+#: accounts/reworded.py
+msgid "Authenticator app deactivated."
+msgstr ""
+
+#. Translators: the site's English for this is: You have a new set of recovery codes.
+#: accounts/reworded.py
+msgid "A new set of recovery codes has been generated."
+msgstr ""
+
+#. Translators: the site's English for this is: last sign-in
+#: accounts/reworded.py
+msgid "last login"
+msgstr ""
+
+#. Translators: the site's English for this is: Untick to switch the account off: they can no longer sign in. Do this rather than deleting the account.
+#: accounts/reworded.py
+msgid ""
+"Designates whether this user should be treated as active. Unselect this "
+"instead of deleting accounts."
+msgstr ""
+
+#. Translators: the site's English for this is: Can do everything in the admin, without being given each permission.
+#: accounts/reworded.py
+msgid ""
+"Designates that this user has all permissions without explicitly assigning "
+"them."
+msgstr ""
+
+#: accounts/signout.py
+msgid ""
+"You were signed out here because an admin replaced the email address of your "
+"account, and that signs it out everywhere. Sign in again to carry on."
+msgstr ""
+
+#: accounts/signout.py
+msgid ""
+"You were signed out here because an admin removed a connected login from "
+"your account, and that signs it out everywhere. Sign in again to carry on."
+msgstr ""
+
+#: accounts/signout.py
+msgid "You were signed out here because your account was deleted."
+msgstr ""
+
+#: accounts/signout.py
+msgid "You were signed out here because your account was switched off."
+msgstr ""
+
+#: accounts/signout.py
+msgid ""
+"You were signed out here: a change to your account signed it out everywhere. "
+"Sign in again to carry on."
+msgstr ""
+
+#: accounts/templatetags/argonauth.py templates/account/connect_existing.html
+#: templates/socialaccount/snippets/login.html
+msgid "or"
+msgstr ""
+
+#: accounts/totp_forms.py
+msgid ""
+"The key on this page is a new one: the one your app was given has expired. "
+"Remove that entry from your app, add this key instead, and enter the code it "
+"shows."
+msgstr ""
+
+#: accounts/totp_forms.py
+#, python-format
+msgid ""
+"Your two-factor sign-in can't be checked at the moment: it can't be read "
+"here. The code you typed may be right. Write to %(contact)s and an admin "
+"will help."
+msgstr ""
+
+#: accounts/two_factor.py
+#, python-format
+msgid ""
+"Your two-factor authentication can't be read here at the moment, so it can't "
+"be shown or changed, and signing in with it won't work until an admin has "
+"put it right. Nothing is wrong with your authenticator app or your codes. "
+"Write to %(contact)s and an admin will help."
+msgstr ""
+
+#: accounts/useragent.py
+#, python-format
+msgid "%(browser)s on %(system)s"
+msgstr ""
+
+#: accounts/useragent.py
+#, python-format
+msgid "a browser on %(system)s"
+msgstr ""
+
+#: accounts/useragent.py
+msgid "an unknown browser"
+msgstr ""
+
+#: accounts/username_requests.py
+msgid "That account no longer exists. Mark the item addressed instead."
+msgstr ""
+
+#: accounts/username_requests.py
+#, python-format
+msgid "Your New Username Is %(name)s"
+msgstr ""
+
+#: accounts/username_requests.py
+#, python-format
+msgid "%(previous)s is now %(requested)s, and has been emailed."
+msgstr ""
+
+#: accounts/username_requests.py
+msgid "Your Username Request Was Declined"
+msgstr ""
+
+#: accounts/username_requests.py
+#, python-format
+msgid "Declined. %(name)s has been emailed, with your note if you wrote one."
+msgstr ""
+
+#: accounts/username_requests.py
+msgid "Username Change"
+msgstr ""
+
+#: accounts/username_requests.py
+#, python-format
+msgid "%(current)s asks to become %(requested)s"
+msgstr ""
+
+#: accounts/username_requests.py
+msgid "Approve"
+msgstr ""
+
+#: accounts/username_requests.py
+#, python-brace-format
+msgid "{who} approved this"
+msgstr ""
+
+#: accounts/username_requests.py
+msgid ""
+"Change this account's username now? Apps are told the new name the next time "
+"the person signs in."
+msgstr ""
+
+#: accounts/username_requests.py
+msgid "Decline"
+msgstr ""
+
+#: accounts/username_requests.py
+#, python-brace-format
+msgid "{who} declined this"
+msgstr ""
+
+#: accounts/username_requests.py
+msgid ""
+"Decline this request? The person is emailed now, with your note as the "
+"reason if you wrote one."
+msgstr ""
+
+#: accounts/validators.py
+msgid ""
+"Usernames are 3 to 30 characters: letters, digits, underscore and hyphen."
+msgstr ""
+
+#: accounts/validators.py
+msgid ""
+"That contains a character that cannot be shown. Type it again without "
+"pasting."
+msgstr ""
+
+#: accounts/validators.py
+msgid "Put one ordinary space between words."
+msgstr ""
+
+#: accounts/validators.py
+msgid "3 to 30 letters, digits, underscores or hyphens."
+msgstr ""
+
+#: accounts/verification.py
+msgid "That isn't the code from the email. Check it and try again."
+msgstr ""
+
+#: accounts/verification.py
+msgid ""
+"That code was replaced by a newer email. Enter the code from the newest one."
+msgstr ""
+
+#: accounts/verification.py
+msgid "Your email address is verified. Sign in to carry on."
+msgstr ""
+
+#: accounts/views.py
+msgid "Profile saved."
+msgstr ""
+
+#: accounts/views.py
+msgid "Request withdrawn."
+msgstr ""
+
+#: accounts/views.py
+msgid "You've asked several times today. Try again tomorrow."
+msgstr ""
+
+#: accounts/views.py
+msgid ""
+"Request sent. An admin will look at it, and you'll get an email either way."
+msgstr ""
+
+#: accounts/views.py
+msgid "That isn't the password for this account."
+msgstr ""
+
+#: accounts/views.py
+#, python-format
+msgid "Your Code To Connect %(provider)s"
+msgstr ""
+
+#: accounts/views.py
+#, python-format
+msgid "We've emailed a code to %(email)s."
+msgstr ""
+
+#: accounts/views.py
+msgid "Too many codes have been sent. Wait an hour, or use another way."
+msgstr ""
+
+#: accounts/views.py
+msgid "That isn't the code we sent. Check the email and try again."
+msgstr ""
+
+#: accounts/views.py
+msgid "That code has expired or been tried too often. Send a new one."
+msgstr ""
+
+#: accounts/views.py
+#, python-format
+msgid "Verification email sent again to %(email)s."
+msgstr ""
+
+#: accounts/views.py
+msgid "Enter the account's password to confirm this address."
+msgstr ""
+
+#: accounts/views.py
+msgid "No browser is recognised for your account now."
+msgstr ""
+
+#: accounts/views.py
+msgid "That browser is no longer recognised."
+msgstr ""
+
+#: accounts/views.py
+msgid "This browser is no longer recognised."
+msgstr ""
+
+#: argonauth/middleware.py
+msgid ""
+"Staff accounts must switch on two-factor authentication before using the "
+"admin."
+msgstr ""
+
+#: links/views.py
+msgid "Signed In There"
+msgstr ""
+
+#: links/views.py
+msgid "Emailed Code"
+msgstr ""
+
+#: links/views.py
+msgid "Created With This Account"
+msgstr ""
+
+#: links/views.py
+msgid "An Admin"
+msgstr ""
+
+#: modqueue/models.py modqueue/views.py
+msgid "Open"
+msgstr ""
+
+#: modqueue/models.py modqueue/views.py
+msgid "Addressed"
+msgstr ""
+
+#: modqueue/queue.py
+#, python-brace-format
+msgid ""
+"{who} closed this: it was overtaken by another change, so it no longer "
+"applies"
+msgstr ""
+
+#: modqueue/queue.py
+msgid "[link removed]"
+msgstr ""
+
+#: modqueue/queue.py
+msgid "[more in the mod queue]"
+msgstr ""
+
+#: modqueue/queue.py
+#, python-format
+msgid "Mod Queue: %(title)s"
+msgstr ""
+
+#: modqueue/queue.py
+msgid ""
+"That can't be done to this item any more. Nothing was changed, and no email "
+"was sent."
+msgstr ""
+
+#: modqueue/queue.py modqueue/views.py
+#, python-brace-format
+msgid "{who} marked this addressed"
+msgstr ""
+
+#: modqueue/queue.py modqueue/views.py
+#, python-brace-format
+msgid "{who} withdrew the request"
+msgstr ""
+
+#: modqueue/queue.py
+msgid "someone"
+msgstr ""
+
+#: modqueue/queue.py
+#, python-format
+msgid ""
+"That can't be done to this item any more: %(what)s first. Nothing was "
+"changed, and no email was sent."
+msgstr ""
+
+#: modqueue/views.py
+#, python-brace-format
+msgid "{who} asked"
+msgstr ""
+
+#: modqueue/views.py
+#, python-brace-format
+msgid "{who} reopened this"
+msgstr ""
+
+#: modqueue/views.py
+#, python-brace-format
+msgid "{who} added a note"
+msgstr ""
+
+#: modqueue/views.py
+msgid "System"
+msgstr ""
+
+#: modqueue/views.py
+msgid "All"
+msgstr ""
+
+#: modqueue/views.py
+msgid "This one needs a decision: the person was promised an answer."
+msgstr ""
+
+#: modqueue/views.py
+msgid "Marked addressed. It stays in the list under Addressed."
+msgstr ""
+
+#: modqueue/views.py
+msgid "Reopened."
+msgstr ""
+
+#: modqueue/views.py
+msgid "Note added."
+msgstr ""
+
+#: modqueue/views.py
+msgid "Write the note first."
+msgstr ""
+
+#: modqueue/views.py
+msgid "That can't be done to this item any more."
+msgstr ""
+
+#: templates/400.html
+msgid "That Request Didn't Make Sense"
+msgstr ""
+
+#: templates/400.html
+msgid ""
+"Something about the request was malformed. Going back and trying again "
+"usually fixes it."
+msgstr ""
+
+#: templates/403.html
+msgid "Not Allowed"
+msgstr ""
+
+#: templates/403.html
+msgid ""
+"Your account doesn't have access to this page. Some pages are for Council "
+"admins only."
+msgstr ""
+
+#: templates/403_csrf.html
+msgid "That Page Was Out Of Date"
+msgstr ""
+
+#: templates/403_csrf.html
+msgid ""
+"Nothing was changed. This happens when you have signed in or out in another "
+"tab since the page was opened, or when it has been open for a very long time."
+msgstr ""
+
+#: templates/403_csrf.html
+msgid "Open The Page Again"
+msgstr ""
+
+#: templates/404.html
+msgid "Nothing Here"
+msgstr ""
+
+#: templates/404.html
+msgid ""
+"There's no page at this address. If you followed a link, it may be old or "
+"mistyped."
+msgstr ""
+
+#: templates/429.html
+msgid "Too Many Tries"
+msgstr ""
+
+#: templates/429.html
+msgid ""
+"That's more attempts than we allow in a short time. Wait a minute, then try "
+"again."
+msgstr ""
+
+#: templates/_footbar.html templates/account/email/base_message.txt
+#: templates/modqueue/email/new_item.txt
+msgid "Your Player's Council Account"
+msgstr ""
+
+#: templates/_footbar.html templates/pages/privacy.html
+msgid "Privacy"
+msgstr ""
+
+#: templates/_topbar.html
+msgid "Manage Your PC Account"
+msgstr ""
+
+#: templates/_topbar.html templates/modqueue/queue.html
+msgid "Mod Queue"
+msgstr ""
+
+#: templates/_topbar.html
+msgid "Main Site"
+msgstr ""
+
+#: templates/_topbar.html
+msgid "Admin Dashboard"
+msgstr ""
+
+#: templates/_topbar.html templates/account/logout.html
+#: templates/idp/oidc/logout.html
+msgid "Sign Out"
+msgstr ""
+
+#: templates/_topbar.html
+msgid "Language"
+msgstr ""
+
+#: templates/account/account_inactive.html
+msgid "Account Switched Off"
+msgstr ""
+
+#: templates/account/account_inactive.html
+msgid ""
+"This account has been switched off by a Council admin, so you can't sign in "
+"with it."
+msgstr ""
+
+#: templates/account/account_inactive.html
+#, python-format
+msgid ""
+"If you think this is a mistake, write to <a href=\"mailto:%(address)s\" "
+"translate=\"no\">%(address)s</a> from the account's email address."
+msgstr ""
+
+#: templates/account/base_reauthenticate.html
+msgid "Confirm It's You"
+msgstr ""
+
+#: templates/account/base_reauthenticate.html
+msgid "Other Ways To Confirm"
+msgstr ""
+
+#: templates/account/confirm_reauthentication_code.html
+#, python-format
+msgid ""
+"We've emailed a code to <strong translate=\"no\">%(email)s</strong>. Enter "
+"it here to continue. It works for %(minutes)s minute."
+msgid_plural ""
+"We've emailed a code to <strong translate=\"no\">%(email)s</strong>. Enter "
+"it here to continue. It works for %(minutes)s minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/account/confirm_reauthentication_code.html
+#: templates/account/reauthenticate.html templates/mfa/reauthenticate.html
+msgid "Continue"
+msgstr ""
+
+#: templates/account/confirm_reauthentication_code.html
+msgid "Send A New Code"
+msgstr ""
+
+#: templates/account/confirm_reauthentication_code.html
+#: templates/account/password_reset_from_key.html
+#: templates/accounts/username_request.html
+#: templates/admin/accounts/user/action.html
+#: templates/admin/accounts/user/delete_confirmation.html
+#: templates/admin/accounts/user/delete_selected_confirmation.html
+#: templates/allauth/layouts/base.html templates/mfa/authenticate.html
+#: templates/mfa/recovery_codes/generate.html
+#: templates/mfa/totp/deactivate_form.html
+msgid "Cancel"
+msgstr ""
+
+#: templates/account/confirm_reauthentication_code.html
+msgid "Nothing arrived? Look in your spam folder, or send a new code."
+msgstr ""
+
+#: templates/account/connect_existing.html
+#, python-format
+msgid "Connect %(provider)s"
+msgstr ""
+
+#: templates/account/connect_existing.html
+msgid "You Already Have An Account"
+msgstr ""
+
+#: templates/account/connect_existing.html
+#, python-format
+msgid ""
+"There's a PC account with <strong>%(email)s</strong>. Show it's yours and "
+"%(provider)s will be connected to it, so you can sign in either way from now "
+"on."
+msgstr ""
+
+#: templates/account/connect_existing.html
+msgid "Connect With The Code"
+msgstr ""
+
+#: templates/account/connect_existing.html
+msgid "Connect With My Password"
+msgstr ""
+
+#: templates/account/connect_existing.html templates/account/email_confirm.html
+msgid "Forgot your password?"
+msgstr ""
+
+#: templates/account/connect_existing.html
+msgid "The code we emailed you, above, needs no password."
+msgstr ""
+
+#: templates/account/connect_existing.html
+msgid "The code by email, below, needs no password."
+msgstr ""
+
+#: templates/account/connect_existing.html
+msgid "Email Me A New Code"
+msgstr ""
+
+#: templates/account/connect_existing.html
+msgid "Email Me A Code Instead"
+msgstr ""
+
+#: templates/account/connect_existing.html
+#, python-format
+msgid "Sign in with %(other)s to connect %(provider)s"
+msgstr ""
+
+#: templates/account/connect_existing.html
+msgid "Cancel, And Don't Connect Anything"
+msgstr ""
+
+#: templates/account/connect_existing.html
+msgid "This page stops working after five minutes."
+msgstr ""
+
+#: templates/account/email.html
+msgid ""
+"Your primary address is where we write to you, and how you recover this "
+"account. Any verified address can be used to sign in."
+msgstr ""
+
+#: templates/account/email.html templates/usersessions/usersession_list.html
+msgid "Address"
+msgstr ""
+
+#: templates/account/email.html
+msgid "Status"
+msgstr ""
+
+#: templates/account/email.html templates/socialaccount/connections.html
+msgid "Actions"
+msgstr ""
+
+#: templates/account/email.html templates/links/pc_accounts.html
+msgid "Primary"
+msgstr ""
+
+#: templates/account/email.html
+msgid "Verified"
+msgstr ""
+
+#: templates/account/email.html
+msgid "Unverified"
+msgstr ""
+
+#: templates/account/email.html templates/account/verification_sent.html
+msgid "Send Again"
+msgstr ""
+
+#: templates/account/email.html
+msgid "Make Primary"
+msgstr ""
+
+#: templates/account/email.html
+#, python-format
+msgid "Remove %(email)s from your account?"
+msgstr ""
+
+#: templates/account/email.html templates/socialaccount/connections.html
+msgid "Remove"
+msgstr ""
+
+#: templates/account/email.html
+msgid "Add Email Address"
+msgstr ""
+
+#: templates/account/email.html
+msgid "Add Email"
+msgstr ""
+
+#: templates/account/email/_browser_code.txt
+#, python-format
+msgid ""
+"Your code:\n"
+"\n"
+"    %(browser_code)s\n"
+"\n"
+"Enter it on the page you have open and you will carry straight on to "
+"%(app)s. It works for %(minutes)s minutes, in that browser only."
+msgstr ""
+
+#: templates/account/email/_browser_code.txt
+msgid ""
+"Or open this link instead. In any other browser it asks for your password "
+"first:"
+msgstr ""
+
+#: templates/account/email/_browser_code.txt
+msgid ""
+"Or open this link instead. In any other browser it asks you to sign in first:"
+msgstr ""
+
+#: templates/account/email/account_already_exists_message.txt
+#, python-format
+msgid ""
+"Someone, maybe you, tried to register a new PC account with this email "
+"address (%(email)s). There is already an account with this address, so no "
+"new one was made."
+msgstr ""
+
+#: templates/account/email/account_already_exists_message.txt
+msgid "If you've forgotten your password, choose a new one here:"
+msgstr ""
+
+#: templates/account/email/account_already_exists_message.txt
+msgid ""
+"If a page is asking you for a code from this email, there isn't one: you "
+"already have an account, so sign in instead."
+msgstr ""
+
+#: templates/account/email/account_already_exists_message.txt
+#: templates/account/email/unknown_account_message.txt
+msgid "If it wasn't you, ignore this email. Nothing has changed."
+msgstr ""
+
+#: templates/account/email/base_notification.txt
+#, python-format
+msgid "A change was made to your PC account (%(name)s):"
+msgstr ""
+
+#: templates/account/email/base_notification.txt
+msgid "If this was you, there is nothing more to do."
+msgstr ""
+
+#: templates/account/email/base_notification.txt
+#, python-format
+msgid ""
+"If this wasn't you, reset your password straight away, and write to "
+"%(address)s to tell us:"
+msgstr ""
+
+#: templates/account/email/base_notification.txt
+#, python-format
+msgid ""
+"You sign in with %(logins)s. If this wasn't you, set a password for your PC "
+"account straight away with this link, and write to %(address)s to tell us:"
+msgstr ""
+
+#: templates/account/email/base_notification.txt
+#, python-format
+msgid ""
+"If this wasn't you, set a password for your PC account straight away with "
+"this link, and write to %(address)s to tell us:"
+msgstr ""
+
+#: templates/account/email/base_notification.txt
+msgid "Where the change was made from:"
+msgstr ""
+
+#: templates/account/email/base_notification.txt
+#: templates/account/email/login_code_message.txt
+msgid "Browser:"
+msgstr ""
+
+#: templates/account/email/base_notification.txt
+#: templates/account/email/login_code_message.txt
+msgid "IP Address:"
+msgstr ""
+
+#: templates/account/email/base_notification.txt
+#: templates/account/email/login_code_message.txt
+#, python-format
+msgid "Time: %(when)s UTC"
+msgstr ""
+
+#: templates/account/email/connect_existing_code.txt
+#, python-format
+msgid ""
+"Someone signed in with %(provider)s using this email address and asked to "
+"connect it to your PC account.\n"
+"\n"
+"If that was you, enter this code on the page you have open:\n"
+"\n"
+"    %(code)s\n"
+"\n"
+"It works for 5 minutes.\n"
+"\n"
+"If it wasn't you, ignore this email. Nothing has been connected, and nothing "
+"will be without the code."
+msgstr ""
+
+#: templates/account/email/email_changed_message.txt
+#, python-format
+msgid "Its main email address was changed from %(from_email)s to %(to_email)s."
+msgstr ""
+
+#: templates/account/email/email_confirmation_message.txt
+#, python-format
+msgid ""
+"Someone asked to add this email address (%(email)s) to their PC account, "
+"%(name)s."
+msgstr ""
+
+#: templates/account/email/email_confirmation_message.txt
+msgid "If that was you, confirm the address by opening this link:"
+msgstr ""
+
+#: templates/account/email/email_confirmation_message.txt
+msgid ""
+"If it wasn't you, ignore this email. Nothing changes, and any PC account of "
+"your own is not affected."
+msgstr ""
+
+#: templates/account/email/email_confirmation_message.txt
+#, python-format
+msgid ""
+"To finish setting up your PC account (%(name)s), confirm your email address."
+msgstr ""
+
+#: templates/account/email/email_confirmation_message.txt
+msgid "If you didn't register, ignore this email. Nothing more will happen."
+msgstr ""
+
+#: templates/account/email/email_confirmation_message.txt
+#, python-format
+msgid ""
+"To finish setting up your PC account (%(name)s), confirm your email address "
+"by opening this link:"
+msgstr ""
+
+#: templates/account/email/email_deleted_message.txt
+#, python-format
+msgid "The email address %(deleted_email)s was removed from it."
+msgstr ""
+
+#: templates/account/email/email_replaced_by_admin.txt
+#, python-format
+msgid ""
+"An admin has replaced the email address on your PC account (%(name)s). It "
+"was %(old)s; it is now %(new)s.\n"
+"\n"
+"Sign-in codes, password resets and notices about your account now go to "
+"%(new)s only.\n"
+"\n"
+"To be safe, your PC account has been signed out on every device, so you will "
+"need to sign in again.\n"
+"\n"
+"If you asked for this, there is nothing more to do.\n"
+"\n"
+"If you did not ask for this, write to %(contact_email)s straight away."
+msgstr ""
+
+#: templates/account/email/held_name_released_by_admin.txt
+#, python-format
+msgid ""
+"An admin has released %(name)s, a username your PC account had before. It "
+"was being kept for you, so that nobody else could take it straight away. "
+"Anyone may now choose it.\n"
+"\n"
+"Your username is still %(current)s, and nothing else about your account has "
+"changed.\n"
+"\n"
+"If you have any questions about this, write to %(contact_email)s."
+msgstr ""
+
+#: templates/account/email/login_code_message.txt
+msgid "Your sign-in code:"
+msgstr ""
+
+#: templates/account/email/login_code_message.txt
+msgid "If you did not try to sign in, ignore this email."
+msgstr ""
+
+#: templates/account/email/login_code_message.txt
+#, python-format
+msgid ""
+"Someone signed in to your PC account (%(name)s) is about to change how it "
+"signs in, and we need to check it's you first."
+msgstr ""
+
+#: templates/account/email/login_code_message.txt
+msgid "If that was you, enter this code on the page you have open:"
+msgstr ""
+
+#: templates/account/email/login_code_message.txt
+#, python-format
+msgid "It works for %(minutes)s minute."
+msgid_plural "It works for %(minutes)s minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/account/email/login_code_message.txt
+#, python-format
+msgid ""
+"If this wasn't you, someone else is signed in to your account. Don't give "
+"them the code. Sign out every other browser on the Sessions page, and write "
+"to %(address)s to tell us:"
+msgstr ""
+
+#: templates/account/email/login_code_message.txt
+msgid "Where the request came from:"
+msgstr ""
+
+#: templates/account/email/login_code_subject.txt
+msgid "Your Code To Confirm It's You"
+msgstr ""
+
+#: templates/account/email/login_code_subject.txt
+msgid "Your Sign-In Code"
+msgstr ""
+
+#: templates/account/email/login_removed_by_admin.txt
+#, python-format
+msgid ""
+"An admin has removed the %(provider)s login from your PC account (%(name)s). "
+"It can no longer be used to sign in.\n"
+"\n"
+"To be safe, your PC account has been signed out on every device, so you will "
+"need to sign in again. You can still sign in with your password, or with any "
+"other login you have connected.\n"
+"\n"
+"If you did not ask for this, write to %(contact_email)s straight away."
+msgstr ""
+
+#: templates/account/email/password_changed_message.txt
+msgid "Its password was changed."
+msgstr ""
+
+#: templates/account/email/password_disabled_by_admin.txt
+#, python-format
+msgid ""
+"An admin has switched off password sign-in on your PC account (%(name)s). "
+"Your password no longer works."
+msgstr ""
+
+#: templates/account/email/password_disabled_by_admin.txt
+msgid "You can still sign in with a login you have connected."
+msgstr ""
+
+#: templates/account/email/password_disabled_by_admin.txt
+msgid ""
+"To use a password again, choose a new one with \"Forgot your password?\" on "
+"the sign-in page."
+msgstr ""
+
+#: templates/account/email/password_disabled_by_admin.txt
+#, python-format
+msgid "If you did not ask for this, write to %(contact_email)s straight away."
+msgstr ""
+
+#: templates/account/email/password_reset_key_message.txt
+msgid ""
+"Someone, maybe you, asked to reset the password of your PC account. To "
+"choose a new password, open this link:"
+msgstr ""
+
+#: templates/account/email/password_reset_key_message.txt
+#, python-format
+msgid "Your username is %(username)s."
+msgstr ""
+
+#: templates/account/email/password_reset_key_message.txt
+msgid ""
+"If you didn't ask for this, ignore this email. Your password stays as it is."
+msgstr ""
+
+#: templates/account/email/password_reset_key_subject.txt
+msgid "Reset Your Password"
+msgstr ""
+
+#: templates/account/email/password_reset_message.txt
+msgid "Its password was reset, with a link sent by email."
+msgstr ""
+
+#: templates/account/email/password_set_by_admin.txt
+#, python-format
+msgid ""
+"An admin has set a new password on your PC account (%(name)s).\n"
+"\n"
+"If you asked for this, use \"Forgot your password?\" on the sign-in page to "
+"choose one only you know.\n"
+"\n"
+"If you did not ask for this, write to %(address)s straight away."
+msgstr ""
+
+#: templates/account/email/password_set_message.txt
+msgid "A password was set on it."
+msgstr ""
+
+#: templates/account/email/two_factor_removed_by_admin.txt
+#, python-format
+msgid ""
+"An admin has removed two-factor authentication from your PC account "
+"(%(name)s), so you can sign in with your password alone.\n"
+"\n"
+"Once you are in, set it up again under Two-Factor Authentication, and keep "
+"the new recovery codes somewhere you won't lose them.\n"
+"\n"
+"If you did not ask for this, change your password and write to %(address)s "
+"straight away."
+msgstr ""
+
+#: templates/account/email/unknown_account_message.txt
+#, python-format
+msgid ""
+"Someone, maybe you, asked to reset the password of a PC account with this "
+"email address (%(email)s). A sign-up with this address is waiting to be "
+"confirmed, and its password can't be reset until it is."
+msgstr ""
+
+#: templates/account/email/unknown_account_message.txt
+msgid ""
+"If you have just registered: go back to the browser you registered in, and "
+"open the link in the verification email there, or type its code there if it "
+"has one. Neither needs the password. If you can't, register again:"
+msgstr ""
+
+#: templates/account/email/unknown_account_message.txt
+#, python-format
+msgid ""
+"Someone, maybe you, asked to reset the password of a PC account with this "
+"email address (%(email)s). No PC account uses this address, so there is no "
+"password to reset."
+msgstr ""
+
+#: templates/account/email/unknown_account_message.txt
+msgid "If you'd like an account, you can register here:"
+msgstr ""
+
+#: templates/account/email/username_changed_by_admin.txt
+#, python-format
+msgid ""
+"An admin has changed your PC account username: it is now %(name)s (it was "
+"%(previous)s).\n"
+"\n"
+"Sign in with the new name or with your email address. Your password is "
+"unchanged.\n"
+"\n"
+"If you did not ask for this, write to %(contact_email)s straight away."
+msgstr ""
+
+#: templates/account/email/username_changed_by_admin.txt
+#, python-format
+msgid ""
+"Your request to become %(requested)s was closed, since your username has now "
+"been changed."
+msgstr ""
+
+#: templates/account/email/username_request_approved.txt
+#, python-format
+msgid ""
+"An admin approved your request: your PC account username is now %(name)s (it "
+"was %(previous)s).\n"
+"\n"
+"Sign in with the new name or with your email address. Your password is "
+"unchanged."
+msgstr ""
+
+#: templates/account/email/username_request_approved.txt
+#: templates/account/email/username_request_declined.txt
+#: templates/accounts/username_request.html
+msgid "The admin's note:"
+msgstr ""
+
+#: templates/account/email/username_request_declined.txt
+#, python-format
+msgid ""
+"An admin declined your request to change your PC account username to "
+"%(requested)s. Your username is still %(name)s."
+msgstr ""
+
+#: templates/account/email/username_request_declined.txt
+msgid "You're welcome to ask again for a different name."
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid "Confirm Email Address"
+msgstr ""
+
+#: templates/account/email_confirm.html
+#, python-format
+msgid ""
+"Is <strong>%(email)s</strong> an email address of the PC account "
+"<strong>%(user_display)s</strong>?"
+msgstr ""
+
+#: templates/account/email_confirm.html
+#, python-format
+msgid ""
+"This browser is signed in as <strong>%(other)s</strong>, a different "
+"account. Confirming will sign %(other)s out here."
+msgstr ""
+
+#: templates/account/email_confirm.html
+#, python-format
+msgid ""
+"<strong>Registered from <span translate=\"no\">%(app)s</span>?</strong> The "
+"easiest way: go back to the page you registered on, in that browser, and "
+"type the code from this email there."
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid ""
+"<strong>Added this address in another browser?</strong> The easiest way: "
+"open this link in that browser."
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid ""
+"<strong>Registered in another browser?</strong> The easiest way: open this "
+"link in that browser."
+msgstr ""
+
+#: templates/account/email_confirm.html
+#, python-format
+msgid ""
+"Or confirm here: first sign in to <strong>%(user_display)s</strong> with the "
+"login it was made with. If you did not create that account, close this page: "
+"nothing has been confirmed."
+msgstr ""
+
+#: templates/account/email_confirm.html
+#, python-format
+msgid "Sign In With %(provider)s"
+msgstr ""
+
+#: templates/account/email_confirm.html templates/account/login.html
+#: templates/account/password_reset_from_key_done.html
+#: templates/allauth/snippets/entrance_tabs.html
+#: templates/mfa/authenticate.html
+msgid "Sign In"
+msgstr ""
+
+#: templates/account/email_confirm.html
+#, python-format
+msgid ""
+"Or confirm here: enter the password of <strong>%(user_display)s</strong>. If "
+"you did not create that account, close this page: nothing has been confirmed."
+msgstr ""
+
+#: templates/account/email_confirm.html templates/allauth/layouts/base.html
+msgid "Confirm"
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid "Or sign in to that account first"
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid ""
+"Don't know the password? Type the code from this email on the page you "
+"registered on: it needs no password."
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid ""
+"Don't know the password? Open this link in the browser you registered in: "
+"there it needs no password."
+msgstr ""
+
+#: templates/account/email_confirm.html
+#, python-format
+msgid "If you can't, <a href=\"%(url)s\">register again</a>."
+msgstr ""
+
+#: templates/account/email_confirm.html
+#, python-format
+msgid ""
+"This link was to add <strong>%(email)s</strong> to the PC account "
+"<strong>%(user_display)s</strong>. It can't be: that address is already "
+"confirmed on a PC account. If that one is yours, nothing has changed and "
+"there is nothing to do."
+msgstr ""
+
+#: templates/account/email_confirm.html
+#, python-format
+msgid ""
+"<strong>%(email)s</strong> is confirmed, for the PC account "
+"<strong>%(account)s</strong>."
+msgstr ""
+
+#: templates/account/email_confirm.html
+#, python-format
+msgid ""
+"Go back to <strong translate=\"no\">%(app)s</strong>, to the page you "
+"registered on, to carry on there."
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid "Go To Your Account"
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid ""
+"This link was for a sign-up that was replaced by a newer one for the same "
+"email address, so it can't be used. If the newer one was yours, use the "
+"email that came last. If not, register again."
+msgstr ""
+
+#: templates/account/email_confirm.html
+#: templates/account/verification_sent.html
+msgid "Register Again"
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid "This link has run out. Sign in and you will be sent a new one."
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid "This link has run out. Sign in and send a new one from Email Addresses."
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid "This link has already been used, or has expired."
+msgstr ""
+
+#: templates/account/email_confirm.html
+msgid ""
+"If you have confirmed this address, there is nothing more to do: sign in. If "
+"not, sign in and you will be sent a new link."
+msgstr ""
+
+#: templates/account/login.html
+#, python-format
+msgid "Sign in to carry on to <strong translate=\"no\">%(app)s</strong>."
+msgstr ""
+
+#: templates/account/login.html templates/account/signup.html
+msgid ""
+"It uses your Player's Council account, as GEMP, RedBook and the rest do."
+msgstr ""
+
+#: templates/account/login.html templates/account/signup.html
+msgid "One account for GEMP, RedBook and the rest of the Player's Council."
+msgstr ""
+
+#: templates/account/login.html
+msgid ""
+"This browser will still be recognised for your account, though nobody is "
+"signed in. On a shared computer, forget it."
+msgstr ""
+
+#: templates/account/login.html
+msgid "Forget This Browser"
+msgstr ""
+
+#: templates/account/logout.html
+msgid "This signs you out of your Player's Council account in this browser."
+msgstr ""
+
+#: templates/account/logout.html
+msgid ""
+"GEMP, RedBook and the other sites keep you signed in until you sign out "
+"there too."
+msgstr ""
+
+#: templates/account/logout.html templates/idp/oidc/logout.html
+msgid "Stay Signed In"
+msgstr ""
+
+#: templates/account/messages/logged_in.txt
+#, python-format
+msgid "You're signed in as %(name)s."
+msgstr ""
+
+#: templates/account/messages/login_code_sent.txt
+#, python-format
+msgid "We've emailed a code to %(recipient)s."
+msgstr ""
+
+#: templates/account/messages/password_changed.txt
+msgid ""
+"Your password has been changed. Anywhere else you were signed in has been "
+"signed out."
+msgstr ""
+
+#: templates/account/messages/password_set.txt
+msgid ""
+"Your password is set. You can now sign in with your username or email "
+"address and this password."
+msgstr ""
+
+#: templates/account/password_change.html
+#: templates/account/password_reset_from_key.html
+msgid "Change Password"
+msgstr ""
+
+#: templates/account/password_reset.html
+#: templates/account/password_reset_done.html
+msgid "Password Reset"
+msgstr ""
+
+#: templates/account/password_reset.html
+msgid ""
+"Enter the email address on your account, and we'll email you a link to "
+"choose a new password."
+msgstr ""
+
+#: templates/account/password_reset.html
+msgid "Reset My Password"
+msgstr ""
+
+#: templates/account/password_reset.html
+#, python-format
+msgid ""
+"Trouble resetting your password? Write to <a href=\"mailto:%(address)s\" "
+"translate=\"no\">%(address)s</a> from the email address on your account."
+msgstr ""
+
+#: templates/account/password_reset_done.html
+msgid ""
+"We've sent you an email with a link to choose a new password. If it isn't in "
+"your inbox, look in your spam folder."
+msgstr ""
+
+#: templates/account/password_reset_done.html
+#, python-format
+msgid ""
+"Nothing after a few minutes? Write to <a href=\"mailto:%(address)s\" "
+"translate=\"no\">%(address)s</a> from the email address on your account."
+msgstr ""
+
+#: templates/account/password_reset_from_key.html
+msgid "This Link Has Already Been Used Or Has Expired"
+msgstr ""
+
+#: templates/account/password_reset_from_key.html
+msgid ""
+"Each password reset link works only once, and only for a limited time. Ask "
+"for a new one."
+msgstr ""
+
+#: templates/account/password_reset_from_key.html
+msgid "Send A New Link"
+msgstr ""
+
+#: templates/account/password_reset_from_key_done.html
+msgid "Password Changed"
+msgstr ""
+
+#: templates/account/password_reset_from_key_done.html
+msgid ""
+"Your new password is set. Anywhere else you were signed in has been signed "
+"out."
+msgstr ""
+
+#: templates/account/password_set.html
+msgid "Set Password"
+msgstr ""
+
+#: templates/account/reauthenticate.html
+msgid ""
+"Enter your password again to continue. We ask for it before any change to "
+"how you sign in."
+msgstr ""
+
+#: templates/account/request_reauthentication_code.html
+msgid ""
+"Your account has no password yet. To set one, we first email you a code, to "
+"check it's you."
+msgstr ""
+
+#: templates/account/request_reauthentication_code.html
+msgid "To continue, we'll email you a code, to check it's you."
+msgstr ""
+
+#: templates/account/request_reauthentication_code.html
+msgid "Send The Code To"
+msgstr ""
+
+#: templates/account/request_reauthentication_code.html
+msgid "Email Me A Code"
+msgstr ""
+
+#: templates/account/signup.html templates/allauth/snippets/entrance_tabs.html
+#: templates/socialaccount/signup.html
+msgid "Register"
+msgstr ""
+
+#: templates/account/signup.html
+#, python-format
+msgid "Register to carry on to <strong translate=\"no\">%(app)s</strong>."
+msgstr ""
+
+#: templates/account/snippets/already_logged_in.html
+#, python-format
+msgid "You're already signed in as %(name)s."
+msgstr ""
+
+#: templates/account/verification_sent.html
+msgid "This Sign-Up Was Replaced"
+msgstr ""
+
+#: templates/account/verification_sent.html
+msgid "Verify Your Email Address"
+msgstr ""
+
+#: templates/account/verification_sent.html
+#, python-format
+msgid ""
+"This sign-up was replaced by a newer one for the same email address, <strong "
+"translate=\"no\">%(email)s</strong>, so it can't be finished. If the newer "
+"one was yours, use the email that came last. If not, register again."
+msgstr ""
+
+#: templates/account/verification_sent.html
+msgid ""
+"We have sent you an email. Follow the link in it to finish. If it isn't in "
+"your inbox, look in your spam folder."
+msgstr ""
+
+#: templates/account/verification_sent.html
+#, python-format
+msgid ""
+"No email has gone to <strong translate=\"no\">%(email)s</strong> for this "
+"sign-up yet: one went to that address less than a minute ago. Press Send "
+"Again when it's ready to send one for this sign-up."
+msgstr ""
+
+#: templates/account/verification_sent.html
+#, python-format
+msgid ""
+"We have sent an email with a code to <strong translate=\"no\">%(email)s</"
+"strong>. Type the code below to carry on to <strong "
+"translate=\"no\">%(app)s</strong>. If it isn't in your inbox, look in your "
+"spam folder."
+msgstr ""
+
+#: templates/account/verification_sent.html
+#, python-format
+msgid ""
+"We have sent an email to <strong translate=\"no\">%(email)s</strong>. Follow "
+"the link in it to finish. If it isn't in your inbox, look in your spam "
+"folder."
+msgstr ""
+
+#: templates/account/verification_sent.html
+#, python-format
+msgid ""
+"Enter it here to carry straight on to <strong translate=\"no\">%(app)s</"
+"strong>."
+msgstr ""
+
+#: templates/account/verification_sent.html
+msgid "Verify"
+msgstr ""
+
+#: templates/account/verification_sent.html
+msgid ""
+"Too many wrong codes today: no code will work for this address until "
+"tomorrow. The link in the email still works."
+msgstr ""
+
+#: templates/account/verification_sent.html
+msgid "That code can no longer be used. Press Send Again for a new one."
+msgstr ""
+
+#: templates/account/verification_sent.html
+msgid "Nothing after a minute or so?"
+msgstr ""
+
+#: templates/account/verification_sent.html
+msgid "Opened the link on another device?"
+msgstr ""
+
+#: templates/account/verification_sent.html
+msgid "Carry on here"
+msgstr ""
+
+#: templates/accounts/_way_on.html templates/allauth/layouts/manage.html
+msgid "Your Account"
+msgstr ""
+
+#: templates/accounts/_way_on.html templates/allauth/layouts/entrance.html
+#: templates/pages/privacy.html
+msgid "Back To Sign In"
+msgstr ""
+
+#: templates/accounts/_where_next.html
+msgid "You're signed in. Where to?"
+msgstr ""
+
+#: templates/accounts/profile.html templates/allauth/layouts/manage.html
+msgid "Profile"
+msgstr ""
+
+#: templates/accounts/profile.html
+#, python-format
+msgid ""
+"Your request to change your username to <strong>%(name)s</strong> is waiting "
+"for an admin."
+msgstr ""
+
+#: templates/accounts/profile.html
+msgid "See Request"
+msgstr ""
+
+#: templates/accounts/profile.html
+msgid "Save Changes"
+msgstr ""
+
+#: templates/accounts/username_request.html
+#, python-format
+msgid ""
+"You asked on %(date)s to change your username to <strong>%(name)s</strong>. "
+"An admin hasn't decided yet; you'll get an email when they do."
+msgstr ""
+
+#: templates/accounts/username_request.html
+msgid "Withdraw this request?"
+msgstr ""
+
+#: templates/accounts/username_request.html
+msgid "Withdraw"
+msgstr ""
+
+#: templates/accounts/username_request.html
+msgid "Withdraw Request"
+msgstr ""
+
+#: templates/accounts/username_request.html
+msgid "Back To Profile"
+msgstr ""
+
+#: templates/accounts/username_request.html
+#, python-format
+msgid ""
+"On %(date)s an admin approved your last request: your username changed from "
+"<strong translate=\"no\">%(old)s</strong> to <strong "
+"translate=\"no\">%(new)s</strong>. The old name no longer signs in."
+msgstr ""
+
+#: templates/accounts/username_request.html
+#, python-format
+msgid ""
+"On %(date)s an admin declined your last request, to change your username to "
+"<strong translate=\"no\">%(new)s</strong>."
+msgstr ""
+
+#: templates/accounts/username_request.html
+#, python-format
+msgid ""
+"Your username is <strong>%(name)s</strong>. Usernames are changed by an "
+"admin: say which name you'd like and why, and you'll get an email with the "
+"decision."
+msgstr ""
+
+#: templates/accounts/username_request.html
+msgid "Send Request"
+msgstr ""
+
+#: templates/admin/accounts/user/change_form.html
+msgid "Save"
+msgstr ""
+
+#: templates/admin/accounts/user/change_password.html
+msgid "Error:"
+msgstr ""
+
+#: templates/admin/accounts/user/change_password.html
+msgid "Home"
+msgstr ""
+
+#: templates/admin/accounts/user/change_password.html
+msgid "Change password"
+msgstr ""
+
+#: templates/admin/accounts/user/change_password.html
+msgid "Set password"
+msgstr ""
+
+#: templates/admin/accounts/user/change_password.html
+msgid "Please correct the error below."
+msgid_plural "Please correct the errors below."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/admin/accounts/user/change_password.html
+#, python-format
+msgid "Enter a new password for the user <strong>%(username)s</strong>."
+msgstr ""
+
+#: templates/admin/accounts/user/change_password.html
+msgid ""
+"This action will <strong>enable</strong> password-based authentication for "
+"this user."
+msgstr ""
+
+#: templates/admin/accounts/user/change_password.html
+msgid "Disable password-based authentication"
+msgstr ""
+
+#: templates/admin/accounts/user/change_password.html
+msgid "Enable password-based authentication"
+msgstr ""
+
+#: templates/admin/links/link/delete_confirmation.html
+msgid "No, Take Me Back"
+msgstr ""
+
+#: templates/allauth/elements/provider.html
+#, python-format
+msgid "Continue With %(name)s"
+msgstr ""
+
+#: templates/allauth/layouts/base.html
+msgid "PC Account"
+msgstr ""
+
+#: templates/allauth/layouts/base.html templates/modqueue/queue.html
+msgid "Show"
+msgstr ""
+
+#: templates/allauth/layouts/base.html
+msgid "Hide"
+msgstr ""
+
+#: templates/allauth/layouts/base.html
+msgid "JavaScript Is Switched Off"
+msgstr ""
+
+#: templates/allauth/layouts/base.html
+msgid ""
+"This site needs JavaScript. Allow it for this site in your browser or script "
+"blocker, then reload the page."
+msgstr ""
+
+#: templates/allauth/layouts/manage.html
+msgid "Sections"
+msgstr ""
+
+#: templates/allauth/layouts/manage.html templates/links/pc_accounts.html
+msgid "PC Accounts"
+msgstr ""
+
+#: templates/allauth/layouts/manage.html templates/mfa/authenticate.html
+#: templates/mfa/index.html templates/mfa/unreadable.html
+msgid "Two-Factor Authentication"
+msgstr ""
+
+#: templates/allauth/layouts/manage.html
+#: templates/usersessions/usersession_list.html
+msgid "Sessions"
+msgstr ""
+
+#: templates/allauth/snippets/entrance_tabs.html
+msgid "Sign In Or Register"
+msgstr ""
+
+#: templates/idp/oidc/error.html
+msgid "This Sign-Out Link Doesn't Work"
+msgstr ""
+
+#: templates/idp/oidc/error.html
+msgid "This Sign-In Link Doesn't Work"
+msgstr ""
+
+#: templates/idp/oidc/error.html
+msgid ""
+"This sign-out link is broken or out of date, so nothing was changed. Go back "
+"to the site you came from and try again."
+msgstr ""
+
+#: templates/idp/oidc/error.html
+msgid ""
+"This sign-in link is broken or out of date. Go back to the site you came "
+"from and try again."
+msgstr ""
+
+#: templates/idp/oidc/error.html
+msgid "Technical Details"
+msgstr ""
+
+#: templates/idp/oidc/logout.html
+#, python-format
+msgid ""
+"<strong translate=\"no\">%(app)s</strong> has signed you out. Sign out of "
+"your Player's Council account in this browser as well?"
+msgstr ""
+
+#: templates/idp/oidc/logout.html
+msgid "Sign out of your Player's Council account in this browser?"
+msgstr ""
+
+#: templates/idp/oidc/logout.html
+msgid ""
+"The other sites you are signed in to keep you signed in until you sign out "
+"there too."
+msgstr ""
+
+#: templates/links/pc_accounts.html
+msgid "These legacy PC accounts have been claimed by you."
+msgstr ""
+
+#: templates/links/pc_accounts.html
+msgid ""
+"You haven't linked any old accounts yet. If you already play on GEMP, or had "
+"an account on one of the sites below, this is where it will show once you "
+"have linked it."
+msgstr ""
+
+#: templates/links/pc_accounts.html templates/socialaccount/connections.html
+msgid "Account"
+msgstr ""
+
+#: templates/links/pc_accounts.html
+msgid "Shown To Be Yours By"
+msgstr ""
+
+#: templates/links/pc_accounts.html
+msgid "Linked"
+msgstr ""
+
+#: templates/links/pc_accounts.html
+msgid "None linked."
+msgstr ""
+
+#: templates/links/pc_accounts.html
+#, python-format
+msgid ""
+"Claim your historical accounts <a href=\"%(redbook_url)s\">on RedBook</a>."
+msgstr ""
+
+#: templates/links/pc_accounts.html
+msgid "Link Account"
+msgstr ""
+
+#: templates/links/pc_accounts.html
+msgid "Not available yet."
+msgstr ""
+
+#: templates/mfa/authenticate.html
+msgid "Enter the six-digit code from your authenticator app."
+msgstr ""
+
+#: templates/mfa/authenticate.html
+msgid "Lost your phone? Enter one of your recovery codes in the same box."
+msgstr ""
+
+#: templates/mfa/email/recovery_codes_generated_message.txt
+msgid ""
+"New recovery codes were generated for two-factor authentication. The old "
+"ones no longer work."
+msgstr ""
+
+#: templates/mfa/email/recovery_codes_generated_subject.txt
+msgid "New Recovery Codes Were Generated"
+msgstr ""
+
+#: templates/mfa/email/totp_activated_message.txt
+msgid ""
+"Two-factor authentication was turned on: signing in now also asks for a code "
+"from an authenticator app."
+msgstr ""
+
+#: templates/mfa/email/totp_activated_subject.txt
+msgid "Two-Factor Authentication Was Turned On"
+msgstr ""
+
+#: templates/mfa/email/totp_deactivated_message.txt
+msgid ""
+"Two-factor authentication was turned off: signing in no longer asks for a "
+"code from an authenticator app, and its recovery codes no longer work."
+msgstr ""
+
+#: templates/mfa/email/totp_deactivated_subject.txt
+msgid "Two-Factor Authentication Was Turned Off"
+msgstr ""
+
+#: templates/mfa/index.html
+msgid ""
+"Two-Factor Authentication is an optional additional layer of security on top "
+"of the use of your password.  You can link an authenticator app of your "
+"choice here; when set you will be prompted to provide its code whenever you "
+"sign in, in addition to your password."
+msgstr ""
+
+#: templates/mfa/index.html
+msgid "Authenticator App"
+msgstr ""
+
+#: templates/mfa/index.html
+msgid "On: signing in asks for a code from your authenticator app."
+msgstr ""
+
+#: templates/mfa/index.html
+msgid "Off: no authenticator app is set up."
+msgstr ""
+
+#: templates/mfa/index.html templates/mfa/totp/deactivate_form.html
+msgid "Deactivate"
+msgstr ""
+
+#: templates/mfa/index.html templates/mfa/totp/activate_form.html
+msgid "Activate"
+msgstr ""
+
+#: templates/mfa/index.html
+msgid "Security Keys"
+msgstr ""
+
+#: templates/mfa/index.html
+#, python-format
+msgid "You have added %(count)s security key."
+msgid_plural "You have added %(count)s security keys."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/mfa/index.html
+msgid "No security keys have been added."
+msgstr ""
+
+#: templates/mfa/index.html
+msgid "Manage"
+msgstr ""
+
+#: templates/mfa/index.html
+msgid "Add"
+msgstr ""
+
+#: templates/mfa/index.html templates/mfa/recovery_codes/index.html
+msgid "Recovery Codes"
+msgstr ""
+
+#: templates/mfa/index.html templates/mfa/recovery_codes/index.html
+#, python-format
+msgid ""
+"%(unused_count)s of your %(total_count)s recovery codes is still unused."
+msgid_plural ""
+"%(unused_count)s of your %(total_count)s recovery codes are still unused."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/mfa/index.html
+msgid "No recovery codes set up."
+msgstr ""
+
+#: templates/mfa/index.html
+msgid "View"
+msgstr ""
+
+#: templates/mfa/index.html
+msgid "Download"
+msgstr ""
+
+#: templates/mfa/index.html
+msgid "Generate"
+msgstr ""
+
+#: templates/mfa/reauthenticate.html
+msgid ""
+"Enter the six-digit code from your authenticator app to continue. A recovery "
+"code works here too."
+msgstr ""
+
+#: templates/mfa/recovery_codes/download.txt
+#, python-format
+msgid "Recovery codes for the Player's Council account \"%(name)s\""
+msgstr ""
+
+#: templates/mfa/recovery_codes/download.txt
+msgid ""
+"Each code signs you in once, in place of the code from your authenticator "
+"app. Keep them somewhere other than your phone."
+msgstr ""
+
+#: templates/mfa/recovery_codes/generate.html
+msgid "Generate New Recovery Codes"
+msgstr ""
+
+#: templates/mfa/recovery_codes/generate.html
+msgid ""
+"You will get a new set of recovery codes, and the ones you have now will "
+"stop working. Save the new ones straight away."
+msgstr ""
+
+#: templates/mfa/recovery_codes/generate.html
+msgid "You will get a new set of recovery codes. Save them straight away."
+msgstr ""
+
+#: templates/mfa/recovery_codes/generate.html
+#: templates/mfa/recovery_codes/index.html
+msgid "Generate New Codes"
+msgstr ""
+
+#: templates/mfa/recovery_codes/index.html
+msgid ""
+"<strong>Save these now</strong>, somewhere other than your phone. If you "
+"lose your phone, each code signs you in once in place of the code from the "
+"app. Without them, only a Council admin can get you back in."
+msgstr ""
+
+#: templates/mfa/recovery_codes/index.html
+msgid "Unused Codes"
+msgstr ""
+
+#: templates/mfa/recovery_codes/index.html
+#: templates/mfa/totp/activate_form.html
+msgid "Copied"
+msgstr ""
+
+#: templates/mfa/recovery_codes/index.html
+#: templates/mfa/totp/activate_form.html
+msgid "Selected: Copy It Yourself"
+msgstr ""
+
+#: templates/mfa/recovery_codes/index.html
+msgid "Copy Codes"
+msgstr ""
+
+#: templates/mfa/recovery_codes/index.html
+msgid "Download Codes"
+msgstr ""
+
+#: templates/mfa/totp/activate_form.html
+msgid "Activate Authenticator App"
+msgstr ""
+
+#: templates/mfa/totp/activate_form.html
+msgid ""
+"Add this account to your authenticator app in one of these ways, then enter "
+"the six-digit code the app shows."
+msgstr ""
+
+#: templates/mfa/totp/activate_form.html
+msgid "Is the app on this device?"
+msgstr ""
+
+#: templates/mfa/totp/activate_form.html
+msgid "Open It In The App"
+msgstr ""
+
+#: templates/mfa/totp/activate_form.html
+msgid "QR code for your authenticator app"
+msgstr ""
+
+#: templates/mfa/totp/activate_form.html
+msgid "Or Type This Key Into The App"
+msgstr ""
+
+#: templates/mfa/totp/activate_form.html
+msgid "Copy Key"
+msgstr ""
+
+#: templates/mfa/totp/activate_form.html
+msgid ""
+"Anyone with this key can make your codes. There is no need to keep it once "
+"the app is set up."
+msgstr ""
+
+#: templates/mfa/totp/activate_form.html
+msgid "Code From The App"
+msgstr ""
+
+#: templates/mfa/totp/deactivate_form.html
+msgid "Deactivate Authenticator App"
+msgstr ""
+
+#: templates/mfa/totp/deactivate_form.html
+msgid ""
+"Signing in will no longer ask for a code from your authenticator app, and "
+"your recovery codes will stop working."
+msgstr ""
+
+#: templates/modqueue/email/new_item.txt
+msgid "A new item is waiting in the PC Account mod queue:"
+msgstr ""
+
+#: templates/modqueue/email/new_item.txt
+msgid "See it and act on it here:"
+msgstr ""
+
+#: templates/modqueue/email/new_item.txt
+msgid ""
+"They wrote (quoted: web links are taken out, and any other address has its "
+"dots shown as [.] so that it can't be clicked; the only real link in this "
+"email is the one above):"
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Search"
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Username, Title Or Note"
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Find"
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Showing one item. See the whole queue."
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Note (Optional)"
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Kept with the item. With Approve or Decline, the person is sent it too."
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Mark Addressed"
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Reopen"
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Add Note"
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Nothing is waiting."
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Nothing matches."
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Newer"
+msgstr ""
+
+#: templates/modqueue/queue.html
+#, python-format
+msgid "Page %(n)s of %(of)s"
+msgstr ""
+
+#: templates/modqueue/queue.html
+msgid "Older"
+msgstr ""
+
+#: templates/modqueue/username_change.html
+#, python-format
+msgid "(now %(now)s)"
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"This site is the account manager for the Lord of the Rings TCG Player's "
+"Council. It permits you to have a single account across all PC applications."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid "What We Keep"
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"We keep your username, display name(s), your email addresses, language "
+"preference and password. If you sign in via a third party account such as "
+"Discord or Google, the ID and email address that service gives us for you "
+"are stored, along with the various other account-related details it sends "
+"with them (for example your username, avatar and language setting on that "
+"service). We do not ask for your real name, birthday, or picture (though you "
+"are free to use your real name as your display name if you decide to do so)."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"We also keep a list of all older accounts you have linked: GEMP, the wiki, "
+"the PC forum, and The Last Homely House / CobraCards.  If you had to prove "
+"ownership of those accounts, the proof is also stored.  You and the PC "
+"admins can see that list, but it is otherwise private and not shared "
+"publicly."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"For security purposes we also track when and from which IP address you sign "
+"in, and a record of account changes (display name changes, account links, "
+"recovery email address changes, and so on)."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"That record is kept for two years. The lines in it about something a PC "
+"admin did to your account are kept for as long as the account exists."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid "Cookies"
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"This site uses cookies to keep you signed in, to protect its forms, and to "
+"remember your language."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"After you sign out, the cookies that protect the forms and remember your "
+"language stay, and so does one more. It holds a random token that lets this "
+"browser be recognised as one that has signed in to your account before, so "
+"that you are not shut out when strangers guess at your password. It grants "
+"nothing else: it does not sign you in. It lasts a year from the last time "
+"you signed in with this browser. It is forgotten when your password changes, "
+"and you can forget it at any time on the Sessions page, or with Forget This "
+"Browser after signing out."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid "What We Share"
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"Nothing is sold, shared with advertisers, or used for tracking. There are no "
+"analytics on the PC network of sites."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"When you sign in to one of the Council's sites with your PC account, that "
+"site is given your username, display name, email address and language, and "
+"the older accounts of yours that it is set up to see."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"After that, when your name, email address or language changes, when your "
+"password changes (the sites are told only that it changed), or when your "
+"account is switched off, signed out everywhere or erased, the Council sites "
+"you have signed in to, or where an old account of yours has been linked, are "
+"told, so that they can bring their copy up to date and end your sessions "
+"there. Nothing is sent about an account before its email address is "
+"confirmed."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid "Removing Your Data"
+msgstr ""
+
+#: templates/pages/privacy.html
+#, python-format
+msgid ""
+"If you wish to have your account deactivated or removed, email <a "
+"href=\"mailto:%(address)s\" translate=\"no\">%(address)s</a> from an address "
+"on your account. An admin will erase your email addresses, names and sign-in "
+"methods. Your account ID and its links are kept, with nothing personal "
+"attached, so that nobody else can later claim your old accounts.  Anything "
+"you have made public, such as posts on RedBook or replays on GEMP, is part "
+"of the community's heritage and will not be removed."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"An admin can also delete an account outright, for example one made by "
+"mistake or for spam. Everything of the account then goes, its ID and links "
+"included. The admins' own records keep only that it was deleted, when, by "
+"whom and why, and the account's ID."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"A list of erasures and deletions is also kept, so that they can be made "
+"again if a backup is ever restored. It holds the time of each and the "
+"account's ID, and nothing else."
+msgstr ""
+
+#: templates/pages/privacy.html
+msgid ""
+"Nightly backups of all of this are kept for 30 days, so once your account is "
+"erased, it is gone from them within 30 days as they age out."
+msgstr ""
+
+#: templates/socialaccount/authentication_error.html
+msgid "That Sign-In Didn't Work"
+msgstr ""
+
+#: templates/socialaccount/authentication_error.html
+msgid ""
+"Something went wrong while signing in with Discord or Google, so nothing has "
+"changed. Try again in a moment."
+msgstr ""
+
+#: templates/socialaccount/authentication_error.html
+#: templates/socialaccount/login_cancelled.html
+msgid "Back To Connected Logins"
+msgstr ""
+
+#: templates/socialaccount/connections.html
+msgid ""
+"You can use the below accounts to sign in to this PC account.  They are used "
+"for signing in only; we do not access information on these accounts."
+msgstr ""
+
+#: templates/socialaccount/connections.html
+msgid "Set A Password"
+msgstr ""
+
+#: templates/socialaccount/connections.html
+msgid "Service"
+msgstr ""
+
+#: templates/socialaccount/connections.html
+msgid "Connected"
+msgstr ""
+
+#: templates/socialaccount/connections.html
+#, python-format
+msgid "Remove %(name)s? You will no longer be able to sign in with it."
+msgstr ""
+
+#: templates/socialaccount/connections.html
+msgid "No third-party logins are connected. You sign in with your password."
+msgstr ""
+
+#: templates/socialaccount/connections.html
+msgid "Add Third-Party Login"
+msgstr ""
+
+#: templates/socialaccount/email/account_connected_message.txt
+#, python-format
+msgid "%(provider)s was connected to it, and can now be used to sign in."
+msgstr ""
+
+#: templates/socialaccount/email/account_connected_subject.txt
+#, python-format
+msgid "%(provider)s Login Connected"
+msgstr ""
+
+#: templates/socialaccount/email/account_disconnected_message.txt
+#, python-format
+msgid "%(provider)s was removed from it, and can no longer be used to sign in."
+msgstr ""
+
+#: templates/socialaccount/email/account_disconnected_subject.txt
+#, python-format
+msgid "%(provider)s Login Removed"
+msgstr ""
+
+#: templates/socialaccount/login_cancelled.html
+msgid "Sign-In Cancelled"
+msgstr ""
+
+#: templates/socialaccount/login_cancelled.html
+msgid ""
+"You went back without finishing with Discord or Google. Nothing has changed."
+msgstr ""
+
+#: templates/socialaccount/messages/account_connected.txt
+#, python-format
+msgid "%(provider)s is connected. You can now use it to sign in."
+msgstr ""
+
+#: templates/socialaccount/messages/account_connected_other.txt
+#, python-format
+msgid ""
+"That %(provider)s login is already connected to a different PC account, so "
+"it wasn't connected to this one."
+msgstr ""
+
+#: templates/socialaccount/messages/account_disconnected.txt
+msgid "Login removed. You can no longer sign in with it."
+msgstr ""
+
+#: templates/socialaccount/signup.html
+#, python-format
+msgid ""
+"You'll sign in with %(provider_name)s from now on. Pick the names you'll go "
+"by here; both can be changed later."
+msgstr ""
+
+#: templates/usersessions/messages/sessions_logged_out.txt
+msgid "Every other browser has been signed out."
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Every browser signed in to your PC account."
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Browser"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Signed In"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Last Seen"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "This Browser?"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "This Browser"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Sign out every other browser? This one stays signed in."
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Sign Out The Others"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Sign Out The Other Browsers"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "This is the only one."
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Recognised Browsers"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid ""
+"Browsers you have signed in with stay recognised after you sign out, so that "
+"other people's wrong passwords for your account don't shut you out in them. "
+"Being recognised doesn't sign anyone in. On a shared computer, forget it."
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "First Recognised"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Last Signed In"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Forget"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Not recorded"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Forget every recognised browser? Nobody is signed out."
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "Forget All"
+msgstr ""
+
+#: templates/usersessions/usersession_list.html
+msgid "None."
+msgstr ""

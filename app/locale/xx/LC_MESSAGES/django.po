@@ -1,6 +1,6 @@
 # DevLang: every sentence in English between ## marks. A dev-machine language for
 # finding text the translation system cannot reach (settings.DEVLANG).
-# Written by `manage.py make_devlang`. Do not edit by hand: run it again.
+# Written by `python update_translations.py`. Do not edit by hand: run it again.
 msgid ""
 msgstr ""
 "Project-Id-Version: Argonauth DevLang\n"
@@ -413,6 +413,94 @@ msgstr "##That username is reserved.##"
 
 msgid "That username was in use recently and isn't available yet."
 msgstr "##That username was in use recently and isn't available yet.##"
+
+#. Translators: the site's English for this is: Password (Again)
+msgid "Password (again)"
+msgstr "##Password (again)##"
+
+#. Translators: the site's English for this is: New Password (Again)
+msgid "New Password (again)"
+msgstr "##New Password (again)##"
+
+#. Translators: the site's English for this is: That username or password is not correct.
+msgid "The username and/or password you specified are not correct."
+msgstr "##The username and/or password you specified are not correct.##"
+
+#. Translators: the site's English for this is: That email address or password is not correct.
+msgid "The email address and/or password you specified are not correct."
+msgstr "##The email address and/or password you specified are not correct.##"
+
+#. Translators: the site's English for this is: That isn't your password.
+msgid "Incorrect password."
+msgstr "##Incorrect password.##"
+
+#. Translators: the site's English for this is: That code isn't right. Check it and try again.
+msgid "Incorrect code."
+msgstr "##Incorrect code.##"
+
+#. Translators: the site's English for this is: That address is now your primary address.
+msgid "Primary email address set."
+msgstr "##Primary email address set.##"
+
+#. Translators: the site's English for this is: We've sent an email to %(email)s. Follow the link in it to confirm the address.
+#, python-format
+msgid "Confirmation email sent to %(email)s."
+msgstr "##Confirmation email sent to %(email)s.##"
+
+#. Translators: the site's English for this is: %(email)s has been removed from your account.
+#, python-format
+msgid "Removed email address %(email)s."
+msgstr "##Removed email address %(email)s.##"
+
+#. Translators: the site's English for this is: %(email)s is your primary address, so it can't be removed. Make another address primary first.
+#, python-format
+msgid "You cannot remove your primary email address (%(email)s)."
+msgstr "##You cannot remove your primary email address (%(email)s).##"
+
+#. Translators: the site's English for this is: Only a verified address can be your primary address.
+msgid "Your primary email address must be verified."
+msgstr "##Your primary email address must be verified.##"
+
+#. Translators: the site's English for this is: That address is already on your account.
+msgid "This email address is already associated with this account."
+msgstr "##This email address is already associated with this account.##"
+
+#. Translators: the site's English for this is: You can't add more than %d email addresses.
+#, python-format
+msgid "You cannot add more than %d email addresses."
+msgstr "##You cannot add more than %d email addresses.##"
+
+#. Translators: the site's English for this is: Two-factor authentication is on.
+msgid "Authenticator app activated."
+msgstr "##Authenticator app activated.##"
+
+#. Translators: the site's English for this is: Two-factor authentication is off.
+msgid "Authenticator app deactivated."
+msgstr "##Authenticator app deactivated.##"
+
+#. Translators: the site's English for this is: You have a new set of recovery codes.
+msgid "A new set of recovery codes has been generated."
+msgstr "##A new set of recovery codes has been generated.##"
+
+#. Translators: the site's English for this is: last sign-in
+msgid "last login"
+msgstr "##last login##"
+
+#. Translators: the site's English for this is: Untick to switch the account off: they can no longer sign in. Do this rather than deleting the account.
+msgid ""
+"Designates whether this user should be treated as active. Unselect this "
+"instead of deleting accounts."
+msgstr ""
+"##Designates whether this user should be treated as active. Unselect this "
+"instead of deleting accounts.##"
+
+#. Translators: the site's English for this is: Can do everything in the admin, without being given each permission.
+msgid ""
+"Designates that this user has all permissions without explicitly assigning "
+"them."
+msgstr ""
+"##Designates that this user has all permissions without explicitly assigning "
+"them.##"
 
 msgid ""
 "You were signed out here because an admin replaced the email address of your "
@@ -4937,9 +5025,6 @@ msgstr "##Authentication and Authorization##"
 msgid "password"
 msgstr "##password##"
 
-msgid "last login"
-msgstr "##last login##"
-
 msgid "Invalid password format or unknown hashing algorithm."
 msgstr "##Invalid password format or unknown hashing algorithm.##"
 
@@ -5071,13 +5156,6 @@ msgid "superuser status"
 msgstr "##superuser status##"
 
 msgid ""
-"Designates that this user has all permissions without explicitly assigning "
-"them."
-msgstr ""
-"##Designates that this user has all permissions without explicitly assigning "
-"them.##"
-
-msgid ""
 "The groups this user belongs to. A user will get all permissions granted to "
 "each of their groups."
 msgstr ""
@@ -5114,13 +5192,6 @@ msgstr "##Designates whether the user can log into this admin site.##"
 
 msgid "active"
 msgstr "##active##"
-
-msgid ""
-"Designates whether this user should be treated as active. Unselect this "
-"instead of deleting accounts."
-msgstr ""
-"##Designates whether this user should be treated as active. Unselect this "
-"instead of deleting accounts.##"
 
 msgid "date joined"
 msgstr "##date joined##"
@@ -5818,12 +5889,6 @@ msgstr "##This account is currently inactive.##"
 msgid "You cannot remove your primary email address."
 msgstr "##You cannot remove your primary email address.##"
 
-msgid "This email address is already associated with this account."
-msgstr "##This email address is already associated with this account.##"
-
-msgid "The email address and/or password you specified are not correct."
-msgstr "##The email address and/or password you specified are not correct.##"
-
 msgid "The phone number and/or password you specified are not correct."
 msgstr "##The phone number and/or password you specified are not correct.##"
 
@@ -5833,12 +5898,6 @@ msgstr "##A user is already registered with this email address.##"
 msgid "Please type your current password."
 msgstr "##Please type your current password.##"
 
-msgid "Incorrect code."
-msgstr "##Incorrect code.##"
-
-msgid "Incorrect password."
-msgstr "##Incorrect password.##"
-
 msgid "Invalid or expired key."
 msgstr "##Invalid or expired key.##"
 
@@ -5847,10 +5906,6 @@ msgstr "##Invalid login.##"
 
 msgid "The password reset token was invalid."
 msgstr "##The password reset token was invalid.##"
-
-#, python-format
-msgid "You cannot add more than %d email addresses."
-msgstr "##You cannot add more than %d email addresses.##"
 
 msgid "A user is already registered with this phone number."
 msgstr "##A user is already registered with this phone number.##"
@@ -5864,14 +5919,8 @@ msgstr "##The email address is not assigned to any user account.##"
 msgid "The phone number is not assigned to any user account."
 msgstr "##The phone number is not assigned to any user account.##"
 
-msgid "Your primary email address must be verified."
-msgstr "##Your primary email address must be verified.##"
-
 msgid "Username can not be used. Please use other username."
 msgstr "##Username can not be used. Please use other username.##"
-
-msgid "The username and/or password you specified are not correct."
-msgstr "##The username and/or password you specified are not correct.##"
 
 msgid "Please select only one."
 msgstr "##Please select only one.##"
@@ -5951,17 +6000,11 @@ msgstr "##Username (optional)##"
 msgid "You must type the same email each time."
 msgstr "##You must type the same email each time.##"
 
-msgid "Password (again)"
-msgstr "##Password (again)##"
-
 msgid "Current Password"
 msgstr "##Current Password##"
 
 msgid "New Password"
 msgstr "##New Password##"
-
-msgid "New Password (again)"
-msgstr "##New Password (again)##"
 
 msgid "Code"
 msgstr "##Code##"
@@ -6583,20 +6626,8 @@ msgid "Are you sure you want to sign out?"
 msgstr "##Are you sure you want to sign out?##"
 
 #, python-format
-msgid "You cannot remove your primary email address (%(email)s)."
-msgstr "##You cannot remove your primary email address (%(email)s).##"
-
-#, python-format
-msgid "Confirmation email sent to %(email)s."
-msgstr "##Confirmation email sent to %(email)s.##"
-
-#, python-format
 msgid "You have confirmed %(email)s."
 msgstr "##You have confirmed %(email)s.##"
-
-#, python-format
-msgid "Removed email address %(email)s."
-msgstr "##Removed email address %(email)s.##"
 
 #, python-format
 msgid "Successfully signed in as %(name)s."
@@ -6622,9 +6653,6 @@ msgstr "##A verification code has been sent to %(phone)s.##"
 #, python-format
 msgid "You have verified phone number %(phone)s."
 msgstr "##You have verified phone number %(phone)s.##"
-
-msgid "Primary email address set."
-msgstr "##Primary email address set.##"
 
 msgid ""
 "Forgotten your password? Enter your email address below, and we'll send you "
@@ -6837,14 +6865,8 @@ msgstr ""
 msgid "New Recovery Codes Generated"
 msgstr "##New Recovery Codes Generated##"
 
-msgid "Authenticator app activated."
-msgstr "##Authenticator app activated.##"
-
 msgid "Authenticator App Activated"
 msgstr "##Authenticator App Activated##"
-
-msgid "Authenticator app deactivated."
-msgstr "##Authenticator app deactivated.##"
 
 msgid "Authenticator App Deactivated"
 msgstr "##Authenticator App Deactivated##"
@@ -6878,9 +6900,6 @@ msgstr[0] ""
 msgstr[1] ""
 "##There are %(unused_count)s out of %(total_count)s recovery codes available."
 "##"
-
-msgid "A new set of recovery codes has been generated."
-msgstr "##A new set of recovery codes has been generated.##"
 
 msgid "Save them  in a secure location now — they won't be shown again."
 msgstr "##Save them  in a secure location now — they won't be shown again.##"

@@ -1,11 +1,12 @@
 """Rebuild DevLang, the dev-only language in which every sentence is the English
 one with ## at each end (Ketura, 2026-11-23).
 
-    python manage.py make_devlang        (from app/, on a machine with GNU gettext)
+    python update_translations.py        (in the repository's root; needs GNU gettext)
 
-Run it after adding or changing any text on the site, and commit the two files
-it writes: locale/xx/LC_MESSAGES/django.po and django.mo. tests/test_devlang.py
-fails when they are out of date.
+runs it, after the translators' catalogs. Run that after adding or changing any text on
+the site, and commit what changes. This command writes two files,
+locale/xx/LC_MESSAGES/django.po and django.mo; tests/test_round_4.py fails when they are
+out of date.
 
 DevLang is a complete, ordinary language as far as the translation system
 goes. The catalog holds every sentence that can appear on the site:
@@ -19,8 +20,6 @@ like, which a translation replaces with a date format). Those are left out,
 so dates and numbers keep their English form.
 """
 import re
-import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -28,8 +27,9 @@ from pathlib import Path
 import allauth
 import django
 from django.conf import settings
-from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
+
+from accounts.catalogs import gather, header_line, need, run
 
 MARK = "##"
 # msgids that are formats, not words: translating them changes how dates and numbers are written
@@ -56,20 +56,11 @@ def english_catalogs():
     return [str(p) for p in found if p.is_file()]
 
 
-def run(*args):
-    done = subprocess.run(args, capture_output=True, text=True)
-    if done.returncode != 0:
-        raise CommandError(f"{args[0]} failed: {done.stderr.strip()[:600]}")
-    return done.stdout
-
-
 class Command(BaseCommand):
     help = "Rebuild the DevLang catalog (locale/xx): every sentence in English between ## marks"
 
     def handle(self, *args, **options):
-        for tool in ("xgettext", "msgcat", "msgen", "msgfilter", "msggrep", "msgfmt"):
-            if not shutil.which(tool):
-                raise CommandError(f"GNU gettext is needed ({tool} was not found). On Debian or Ubuntu: apt install gettext")
+        need("xgettext", "msgcat", "msgen", "msgfilter", "msggrep", "msgfmt")
         target = Path(settings.LOCALE_PATHS[0]) / settings.DEVLANG / "LC_MESSAGES"
         target.mkdir(parents=True, exist_ok=True)
         po = target / "django.po"
@@ -77,9 +68,9 @@ class Command(BaseCommand):
         # 1. Argonauth's own sentences, gathered the standard way. Starting from nothing
         #    each time, so that a sentence removed from the site leaves the catalog too.
         po.unlink(missing_ok=True)
-        call_command("makemessages", locale=[settings.DEVLANG], no_location=True, verbosity=0)
+        gather(settings.DEVLANG, no_location=True)
         if not po.is_file():
-            raise CommandError("makemessages wrote nothing: run this from the app/ folder")
+            raise CommandError("makemessages wrote nothing")
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -96,14 +87,9 @@ class Command(BaseCommand):
         header = (
             "# DevLang: every sentence in English between ## marks. A dev-machine language for\n"
             "# finding text the translation system cannot reach (settings.DEVLANG).\n"
-            "# Written by `manage.py make_devlang`. Do not edit by hand: run it again.\n"
+            "# Written by `python update_translations.py`. Do not edit by hand: run it again.\n"
         )
         marked = re.sub(r"\A(#[^\n]*\n)*", header, marked, count=1)
-        def header_line(text, name, value=None):
-            """Set one line of the catalog's header, or remove it."""
-            line = "" if value is None else f'"{name}: {value}\\n"\n'
-            return re.sub(rf'"{name}: [^"]*\\n"\n', lambda _: line, text, count=1)
-
         for name in ("POT-Creation-Date", "PO-Revision-Date", "Last-Translator", "Language-Team", "Report-Msgid-Bugs-To"):
             marked = header_line(marked, name)  # placeholders, and a date that would make every rebuild a change
         marked = header_line(marked, "Project-Id-Version", "Argonauth DevLang")

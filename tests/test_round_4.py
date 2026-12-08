@@ -157,7 +157,7 @@ def test_devlang_exists_only_on_a_dev_machine():
 
     env = {"PATH": os.environ["PATH"], "DJANGO_SETTINGS_MODULE": "argonauth.settings", **PROD}
     out = subprocess.run([sys.executable, "-c", code], cwd=APP, env=env, capture_output=True, text=True)
-    assert out.stdout.strip() == "['en', 'fr', 'cs', 'pl', 'pt-br']", out.stderr
+    assert out.stdout.strip() == "['en', 'fr', 'cs', 'pl', 'pt-br', 'es', 'de', 'it']", out.stderr
     assert load(PROD).returncode == 0
 
 
@@ -212,7 +212,7 @@ def po_entries():
 
 
 def test_the_devlang_catalog_has_every_sentence_in_the_templates():
-    """Catches a sentence added without rebuilding DevLang (manage.py make_devlang)."""
+    """Catches a sentence added without rebuilding DevLang (update_translations.py)."""
     known = set(po_entries())
     missing = []
     for template in (APP / "templates").rglob("*"):
@@ -221,7 +221,7 @@ def test_the_devlang_catalog_has_every_sentence_in_the_templates():
         for _quote, sentence in re.findall(r"""\{%\s*trans(?:late)?\s+(["'])(.+?)\1""", template.read_text()):
             if sentence not in known:
                 missing.append((template.name, sentence))
-    assert not missing, f"not in DevLang; run `manage.py make_devlang` and commit locale/xx: {missing[:5]}"
+    assert not missing, f"not in DevLang; run `python update_translations.py` and commit app/locale: {missing[:5]}"
 
 
 def test_pages_in_devlang_have_the_marks_on_our_sentences(settings):

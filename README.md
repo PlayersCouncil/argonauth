@@ -118,6 +118,16 @@ in hundreds of times a minute from one address) and adds a pretend social provid
 and the password is not checked; the username `frodo` arrives as `frodo@example.com`, which
 is how to see the "you already have an account" page.
 
+### Translations
+
+Each language on offer but English has a catalog a translator fills in,
+`app/locale/<language>/LC_MESSAGES/django.po`, and its compiled `.mo`. A sentence not yet
+translated is shown in English. `docs/TRANSLATING.md` is the translator's guide. After adding
+or changing any text on the site, one command brings every catalog up to date, compiles them
+and rebuilds DevLang (below); commit what it changes under `app/locale/`:
+
+    python update_translations.py        (in the repository's root; needs GNU gettext: apt install gettext)
+
 ### DevLang
 
 On a dev machine there is one language more than in production: **DevLang**, offered in the
@@ -129,10 +139,8 @@ fails on any such words.
 
 DevLang is an ordinary, complete language as far as Django is concerned: a real catalog at
 `app/locale/xx/LC_MESSAGES/django.po` (and its compiled `.mo`), holding Argonauth's, allauth's
-and Django's sentences. Nothing is made up as pages are served. After adding or changing any
-text on the site, rebuild it and commit both files:
-
-    python manage.py make_devlang        (from app/; needs GNU gettext: apt install gettext)
+and Django's sentences. Nothing is made up as pages are served. `update_translations` rebuilds
+it.
 
 `tests/test_round_4.py` fails if a template has a sentence the catalog lacks. Words that are
 names and not sentences (people, sites, languages, addresses) carry the standard HTML
