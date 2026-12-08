@@ -1119,14 +1119,14 @@ msgstr "Sito principale"
 msgid "Admin Dashboard"
 msgstr "Pannello admin"
 
+#: templates/_topbar.html
+msgid "Language"
+msgstr "Lingua"
+
 #: templates/_topbar.html templates/account/logout.html
 #: templates/idp/oidc/logout.html
 msgid "Sign Out"
 msgstr "Esci"
-
-#: templates/_topbar.html
-msgid "Language"
-msgstr "Lingua"
 
 #: templates/account/account_inactive.html
 msgid "Account Switched Off"

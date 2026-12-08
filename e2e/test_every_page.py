@@ -6,7 +6,7 @@ import urllib.parse
 import pytest
 from playwright.sync_api import Page, expect
 
-from .conftest import admin_find_user, confirm_dialog, enable_two_factor, reenter_password, sign_in, sign_out, sign_up
+from .conftest import admin_find_user, confirm_dialog, enable_two_factor, pick_language, reenter_password, sign_in, sign_out, sign_up
 
 SIGNED_OUT = ["/accounts/login/", "/accounts/signup/", "/accounts/password/reset/", "/privacy/", "/no/such/page"]
 SIGNED_IN = [
@@ -126,8 +126,7 @@ def test_every_page_in_every_language(page: Page, base_url, language, person, ma
     placeholder text left showing, nothing overflowing, no script errors. Whether anything is
     left untranslatable is the DevLang test's job, further down."""
     page.goto(base_url + "/accounts/login/")
-    page.select_option("#lang-select", language)
-    expect(page.locator("html")).to_have_attribute("lang", language)
+    pick_language(page, language)
     for path in SIGNED_OUT:
         page.goto(base_url + path)
         check_text(page, language)
@@ -321,7 +320,7 @@ def test_devlang_shows_no_words_a_translator_could_not_reach(page: Page, base_ur
     context.add_cookies([{"name": "django_language", "value": DEVLANG, "url": base_url}])
     visitor = context.new_page()
     visitor.goto(base_url + "/accounts/login/")
-    expect(visitor.locator("#lang-select option[value=xx]")).to_have_count(0)
+    expect(visitor.locator(".lang button[value=xx]")).to_have_count(0)
     for path in SIGNED_OUT + ["/accounts/confirm-email/", "/accounts/inactive/", "/no-such-page/"]:
         look(visitor, path)
     context.close()

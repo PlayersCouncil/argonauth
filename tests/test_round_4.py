@@ -162,15 +162,15 @@ def test_devlang_exists_only_on_a_dev_machine():
 
 
 def test_devlang_is_offered_to_admins_only(client):
-    option = '<option value="xx"'
-    assert option not in client.get("/accounts/login/").content.decode()  # the signed-out picker
+    option = 'value="xx"'  # in the profile's Language field, or the header's picker
+    assert option not in client.get("/accounts/login/").content.decode()
     assert option not in signed_in(make_user("frodo")).get("/").content.decode()
     member = signed_in(make_user("sam"))
     assert member.post("/", {"display_name": "Sam", "language": "xx"}).status_code == 200  # refused
     assert User.objects.get(username="sam").language == "en"
 
     admin = signed_in(make_user("root", is_staff=True))
-    assert option in admin.get("/").content.decode()
+    assert admin.get("/").content.decode().count(option) == 2  # the field and the picker
     assert admin.post("/", {"display_name": "Root", "language": "xx"}).status_code == 302
     assert User.objects.get(username="root").language == "xx"
 

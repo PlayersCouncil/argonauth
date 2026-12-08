@@ -529,7 +529,7 @@ def test_a_refusal_says_the_password_was_not_checked_counts_down_and_keeps_the_u
         guess("frodo")
     page = Browser(REMOTE_ADDR=HOME).post("/accounts/login/", {"login": "frodo", "password": PASSWORD}).content.decode()
     assert "We haven&#x27;t checked that password. Too many wrong passwords. Try again in 1 second" in page
-    button = re.search(r'<button type="submit"[^>]*>', page).group(0)
+    button = re.search(r'<button type="submit"[^>]*>', page.split("<main", 1)[1]).group(0)
     assert 'data-countdown="1"' in button and 'data-countdown-words="0 seconds|1 second"' in button
     assert 'value="frodo"' in re.search(r'<input[^>]*name="login"[^>]*>', page).group(0)
 

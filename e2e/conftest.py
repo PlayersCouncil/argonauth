@@ -143,6 +143,13 @@ def sign_up(page: Page, base_url, person, mail):
     expect(page.locator("h1")).to_have_text(re.compile(r".+"))
 
 
+def pick_language(page: Page, code):
+    """Through the header's picker, as a person would: open it, press the language."""
+    page.locator(".lang summary").click()
+    page.locator(f".lang button[value={code}]").click()
+    expect(page.locator("html")).to_have_attribute("lang", code)
+
+
 def sign_out(page: Page, base_url):
     """Through the page, as a person would. (Clearing cookies instead is racy:
     a late response for a stylesheet can put the session cookie straight back.)"""

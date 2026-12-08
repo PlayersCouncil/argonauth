@@ -136,7 +136,7 @@ def test_ten_right_sign_ins_are_not_called_wrong_passwords_and_the_wait_counts_d
         page = Browser(REMOTE_ADDR=HOME).post("/accounts/login/", {"login": "eleventh", "password": PASSWORD})
     text = page.content.decode()
     assert answer(page) == ("sign-ins", 60) and "wrong passwords" not in text
-    button = re.search(r'<button type="submit"[^>]*>', text).group(0)
+    button = re.search(r'<button type="submit"[^>]*>', text.split("<main", 1)[1]).group(0)
     assert 'data-countdown="60"' in button and "60 seconds" in button
     assert "You can try again now." in button
 
@@ -367,7 +367,7 @@ def test_signing_out_says_the_browser_is_still_recognised_and_its_button_forgets
     assert guess("frodo", browser=b, password=PASSWORD) == "in"
     page = b.post("/accounts/logout/", follow=True).content.decode()
     assert "This browser will still be recognised" in page and 'action="/accounts/forget-this-browser/"' in page
-    assert re.search(r'<button type="submit"[^>]*>([^<]*)<', page).group(1).strip() == "Sign In"  # still the first button
+    assert re.search(r'<button type="submit"[^>]*>([^<]*)<', page.split("<main", 1)[1]).group(1).strip() == "Sign In"  # still the first button
     assert "This browser will still be recognised" not in b.get("/accounts/login/").content.decode()  # said once
     r = b.post("/accounts/forget-this-browser/")
     assert r.status_code == 302 and r.cookies[COOKIE].value == ""
@@ -515,7 +515,7 @@ def test_the_countdown_says_what_happens_at_zero_in_place_of_try_again_in_0_seco
     for _ in range(2):
         change(me, WRONG)
     text = change(me, WRONG).content.decode()
-    button = re.search(r'<button type="submit"[^>]*>', text).group(0)
+    button = re.search(r'<button type="submit"[^>]*>', text.split("<main", 1)[1]).group(0)
     assert 'data-countdown="1"' in button
     assert 'data-countdown-done="That isn&#x27;t your current password. You can try again now."' in button
     text = Browser(REMOTE_ADDR=HOME).post("/accounts/login/", {"login": "x", "password": WRONG}).content.decode()
@@ -523,7 +523,7 @@ def test_the_countdown_says_what_happens_at_zero_in_place_of_try_again_in_0_seco
     for _ in range(2):
         guess("frodo")
     text = Browser(REMOTE_ADDR=HOME).post("/accounts/login/", {"login": "frodo", "password": WRONG}).content.decode()
-    assert "You can try again now." in re.search(r'<button type="submit"[^>]*>', text).group(0)
+    assert "You can try again now." in re.search(r'<button type="submit"[^>]*>', text.split("<main", 1)[1]).group(0)
 
 
 def test_the_shared_countdown_replaces_the_sentence_at_zero():

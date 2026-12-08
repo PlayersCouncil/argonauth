@@ -130,9 +130,9 @@ and rebuilds DevLang (below); commit what it changes under `app/locale/`:
 
 ### DevLang
 
-On a dev machine there is one language more than in production: **DevLang**, offered in the
-profile's language list to admins only. Every sentence in it is the English one with `##` at
-each end. Anything on a page in DevLang that is *not* between `##` marks is text no translator
+On a dev machine there is one language more than in production: **DevLang**, offered to
+admins only, in the profile's language list and the header's language picker. Every sentence
+in it is the English one with `##` at each end. Anything on a page in DevLang that is *not* between `##` marks is text no translator
 could ever be given: a sentence someone forgot to mark for translation, or English stored
 somewhere it should not be. `e2e/test_every_page.py` goes through every page in DevLang and
 fails on any such words.

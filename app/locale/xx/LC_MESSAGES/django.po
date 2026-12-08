@@ -886,11 +886,11 @@ msgstr "##Main Site##"
 msgid "Admin Dashboard"
 msgstr "##Admin Dashboard##"
 
-msgid "Sign Out"
-msgstr "##Sign Out##"
-
 msgid "Language"
 msgstr "##Language##"
+
+msgid "Sign Out"
+msgstr "##Sign Out##"
 
 msgid "Account Switched Off"
 msgstr "##Account Switched Off##"

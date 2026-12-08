@@ -1123,14 +1123,14 @@ msgstr "Web principal"
 msgid "Admin Dashboard"
 msgstr "Panel de administración"
 
+#: templates/_topbar.html
+msgid "Language"
+msgstr "Idioma"
+
 #: templates/_topbar.html templates/account/logout.html
 #: templates/idp/oidc/logout.html
 msgid "Sign Out"
 msgstr "Cerrar sesión"
-
-#: templates/_topbar.html
-msgid "Language"
-msgstr "Idioma"
 
 #: templates/account/account_inactive.html
 msgid "Account Switched Off"

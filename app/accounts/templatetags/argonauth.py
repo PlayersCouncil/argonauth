@@ -3,6 +3,8 @@ from django.conf import settings
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
+from accounts import languages
+
 register = template.Library()
 
 
@@ -22,6 +24,14 @@ def dev_banner():
         "This is not for production use.</div>",
         settings.STATIC_URL,
     )
+
+
+@register.simple_tag(takes_context=True)
+def language_picker(context):
+    """What the header's language picker shows: the languages this person may choose, and
+    the two letters of the one the page is in."""
+    code = context.get("LANGUAGE_CODE") or settings.LANGUAGE_CODE
+    return {"languages": languages.offered(context.get("user")), "current": code, "short": languages.short(code)}
 
 
 @register.filter

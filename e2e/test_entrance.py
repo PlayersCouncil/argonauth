@@ -4,7 +4,7 @@ import time
 import pytest
 from playwright.sync_api import Page, expect
 
-from .conftest import PASSWORD, sign_in, sign_out, sign_up, submit
+from .conftest import PASSWORD, pick_language, sign_in, sign_out, sign_up, submit
 
 
 def test_sign_up_verify_sign_in(page: Page, base_url, person, mail):
@@ -147,11 +147,62 @@ def test_reset_for_an_unknown_address_looks_the_same(page: Page, base_url, mail)
 
 def test_signed_out_visitor_picks_a_language(page: Page, base_url):
     page.goto(base_url + "/accounts/login/")
-    expect(page.locator(".lang button")).to_be_hidden()  # choosing is the action; there is no Change button
-    page.select_option("#lang-select", "fr")
-    expect(page.locator("html")).to_have_attribute("lang", "fr")
+    picker = page.locator(".lang")
+    expect(picker.locator("summary")).to_have_text(re.compile(r"^\s*Language\s+EN\s*$"))  # "Language" is for a screen reader
+    expect(picker.locator("button").first).to_be_hidden()  # closed until asked for
+    pick_language(page, "fr")  # choosing is the action; there is no Change button
     expect(page).to_have_url(re.compile(r"/accounts/login/"))
     expect(page.locator("main label[for=id_password]")).to_have_text("Mot de passe")
+    expect(picker.locator("summary")).to_contain_text("FR")
+    expect(picker.locator("button[aria-current]")).to_have_text("Français")
+
+
+def test_the_language_picker_closes_as_a_menu_does(page: Page, base_url):
+    page.goto(base_url + "/accounts/login/")
+    summary, choices = page.locator(".lang summary"), page.locator(".lang-choices")
+    summary.click()
+    expect(choices).to_be_visible()
+    # It hangs from the picker's right edge, inside the window
+    box, window = choices.bounding_box(), page.viewport_size
+    assert box["x"] >= 0 and box["x"] + box["width"] <= window["width"], box
+    page.keyboard.press("Escape")
+    expect(choices).to_be_hidden()
+    expect(summary).to_be_focused()
+    summary.click()
+    page.locator("main p.lede").click()  # anywhere else
+    expect(choices).to_be_hidden()
+    # By keyboard: opened with Enter, walked with Tab, and closed once the keyboard has left it
+    summary.focus()
+    page.keyboard.press("Enter")
+    expect(choices).to_be_visible()
+    page.keyboard.press("Tab")
+    expect(choices.locator("button").first).to_be_focused()
+    page.locator("#id_login").focus()
+    expect(choices).to_be_hidden()
+
+
+def test_signed_in_the_picker_changes_the_account_s_language(page: Page, base_url, member, elsewhere):
+    page.goto(base_url + "/accounts/email/")
+    pick_language(page, "de")
+    expect(page).to_have_url(re.compile(r"/accounts/email/$"))  # back on the page it was chosen on
+    expect(page.locator(".lang summary")).to_contain_text("DE")
+    # The account's, not this browser's: the profile's field has it, and so has another browser
+    page.goto(base_url + "/")
+    expect(page.locator("#id_language")).to_have_value("de")
+    sign_in(elsewhere, base_url, member.username, member.password)
+    expect(elsewhere.locator("html")).to_have_attribute("lang", "de")
+    # On a phone the header keeps its two rows: the picker ends the second, after the name
+    for width in (320, 360):
+        page.set_viewport_size({"width": width, "height": 740})
+        page.reload()
+        lang, name = page.locator(".lang summary").bounding_box(), page.locator(".top-user").bounding_box()
+        out, brand = page.locator(".top .sign-out").bounding_box(), page.locator(".top .brand").bounding_box()
+        middle = lambda box: box["y"] + box["height"] / 2  # noqa: E731
+        assert abs(middle(out) - middle(brand)) < 8 and abs(middle(lang) - middle(name)) < 8, (width, brand, out, name, lang)
+        assert middle(name) > middle(brand) + 10 and lang["x"] > name["x"] and lang["x"] + lang["width"] <= width, (width, name, lang)
+        page.locator(".lang summary").click()
+        box = page.locator(".lang-choices").bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= width, (width, box)
 
 
 # --- Second round of cases (the test-case sheet, ENT-12 onwards) --------------------

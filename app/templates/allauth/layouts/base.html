@@ -12,6 +12,7 @@
         <link rel="stylesheet" href="{% static 'tokens.css' %}">
         <link rel="stylesheet" href="{% static 'bars.css' %}">
         <link rel="stylesheet" href="{% static 'argonauth.css' %}">
+        <script src="{% static 'bars.js' %}" defer></script>
         <script src="{% static 'argonauth.js' %}" defer></script>
         {# Without JavaScript the site is not offered at all, rather than behaving differently (Ketura, 2026-11-22) #}
         {% block noscript_head %}<noscript><link rel="stylesheet" href="{% static 'nojs.css' %}"></noscript>{% endblock noscript_head %}

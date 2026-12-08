@@ -259,5 +259,5 @@ def test_changing_language_in_the_profile_takes_effect_and_is_told_to_apps():
 
 
 def test_signed_out_visitor_can_pick_a_language(client):
-    client.post("/i18n/setlang/", {"language": "pl", "next": "/accounts/login/"})
+    client.post("/language/", {"language": "pl", "next": "/accounts/login/"})
     assert '<html lang="pl">' in client.get("/accounts/login/").content.decode()

@@ -34,8 +34,8 @@ def test_header_and_footer_contents_sit_inside_a_bar_no_wider_than_the_site(clie
 
 def test_language_picker_acts_on_choice_with_no_change_button(client):
     body = client.get("/accounts/login/").content.decode()
-    assert re.search(r'<select id="lang-select" name="language" data-autosubmit translate="no">', body)
-    assert ">Change<" not in body
+    assert re.search(r'<button type="submit" name="language" value="fr" lang="fr" translate="no">Français</button>', body)
+    assert ">Change<" not in body and "<select" not in body  # each language is a button: tests/test_language_picker.py
 
 
 def test_staff_see_an_admin_dashboard_link_before_their_name():

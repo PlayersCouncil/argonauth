@@ -32,16 +32,74 @@
 .top a:not(.brand), .foot .bar a { font-size: var(--t-small); text-decoration: none; color: var(--text-dim); }
 .top a:not(.brand):hover, .foot .bar a:hover { color: var(--gold-hi); }
 .who a:not(.brand) { color: var(--gold); }
-.lang { display: flex; gap: .25rem; align-items: center; margin: 0; max-width: none; }
-.lang select { width: auto; padding: .2rem .4rem; margin: 0; font-size: var(--t-small); }
-.lang button { padding: .15rem .55rem; font-size: var(--t-small); }
+/* The language picker (a <details>): closed, a globe and two letters; opened, the list of
+   languages hangs below it, from its right edge. bars.js closes it. */
+.lang { position: relative; margin: 0; }
+.lang summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .2rem .5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: none;
+  font: 600 var(--t-small)/1.5 var(--font);
+  letter-spacing: .04em;
+  color: var(--text-dim);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.lang summary::-webkit-details-marker { display: none; }
+.lang summary::marker { content: ""; }
+.lang summary svg { flex: none; width: 1rem; height: 1rem; color: var(--gold); }
+.lang summary:hover, .lang[open] summary { color: var(--gold-hi); border-color: var(--gold); }
+.lang summary:focus-visible, .lang-choices button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 1px; }
+/* Said to a screen reader, which would otherwise hear two letters and no more */
+.lang-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lang-choices {
+  position: absolute;
+  top: calc(100% + .3rem);
+  right: 0;
+  z-index: 30;
+  min-width: 11rem;
+  max-width: none;
+  margin: 0;
+  padding: .25rem;
+  background: var(--menu);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .55);
+}
+.lang-choices button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: .4rem .7rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  box-shadow: none;
+  font: 400 var(--t-small)/1.5 var(--font);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--text);
+  cursor: pointer;
+}
+.lang-choices button:hover, .lang-choices button:focus-visible { background: var(--menu-hover); color: var(--gold-hi); }
+.lang-choices button[aria-current] { font-weight: 700; color: var(--gold); }
 .queue-link .count { display: inline-block; min-width: 1.3em; padding: 0 .35em; text-align: center; color: var(--field); background: var(--gold); border-radius: 999px; font-weight: 700; }
 /* On a phone: big enough to hit, and at 16px so that iOS does not zoom the page on tapping
    it. On any touch screen, so a phone held sideways and a tablet count too (M-16). */
-@media (max-width: 46rem), (pointer: coarse) { .lang select { font-size: 1rem; padding: .35rem .5rem; } }
-/* As wide as the language shown, not the longest one in the list, so that it fits beside
-   the title on a phone */
-@media (max-width: 46rem) { .lang select { max-width: 9rem; } }
+@media (max-width: 46rem), (pointer: coarse) {
+  /* Big enough to hit without making the header taller: the picker takes a finger's width
+     around what is drawn */
+  .lang summary { position: relative; }
+  .lang summary::before { content: ""; position: absolute; inset: -.55rem -.3rem; }
+  .lang-choices button { padding: .6rem .8rem; font-size: 1rem; }
+}
 
 /* --- U-45: a long display name must not push the header onto more lines ---------
    The name is cut short with an ellipsis (its full text is still in the page), the
@@ -53,13 +111,17 @@
 
 /* --- On a phone: two short rows, not four (M-20, M2-02) -----------------------------
    The title and Sign Out share the first row; the name (and a moderator's links) take
-   the second, whole. The dots between them go: when the row wrapped, a dot was left
-   dangling at the end of a line. */
+   the second, with the language picker at its end: the first row has no room for it in
+   every language. Signed out there is no second row, and the picker sits beside the
+   title. The dots between the links go: when the row wrapped, a dot was left dangling
+   at the end of a line. */
 @media (max-width: 46rem) {
   .top .bar { padding: .35rem 1rem; gap: .15rem .75rem; min-height: 0; }
   .top .brand { font-size: 1.05rem; }
   .top .sign-out { order: 1; }
-  .top .who { order: 2; flex-basis: 100%; gap: .2rem .9rem; }
+  /* All of its row but the picker's width, so it starts a row and the picker ends it */
+  .top .who { order: 2; flex: 1 1 calc(100% - 6rem); gap: .2rem .9rem; }
+  .top .who ~ .lang { order: 3; }
   .top .who .dot { display: none; }
   .top-user { max-width: 100%; }
 }

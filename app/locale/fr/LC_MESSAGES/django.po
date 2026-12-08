@@ -1128,14 +1128,14 @@ msgstr "Retour au site"
 msgid "Admin Dashboard"
 msgstr "Administration"
 
+#: templates/_topbar.html
+msgid "Language"
+msgstr "Langue"
+
 #: templates/_topbar.html templates/account/logout.html
 #: templates/idp/oidc/logout.html
 msgid "Sign Out"
 msgstr "Se déconnecter"
-
-#: templates/_topbar.html
-msgid "Language"
-msgstr "Langue"
 
 #: templates/account/account_inactive.html
 msgid "Account Switched Off"

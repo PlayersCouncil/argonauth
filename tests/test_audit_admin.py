@@ -46,7 +46,8 @@ def test_addresses_connected_logins_and_sessions_can_be_looked_at_and_nothing_mo
     assert browser.post(f"/admin/socialaccount/socialaccount/{login.pk}/delete/", {"post": "yes"}).status_code == 403
     address.refresh_from_db()
     assert not address.verified and SocialAccount.objects.filter(pk=login.pk).exists()
-    assert "detail" not in browser.get(f"/admin/socialaccount/socialaccount/{login.pk}/change/").content.decode()
+    page = browser.get(f"/admin/socialaccount/socialaccount/{login.pk}/change/").content.decode()
+    assert "detail" not in page.split('<div id="content"', 1)[1]  # the page itself: the header has a <details>, the language picker
 
 
 def test_an_admin_setting_someones_password_is_in_the_account_log_and_the_person_is_told():

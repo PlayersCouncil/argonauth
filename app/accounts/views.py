@@ -17,6 +17,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
+from django.views.i18n import set_language
 
 from allauth.account import views as allauth_account
 from allauth.account.adapter import get_adapter
@@ -27,7 +28,7 @@ from allauth.socialaccount.models import SocialAccount, SocialLogin
 
 from argonauth.ratelimit import address_key, allow, client_ip
 
-from . import codes, connect_existing, password_wait, username_requests, verification
+from . import codes, connect_existing, languages, password_wait, username_requests, verification
 from .forms import ConnectCodeForm, ConnectPasswordForm, ProfileForm, UsernameRequestForm
 
 CODE_PURPOSE = "connect-existing"
@@ -45,6 +46,21 @@ def profile(request):
     return render(
         request, "accounts/profile.html", {"form": form, "username_request": username_requests.pending_for(request.user)}
     )
+
+
+@require_POST
+def choose_language(request):
+    """The language picker in the header of every page. For this browser, by Django's own
+    view: its cookie, and back to the page the choice was made on (`next`, if it is on this
+    site). For someone signed in it is also a change to their account, the same one as the
+    Language field of the profile: it is what they see wherever they sign in, the other
+    Council sites are told, and the account log has it."""
+    response = set_language(request)
+    user, code = request.user, request.POST.get("language")
+    if user.is_authenticated and code != user.language and code in dict(languages.offered(user)):
+        user.language = code
+        user.save(update_fields=["language"])
+    return response
 
 
 @login_required

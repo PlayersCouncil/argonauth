@@ -80,7 +80,7 @@ urlpatterns = [
     path("", include("oidc.urls")),
     path("", include("links.urls")),
     path("", include("modqueue.urls")),
-    path("i18n/", include("django.conf.urls.i18n")),
+    path("language/", views.choose_language, name="choose_language"),
 ]
 
 if "allauth.socialaccount.providers.dummy" in settings.INSTALLED_APPS:

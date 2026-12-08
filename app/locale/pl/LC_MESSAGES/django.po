@@ -1125,14 +1125,14 @@ msgstr "Wróć do serwisu"
 msgid "Admin Dashboard"
 msgstr "Panel administracyjny"
 
+#: templates/_topbar.html
+msgid "Language"
+msgstr "Język"
+
 #: templates/_topbar.html templates/account/logout.html
 #: templates/idp/oidc/logout.html
 msgid "Sign Out"
 msgstr "Wyloguj się"
-
-#: templates/_topbar.html
-msgid "Language"
-msgstr "Język"
 
 #: templates/account/account_inactive.html
 msgid "Account Switched Off"

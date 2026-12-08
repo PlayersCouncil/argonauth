@@ -18,21 +18,29 @@
                 {% endif %}
                 <span class="top-user" translate="no">{{ user.display_name }}</span>
             </span>
-            <a class="sign-out" href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
-        {% else %}
-            {# Choosing a language is the action: there is no button #}
-            <form class="lang" action="{% url 'set_language' %}" method="post">
+        {% endif %}
+        {% comment %}
+            The language picker: closed, a globe and the two letters of the language in use; opened,
+            every language named in itself. Choosing one is the action. Signed in, that changes the
+            account's language, as the profile's Language field does (views.choose_language).
+        {% endcomment %}
+        {% language_picker as picker %}
+        <details class="lang">
+            <summary title="{% trans "Language" %}">
+                <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.4"/><ellipse cx="8" cy="8" rx="2.7" ry="6.4"/><path d="M1.6 8h12.8M2.6 4.6h10.8M2.6 11.4h10.8"/></svg>
+                <span class="lang-label">{% trans "Language" %}</span>
+                <span translate="no">{{ picker.short }}</span>
+            </summary>
+            <form class="lang-choices" action="{% url 'choose_language' %}" method="post">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <label class="visually-hidden" for="lang-select">{% trans "Language" %}</label>
-                <select id="lang-select" name="language" data-autosubmit translate="no">
-                    {% get_available_languages as languages %}
-                    {% for code, name in languages %}
-                        {# DevLang is for admins, who choose it in their profile #}
-                        {% if code != devlang %}<option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>{% endif %}
-                    {% endfor %}
-                </select>
+                {% for code, name in picker.languages %}
+                    <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" translate="no"{% if code == picker.current %} aria-current="true"{% endif %}>{{ name }}</button>
+                {% endfor %}
             </form>
+        </details>
+        {% if user.is_authenticated %}
+            <a class="sign-out" href="{% url 'account_logout' %}">{% trans "Sign Out" %}</a>
         {% endif %}
     </div>
 </header>
