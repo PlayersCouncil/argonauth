@@ -11,6 +11,7 @@ something convenient.
 """
 import os
 import re
+import tempfile
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -439,6 +440,12 @@ LINK_ROWS_ALWAYS_SHOWN = ["gemp"]
 # sentence is not shown.
 REDBOOK_URL = env("ARGONAUTH_REDBOOK_URL", "")
 
+# Where processes of this installation leave the locks they share. The site and its
+# scheduled jobs are two containers, and only one of them may be sending notices to the
+# other sites at a time (accounts/notices.py), so in Docker this is a volume both mount
+# (docker-compose.yml). Elsewhere the system's temporary folder serves.
+RUN_DIR = Path(env("ARGONAUTH_RUN_DIR", "") or tempfile.gettempdir())
+
 # --- Telling the other sites when an account changes (accounts/notices.py) ----
 # A site is told once it has both an address to call and a secret to call it with. These
 # are also the sites an app's client can belong to (`manage.py client save --site`): a
@@ -448,12 +455,13 @@ NOTIFY_RECEIVERS = {}
 for _site in NOTIFY_SITES:
     _url = env(f"ARGONAUTH_NOTIFY_URL_{_site.upper()}", "").strip().rstrip("/")
     _secret = env(f"ARGONAUTH_NOTIFY_SECRET_{_site.upper()}", "").strip()
-    if not _url and not _secret:
+    if not _url:
+        # Not called. A secret alone is what deploy/new-env.sh leaves ready for the day the
+        # site has an address to be called at.
         continue
-    if not (_url and _secret):
+    if not _secret:
         raise ImproperlyConfigured(
-            f"ARGONAUTH_NOTIFY_URL_{_site.upper()} and ARGONAUTH_NOTIFY_SECRET_{_site.upper()} go together: "
-            "set both, or neither."
+            f"ARGONAUTH_NOTIFY_URL_{_site.upper()} is set, so ARGONAUTH_NOTIFY_SECRET_{_site.upper()} must be too."
         )
     _parts = urlsplit(_url)
     if _parts.scheme not in ("https", "http") or not _parts.hostname:
@@ -505,15 +513,18 @@ for _site, _preset in _CLIENT_PRESETS.items():
         "client_id": env(f"{_prefix}_ID", _site).strip(),
         "secret": _secret,
         "redirect_uris": _redirects,
-        "post_logout_uris": env(f"{_prefix}_POST_LOGOUT_URI", "").replace(",", " ").split(),
+        # Left out: whatever is registered already is kept
+        "post_logout_uris": env(f"{_prefix}_POST_LOGOUT_URI", "").replace(",", " ").split() or None,
         "site": _site,
         **_preset,
     })
+if len({_client["client_id"] for _client in DECLARED_CLIENTS}) != len(DECLARED_CLIENTS):
+    raise ImproperlyConfigured("Two apps in docker/.env have the same ID (ARGONAUTH_CLIENT_<SITE>_ID): each needs its own.")
 
 # --- The first admin (accounts/first_admin.py) ----------------------------------
-# While no admin exists, the account named here is made one at start, and the container's
-# log gives the link at which its password is chosen. Once any admin exists these two are
-# never read again.
+# While the installation has no admin, the account named here is made at start, and the
+# container's log gives the link at which its password is chosen. With an admin in place
+# these two do nothing.
 FIRST_ADMIN = None
 _admin_username = env("ARGONAUTH_ADMIN_USERNAME", "").strip()
 _admin_email = env("ARGONAUTH_ADMIN_EMAIL", "").strip().lower()

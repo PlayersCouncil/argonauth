@@ -7,8 +7,9 @@ and the container's log gives a link at which its owner chooses one. The link wo
 For as long as no password has been chosen, every start prints a fresh link, so a link
 that was lost or ran out is replaced by restarting the container.
 
-Once the installation has an admin, the two lines are never acted on again: further admins
-are made with `manage.py create_admin`.
+With an admin in place the two lines do nothing: further admins are made with
+`manage.py create_admin`. They act again only if the installation is ever left with no
+admin at all, which is the situation they exist for.
 """
 from django.conf import settings
 from django.urls import reverse
@@ -33,17 +34,19 @@ def password_link(user):
 def ensure():
     """Make the first admin if there is none; returns the lines to print (none when there
     is nothing to say). Raises admins.Refused when docker/.env names an account that
-    cannot be made."""
+    cannot be made. An existing account of that name is never made an admin by this: it is
+    said, and the start goes on."""
     wanted = settings.FIRST_ADMIN
     if not wanted:
         return []
     named = User.objects.filter(username__iexact=wanted["username"]).first()
     if not User.objects.filter(is_staff=True).exists():
         if named is not None:
-            raise Refused(
-                f"ARGONAUTH_ADMIN_USERNAME names '{named.username}', which is already an account and not an admin. "
-                "Name another, or make it an admin by hand."
-            )
+            return [
+                f"This installation has no admin. ARGONAUTH_ADMIN_USERNAME names '{named.username}', which is",
+                "already an account and is not made an admin for that. Name another in docker/.env and",
+                "start again, or make one with: manage.py create_admin <username> <email>",
+            ]
         named = create_admin(wanted["username"], wanted["email"])
         opening = f"The first admin, '{named.username}', has been made."
     elif named is not None and named.is_staff and not named.has_usable_password() and named.last_login is None:
@@ -54,7 +57,8 @@ def ensure():
     return [
         "=" * 72,
         f"{opening} Choose its password at this address",
-        f"(it works once, and for {days} days):",
+        f"(it works once, and for {days} days). Until it is used, the address is as good as",
+        "the admin's password: keep this log to yourself.",
         "",
         f"    {password_link(named)}",
         "",

@@ -66,7 +66,6 @@ import queue
 import selectors
 import socket
 import ssl
-import tempfile
 import threading
 import time
 from contextlib import contextmanager
@@ -270,7 +269,7 @@ def _lock_file():
     mark = hashlib.sha256(
         f"{settings.BASE_DIR}\0{db.get('ENGINE')}\0{db.get('HOST')}\0{db.get('PORT')}\0{db.get('NAME')}".encode()
     ).hexdigest()[:16]
-    return Path(tempfile.gettempdir()) / f"argonauth-send-notices-{mark}.lock"
+    return settings.RUN_DIR / f"argonauth-send-notices-{mark}.lock"
 
 
 @contextmanager

@@ -393,9 +393,11 @@ def test_a_site_is_told_only_once_it_has_both_an_address_and_a_secret():
     assert nobody.stdout.strip() == "[]", nobody.stderr
     both = _receivers(ARGONAUTH_NOTIFY_URL_REDBOOK="https://redbook.example/api/argonauth/v1/", ARGONAUTH_NOTIFY_SECRET_REDBOOK="s" * 64)
     assert both.stdout.strip() == "['redbook']", both.stderr
-    for half in ({"ARGONAUTH_NOTIFY_URL_GEMP": "https://gemp.example/x"}, {"ARGONAUTH_NOTIFY_SECRET_GEMP": "s" * 64}):
-        refused = _receivers(**half)
-        assert refused.returncode and "go together" in refused.stderr
+    refused = _receivers(ARGONAUTH_NOTIFY_URL_GEMP="https://gemp.example/x")
+    assert refused.returncode and "ARGONAUTH_NOTIFY_SECRET_GEMP must be too" in refused.stderr
+    # A secret with no address is a site not called yet: what deploy/new-env.sh leaves ready
+    waiting = _receivers(ARGONAUTH_NOTIFY_SECRET_GEMP="s" * 64)
+    assert waiting.stdout.strip() == "[]", waiting.stderr
     assert "full http(s) address" in _receivers(ARGONAUTH_NOTIFY_URL_GEMP="gemp:8080", ARGONAUTH_NOTIFY_SECRET_GEMP="s" * 64).stderr
 
 

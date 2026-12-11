@@ -123,6 +123,22 @@ def test_a_declared_app_is_registered_then_left_alone_then_follows_a_changed_sec
     assert client.get_redirect_uris() == ["https://redbook.example.org/new/callback"]
 
 
+def test_what_a_declaration_leaves_out_is_kept_and_a_start_says_when_it_changed_something(secrets_folder, settings):
+    from allauth.idp.oidc.models import Client
+
+    from oidc.clients import save_client
+
+    save_client(client_id="redbook", name="RedBook", secret="r" * 40, redirect_uris=REDBOOK["redirect_uris"],
+                post_logout_uris=["https://redbook.example.org/bye"], site="redbook", system="", visible=REDBOOK["visible"])
+    settings.DECLARED_CLIENTS = [{**REDBOOK, "post_logout_uris": None}]
+    assert "app 'redbook' (RedBook): up to date" in prepare()
+    assert Client.objects.get(pk="redbook").get_post_logout_redirect_uris() == ["https://redbook.example.org/bye"]
+    settings.DECLARED_CLIENTS = [dict(REDBOOK)]
+    said = prepare()
+    assert "app 'redbook' (RedBook): updated\n" in said and "new secret" not in said
+    assert Client.objects.get(pk="redbook").get_post_logout_redirect_uris() == REDBOOK["post_logout_uris"]
+
+
 def test_an_app_that_is_not_declared_is_not_touched(secrets_folder, settings):
     from allauth.idp.oidc.models import Client
 
@@ -156,6 +172,11 @@ def test_docker_env_declares_an_app_by_its_redirect_address_and_secret():
     out = load(env, declared)
     assert out.stdout.strip() == "[('redbook', 'RedBook', 'redbook', ['https://redbook.example.org/login/callback'], ['https://redbook.example.org/'])]", out.stderr
     assert "'redbook-dev'" in load({**env, "ARGONAUTH_CLIENT_REDBOOK_ID": "redbook-dev"}, declared).stdout
+    # Left out, the after-sign-out address is whatever is registered already
+    del env["ARGONAUTH_CLIENT_REDBOOK_POST_LOGOUT_URI"]
+    assert "['https://redbook.example.org/login/callback'], None)]" in load(env, declared).stdout
+    twice = load({**env, "ARGONAUTH_CLIENT_GEMP_REDIRECT_URI": "https://gemp.example.org/cb", "ARGONAUTH_CLIENT_GEMP_ID": "redbook"})
+    assert twice.returncode != 0 and "same ID" in twice.stderr
 
 
 @pytest.mark.parametrize("change, said", [
@@ -215,7 +236,6 @@ def test_once_there_is_an_admin_the_two_lines_are_never_acted_on_again(secrets_f
 
 
 @pytest.mark.parametrize("wanted, said", [
-    ({"username": "frodo", "email": "other@example.org"}, "already an account and not an admin"),
     ({"username": "ketura", "email": "frodo@example.com"}, "already belongs to an account"),
     ({"username": "admin", "email": "ketura@example.org"}, r"ARGONAUTH_ADMIN_\*"),  # a reserved word
 ])
@@ -227,6 +247,33 @@ def test_a_first_admin_that_cannot_be_made_stops_the_start_and_says_why(secrets_
     settings.FIRST_ADMIN = wanted
     with pytest.raises(CommandError, match=said):
         prepare()
+    assert not User.objects.filter(is_staff=True).exists()
+
+
+def test_an_account_that_already_has_the_name_is_never_made_an_admin_and_the_site_still_starts(secrets_folder, settings):
+    from accounts.models import User
+
+    settings.LOCAL = True
+    make_user("frodo")
+    settings.FIRST_ADMIN = {"username": "Frodo", "email": "other@example.org"}
+    said = prepare()
+    assert "This installation has no admin" in said and "'frodo'" in said and "/password/reset/" not in said
+    assert not User.objects.filter(is_staff=True).exists()
+
+
+def test_the_two_lines_act_again_only_when_no_admin_is_left(secrets_folder, settings):
+    from accounts.models import User
+
+    settings.FIRST_ADMIN = {"username": "ketura", "email": "ketura@example.org"}
+    prepare()
+    first = User.objects.get(username="ketura")
+    first.set_password(PASSWORD)
+    first.save()
+    assert "first admin" not in prepare()
+    first.is_staff = first.is_superuser = False
+    first.save()
+    # Nobody can open the admin now, and the name is taken by an account that is not one
+    assert "This installation has no admin" in prepare()
     assert not User.objects.filter(is_staff=True).exists()
 
 
@@ -252,9 +299,13 @@ def test_the_compose_file_prepares_the_folders_and_runs_the_jobs():
     compose = (REPO / "docker" / "docker-compose.yml").read_text()
     init = compose[compose.index("\n  argonauth_init:"):compose.index("\n  argonauth:\n")]
     # The one container that starts as root can change who owns the two folders and nothing else
-    assert 'user: "0:0"' in init and "cap_add: [CHOWN, FOWNER]" in init
+    assert 'user: "0:0"' in init and "cap_add: [CHOWN, FOWNER, DAC_READ_SEARCH]" in init
     assert "network_mode: none" in init and "environment: {}" in init
-    assert "chown 10001:10001 /srv/static /srv/secrets" in init
+    assert "chown -R 10001:10001 /srv/static" in init and "chown 10001:10001 /srv/secrets" in init
+    # A key put back from a copy is handed over too; the backup passphrase stays root's
+    assert "! -name 'backup-passphrase*' -exec chown -h 10001:10001" in init
+    # The site and its jobs share the folder their one lock is in (accounts/notices.py)
+    assert compose.count("- run:/srv/run") == 2 and "ARGONAUTH_RUN_DIR: /srv/run" in compose
     app = compose[compose.index("\n  argonauth:\n"):compose.index("\n  argonauth_jobs:")]
     assert re.search(r"argonauth_init:\n\s+condition: service_completed_successfully", app)
     jobs = compose[compose.index("\n  argonauth_jobs:"):compose.index("\n  argonauth_db:")]

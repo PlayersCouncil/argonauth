@@ -5,7 +5,7 @@
 # git pull that changed anything in deploy/.
 #
 #     sudo /srv/argonauth/deploy/install.sh             install or update
-#     /srv/argonauth/deploy/install.sh --show           print what would be installed; changes nothing
+#     sudo /srv/argonauth/deploy/install.sh --show      print what would be installed; changes nothing
 #     sudo /srv/argonauth/deploy/install.sh --remove    take it all out again
 #
 # Everything is named after this checkout's instance (ARGONAUTH_INSTANCE in docker/.env)
@@ -69,6 +69,19 @@ case "${1:-}" in
     exit 0 ;;
 --remove)
     [ "$(id -u)" = 0 ] || { echo "install: run with sudo" >&2; exit 1; }
+    # Only what this checkout installed: a checkout whose docker/.env was copied from
+    # another's must not take the other's site off the web
+    refuse_if_instance_is_another_checkouts
+    if [ -e "$SITE_FILE" ] && ! grep -qxF "$MARK" "$SITE_FILE"; then
+        echo "install: $SITE_FILE was not written for this checkout; nothing removed:" >&2
+        sed -n '1p' "$SITE_FILE" | sed 's/^/install:     /' >&2
+        exit 1
+    fi
+    if [ -e "$CRON_FILE" ] && ! grep -q "^# Scheduled jobs of the Argonauth at $ROOT " "$CRON_FILE"; then
+        echo "install: $CRON_FILE belongs to another checkout; nothing removed:" >&2
+        sed -n '1p' "$CRON_FILE" | sed 's/^/install:     /' >&2
+        exit 1
+    fi
     rm -f "$CRON_FILE" "$LOGROTATE_FILE" "$SITE_LINK" "$SITE_FILE"
     echo "Removed $CRON_FILE, $LOGROTATE_FILE and the nginx site file for $HOST."
     echo "Left alone: $PASSPHRASE_FILE (the dumps in $ROOT/backups cannot be read without it)."
@@ -94,8 +107,9 @@ refuse_if_instance_is_another_checkouts
 command -v nginx >/dev/null 2>&1 || { echo "install: nginx is not installed on this machine (apt install nginx)" >&2; exit 1; }
 [ -d "$NGINX_DIR/sites-available" ] && [ -d "$NGINX_DIR/sites-enabled" ] || {
     echo "install: $NGINX_DIR/sites-available and sites-enabled are expected, as Debian and Ubuntu lay nginx out" >&2; exit 1; }
-RENDERED=$(mktemp)
-trap 'rm -f -- "$RENDERED"' EXIT
+WORK=$(mktemp -d)
+trap 'rm -rf -- "$WORK"' EXIT
+RENDERED="$WORK/site.conf"
 "$ROOT/deploy/nginx-conf.sh" > "$RENDERED"
 for snippet in "$(setting ARGONAUTH_NGINX_SSL_SNIPPET)" snippets/proxy.conf; do
     [ -r "$NGINX_DIR/$snippet" ] && continue
@@ -134,9 +148,8 @@ fi
 cp "$RENDERED" "$SITE_FILE"
 chmod 644 "$SITE_FILE"
 ln -sf "../sites-available/$HOST.conf" "$SITE_LINK"
-if ! nginx -t 2>"$RENDERED.test"; then
-    sed 's/^/install:     /' "$RENDERED.test" >&2
-    rm -f "$RENDERED.test"
+if ! nginx -t 2>"$WORK/nginx-test"; then
+    sed 's/^/install:     /' "$WORK/nginx-test" >&2
     if [ -n "$BEFORE" ]; then
         mv "$BEFORE" "$SITE_FILE"
         echo "install: nginx did not accept the new site file (above). The one from before is back in place" >&2
@@ -147,7 +160,6 @@ if ! nginx -t 2>"$RENDERED.test"; then
     echo "install: and nginx was not reloaded: it is serving what it served before. Nothing else was installed." >&2
     exit 1
 fi
-rm -f "$RENDERED.test"
 [ -z "$BEFORE" ] || rm -f "$BEFORE"
 systemctl reload nginx 2>/dev/null || nginx -s reload
 echo "nginx: installed $SITE_FILE, enabled it, and reloaded nginx."
@@ -163,13 +175,19 @@ fi
 chmod +x "$ROOT/deploy/backup.sh" "$ROOT/deploy/restore.sh"
 command -v gpg >/dev/null 2>&1 || { echo "install: gpg is not installed, and the dumps are encrypted with it (apt install gnupg)" >&2; exit 1; }
 mkdir -p "$(dirname "$PASSPHRASE_FILE")"
+# The folder it is in belongs to the app's container, which could put a link there in the
+# file's place: nothing below follows one
+if [ -L "$PASSPHRASE_FILE" ]; then
+    echo "install: $PASSPHRASE_FILE is a link, not a file. Something has replaced it: find out what before going on." >&2
+    exit 1
+fi
 if [ -s "$PASSPHRASE_FILE" ]; then
     echo "backup: $PASSPHRASE_FILE is already there; left as it is."
 else
     (umask 077; LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 64 > "$PASSPHRASE_FILE"; echo >> "$PASSPHRASE_FILE")
     echo "backup: made $PASSPHRASE_FILE, which the dumps are encrypted with."
 fi
-chown root:root "$PASSPHRASE_FILE" 2>/dev/null || true
+chown -h root:root "$PASSPHRASE_FILE" 2>/dev/null || true
 chmod 600 "$PASSPHRASE_FILE"
 if [ -n "$(setting ARGONAUTH_BACKUP_S3_URI)" ] && ! command -v s3cmd >/dev/null 2>&1; then
     if command -v apt-get >/dev/null 2>&1; then

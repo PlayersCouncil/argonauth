@@ -196,3 +196,35 @@ def test_a_storage_key_given_in_part_stops_the_backup_before_it_writes_anything(
     done = subprocess.run(["sh", str(host.root / "deploy" / "backup.sh")], env={"PATH": f"{host.bin}:{os.environ['PATH']}"}, capture_output=True, text=True)
     assert done.returncode == 1 and "go together" in done.stderr
     assert not (host.root / "backups").exists()
+
+
+# --- What the app's container could do to the folder the passphrase is in ---------------------------
+
+def test_a_link_where_the_passphrase_should_be_is_never_followed(host, tmp_path):
+    target = tmp_path / "somebody-elses-file"
+    target.write_text("precious\n")
+    target.chmod(0o644)
+    host.passphrase.parent.mkdir(parents=True)
+    host.passphrase.symlink_to(target)
+    refused = host.install()
+    assert refused.returncode == 1 and "is a link, not a file" in refused.stderr
+    assert target.read_text() == "precious\n" and target.stat().st_mode & 0o777 == 0o644
+    done = subprocess.run(["sh", str(host.root / "deploy" / "backup.sh")], env={"PATH": f"{host.bin}:{os.environ['PATH']}"}, capture_output=True, text=True)
+    assert done.returncode == 1 and "is a link" in done.stderr and not (host.root / "backups").exists()
+
+
+def test_remove_takes_out_only_what_this_checkout_installed(host, tmp_path):
+    assert host.install().returncode == 0
+    other = Host(tmp_path / "elsewhere", "argonauth", "auth.example.org")
+    other.nginx, other.site_file, other.site_link, other.cron, other.logrotate = host.nginx, host.site_file, host.site_link, host.cron, host.logrotate
+    refused = other.install("--remove")
+    if os.geteuid() == 0:
+        assert refused.returncode == 1 and "was not written for this checkout; nothing removed" in refused.stderr
+    else:
+        assert refused.returncode == 1  # not root: refused before anything is looked at
+    assert host.site_file.exists() and host.site_link.is_symlink() and host.cron.exists()
+    if os.geteuid() == 0:
+        removed = host.install("--remove")
+        assert removed.returncode == 0, removed.stderr
+        assert not host.site_file.exists() and not host.site_link.is_symlink() and not host.cron.exists()
+        assert host.passphrase.exists()  # the dumps already made cannot be read without it

@@ -170,14 +170,14 @@ block's site. One registered by command is given a site when it is named after o
 `--site none` takes it away). `client list` shows the site of each. Sign-ins to an app
 before it had its site do not count: those people count from their next sign-in there.
 
-A site is called once its block in `docker/.env` has both lines, the address of its
-receiving API and the secret the two sites share:
+A site is called once its block in `docker/.env` has the address of its receiving API,
+and with it the secret the two sites share:
 
     ARGONAUTH_NOTIFY_URL_REDBOOK=https://<RedBook>/api/argonauth/v1
     ARGONAUTH_NOTIFY_SECRET_REDBOOK=<the same value as RedBook's SSO_NOTIFY_SECRET>
 
-then `docker compose up -d`. The container refuses to start with one line of a pair and
-not the other, with an address that is not https, that has a name and password before the
+then `docker compose up -d`. The container refuses to start with an address and no
+secret, with an address that is not https, that has a name and password before the
 host or a `?` or `#` part, or with a secret under 32 characters. The secret must not be the
 site's client secret. A test copy of this site must never be given a live site's address:
 it would rename and sign out real people there.

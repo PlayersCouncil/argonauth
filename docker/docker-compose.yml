@@ -26,6 +26,9 @@
 #   static/     collected CSS/JS: written by the app at start, served by the web server in front
 #   secrets/    the token signing key, made at the first start. Keep a copy off the machine
 #
+# One Docker volume besides, "run", holds no data: it is where the site and its jobs keep
+# the lock that lets only one of them at a time send notices to the other sites.
+#
 # Everything is published on 127.0.0.1 only; a server puts a web server in front
 # (deploy/install.sh).
 #
@@ -52,9 +55,9 @@ x-logging: &logging
   driver: json-file
   options: { max-size: "10m", max-file: "3" }
 
-# What the three containers made from the app's image have in common. Each is handed only
-# the settings it needs, by name: the app never sees the database root password. A new
-# setting must be added here as well as to the .env examples.
+# What the three containers made from the app's image have in common. The settings are
+# handed over by name, so that the app's containers never see the database root password.
+# A new setting must be added here as well as to the .env examples.
 x-app: &app
   build:
     # The whole repository is what the image is built from (app/, requirements.txt), so
@@ -73,6 +76,7 @@ x-app: &app
     - no-new-privileges:true
   logging: *logging
   environment:
+    ARGONAUTH_RUN_DIR: /srv/run
     ARGONAUTH_INSTANCE: ${ARGONAUTH_INSTANCE:-}
     ARGONAUTH_LOCAL: ${ARGONAUTH_LOCAL:-}
     ARGONAUTH_DEBUG: ${ARGONAUTH_DEBUG:-}
@@ -142,20 +146,31 @@ x-app: &app
     GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
 
 services:
-  # Hands docker/static and docker/secrets to the app's unprivileged user, then exits. The
-  # one container that starts as root: it has no network, no settings, and no powers but
-  # changing who owns those two folders. Docker Desktop (Windows, macOS) ignores ownership
-  # on mounted folders, so there it changes nothing and nothing needs changing.
+  # Hands docker/static and docker/secrets, and what is in them, to the app's unprivileged
+  # user, then exits: also a key put back into secrets/ from a copy, which arrives owned by
+  # whoever copied it. The backup passphrase (deploy/install.sh) is left alone: it is
+  # root's, and the app has no business reading it. The one container that starts as root
+  # has no network, no settings, and no powers but looking into those two folders and
+  # changing who owns what is there. Docker Desktop (Windows, macOS) ignores ownership on
+  # mounted folders, so there it changes nothing and nothing needs changing.
   argonauth_init:
     <<: *app
     container_name: ${ARGONAUTH_INSTANCE:-argonauth}_init
     restart: "no"
     user: "0:0"
-    cap_add: [CHOWN, FOWNER]
+    cap_add: [CHOWN, FOWNER, DAC_READ_SEARCH]
     network_mode: none
     environment: {}
-    entrypoint: ["/bin/sh", "-c", "chown 10001:10001 /srv/static /srv/secrets 2>/dev/null; chmod 700 /srv/secrets 2>/dev/null; exit 0"]
-    volumes: &app_folders
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        chown -R 10001:10001 /srv/static 2>/dev/null;
+        chown 10001:10001 /srv/secrets 2>/dev/null;
+        chmod 700 /srv/secrets 2>/dev/null;
+        find /srv/secrets -mindepth 1 -maxdepth 1 ! -name 'backup-passphrase*' -exec chown -h 10001:10001 {} + 2>/dev/null;
+        exit 0
+    volumes:
       - type: bind
         source: ./static
         target: /srv/static
@@ -177,7 +192,18 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${ARGONAUTH_PORT}:8000"
-    volumes: *app_folders
+    volumes:
+      - type: bind
+        source: ./static
+        target: /srv/static
+        bind:
+          create_host_path: true
+      - type: bind
+        source: ./secrets
+        target: /srv/secrets
+        bind:
+          create_host_path: true
+      - run:/srv/run
     # Sized together with the password hasher and gunicorn's threads: app/argonauth/hashers.py
     # A cap, not a reservation: idle, the app uses 100 to 150 MB.
     mem_limit: 1g
@@ -204,6 +230,7 @@ services:
         source: ./secrets
         target: /srv/secrets
         read_only: true
+      - run:/srv/run
     # Idle it is a few MB; a job at work is one short-lived copy of the app
     mem_limit: 384m
     # "docker ps" says (unhealthy) when the scheduler has stopped looking at the clock
@@ -251,3 +278,7 @@ services:
     ports:
       - "127.0.0.1:${ARGONAUTH_MAIL_PORT:-1631}:8025"
     logging: *logging
+
+volumes:
+  # Locks shared by the site and its jobs. Nothing in it is worth keeping.
+  run:

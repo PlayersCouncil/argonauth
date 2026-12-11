@@ -20,7 +20,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libmariadb3 \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin argonauth \
-    && mkdir -p /srv/static && chown argonauth /srv/static
+    && mkdir -p /srv/static /srv/run && chown argonauth /srv/static /srv/run
 COPY --from=build /install /usr/local
 COPY app/ /srv/app/
 COPY docker/entrypoint.sh /srv/entrypoint.sh

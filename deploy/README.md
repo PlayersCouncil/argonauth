@@ -13,7 +13,9 @@ the admin's tasks.
   and an nginx snippet holding the server's `listen 443 ssl` and certificate lines for it.
   Also `snippets/proxy.conf`, the usual proxy headers; it must pass on `Host`,
   `X-Real-IP` and `X-Forwarded-Proto`.
-- **A mail account** the site can send from: its SMTP host, port, user and password. Check
+- **A mail account** the site can send from: its SMTP host, port, user and password. The
+  server must offer TLS (STARTTLS on port 587, or TLS outright on 465): mail is never sent
+  to a server in the clear. Check
   that the sending domain has DKIM and DMARC records, not only SPF. Without them,
   verification mail to Gmail and Outlook is likely to be binned, and no verification mail
   means no accounts.
@@ -48,8 +50,10 @@ uses it, and takes it out again if nginx does not accept it.
     sudo /srv/argonauth/deploy/install.sh
 
 **5. Choose the admin's password, and copy the secrets off the machine.** The container's
-log has the address at which the first admin chooses a password. Sign in, then switch on
-Two-Factor Authentication, which the admin pages require.
+log has the address at which the first admin chooses a password. Do it now: until the
+address is used it is as good as the admin's password, so the log is not something to
+paste anywhere. Then sign in and switch on Two-Factor Authentication, which the admin
+pages require.
 
     docker logs argonauth
 
@@ -69,7 +73,8 @@ secrets in the app's block of `docker/.env` (for RedBook, `SSO_CLIENT_SECRET` an
 
 `docker logs argonauth` ends with the reason. A setting in `docker/.env` that is missing
 or unsafe is named, as is an app or a first admin that could not be made. Correct the
-file and run `docker compose up -d` again; nothing is half-done by a failed start.
+file and run `docker compose up -d` again: every step of a start can be run any number of
+times, so one that stopped part-way is simply finished by the next.
 
 ## Upgrading
 
@@ -144,7 +149,7 @@ For a test copy in particular:
 
 ## What install.sh Puts On The Server
 
-`deploy/install.sh --show` prints all of it without changing anything, and
+`sudo deploy/install.sh --show` prints all of it without changing anything, and
 `sudo deploy/install.sh --remove` takes it out again.
 
 | File | What |

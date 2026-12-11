@@ -52,6 +52,12 @@ if [ -z "$KEEP_NUMBER" ] || [ "$KEEP_NUMBER" -lt 1 ]; then
 fi
 KEEP=$KEEP_NUMBER
 ENCRYPTED=
+# The folder the passphrase is in belongs to the app's container. A file put there by
+# anyone but the user running this is not the passphrase install.sh made.
+if [ -L "$PASSPHRASE_FILE" ] || { [ -e "$PASSPHRASE_FILE" ] && ! [ -O "$PASSPHRASE_FILE" ]; }; then
+    echo "backup: $PASSPHRASE_FILE is a link, or is not this user's own file. Something has replaced it; nothing done" >&2
+    exit 1
+fi
 if [ -s "$PASSPHRASE_FILE" ]; then
     command -v gpg >/dev/null 2>&1 || { echo "backup: $PASSPHRASE_FILE is there but gpg is not installed; nothing done" >&2; exit 1; }
     ENCRYPTED=1
