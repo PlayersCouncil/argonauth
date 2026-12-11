@@ -2,7 +2,7 @@
 
     docker exec argonauth python manage.py end_all_sessions --yes
 
-For after a secret key has leaked (deploy/README.md, "Changing The Secret Keys"), or
+For after a secret key has leaked (docs/OPERATIONS.md, "Changing The Secret Keys"), or
 anything else that means no session open now can be trusted. Deletes every signed-in
 session (and the "where you're signed in" list), every token issued to an app, and every
 recognised browser (accounts/recognised.py). People

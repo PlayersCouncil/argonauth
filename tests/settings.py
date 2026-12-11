@@ -10,7 +10,7 @@ os.environ.setdefault("ARGONAUTH_LOCAL", "1")
 os.environ.setdefault("ARGONAUTH_SITE_URL", "http://testserver")
 os.environ.setdefault("ARGONAUTH_SECRET_KEY", "test-only")
 os.environ.setdefault("ARGONAUTH_DB_ENGINE", "sqlite")
-os.environ.setdefault("ARGONAUTH_EMAIL_HOST", "unused")
+os.environ.setdefault("ARGONAUTH_EMAIL_URL", "smtp://unused")
 
 from argonauth.settings import *  # noqa: E402,F401,F403
 

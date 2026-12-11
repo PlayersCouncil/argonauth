@@ -36,7 +36,7 @@ How a call is made:
   request: one thread, never one per change. Only one sender runs at a time on the machine
   (a lock on a file, which the system lets go of if its holder dies), whether it is a web
   process's or the `send_notices` job's. A management command waits for its sender before
-  it exits, so its changes do not wait for cron.
+  it exits, so its changes do not wait for the next scheduled run.
 - Each site has a lane of its own: one call at a time to each, all sites at once, so one
   site's slowness never delays another's calls. At each site the calls that end sessions go
   first (erased, disabled, signed-out, then password, then claims and links), and none waits
@@ -45,7 +45,7 @@ How a call is made:
 - A call takes at most TIMEOUT seconds in all, however slowly the other end answers. Only
   the status of the answer is read, never its body; nothing is unpacked.
 - A site that does not answer, or answers 5xx or 429, is tried again later (`send_notices`,
-  from cron): after 1, 5 and 15 minutes, 1, 3, 6 and 12 hours, then twice a day for a week.
+  from the jobs container): after 1, 5 and 15 minutes, 1, 3, 6 and 12 hours, then twice a day for a week.
   Then it is given up and logged as an error; the site learns at the person's next sign-in.
 - Any other answer ends it. 2xx is done. 404, 405 and 501 mean the site has not built that
   call (the last three are optional). A redirect is not followed. A redirect, or anything
@@ -90,7 +90,7 @@ TIMEOUT = 10  # seconds one call may take in all: connecting, sending, and the f
 LEASE = 120  # seconds a notice is spoken for while its call is being made (more than TIMEOUT)
 NOT_BUILT = (404, 405, 501)
 MOST_READ = 16 * 1024  # bytes of an answer read at most, looking for its status line
-LOCK_WAIT = 120  # seconds a sender waits for another to finish before leaving it to cron
+LOCK_WAIT = 120  # seconds a sender waits for another to finish before leaving it to the next scheduled run
 EXIT_WAIT = 60  # seconds a process that is ending waits for its sender
 
 

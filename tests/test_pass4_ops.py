@@ -378,10 +378,10 @@ def _load(env, show):
 
 
 SERVER = {"ARGONAUTH_SITE_URL": "https://auth.example.org", "ARGONAUTH_SECRET_KEY": "x" * 64, "ARGONAUTH_MFA_KEY": "m" * 64,
-          "ARGONAUTH_DB_PASSWORD": "pw", "ARGONAUTH_EMAIL_HOST": "smtp.example.org",
+          "ARGONAUTH_DB_PASSWORD": "pw", "ARGONAUTH_EMAIL_URL": "smtp://smtp.example.org",
           "ARGONAUTH_EMAIL_FROM": "Accounts <accounts@example.org>", "ARGONAUTH_CONTACT_EMAIL": "help@example.org"}
 LOCAL = {"ARGONAUTH_LOCAL": "1", "ARGONAUTH_SITE_URL": "http://localhost:1630", "ARGONAUTH_SECRET_KEY": "x",
-         "ARGONAUTH_DB_ENGINE": "sqlite", "ARGONAUTH_EMAIL_HOST": "mailpit"}
+         "ARGONAUTH_DB_ENGINE": "sqlite", "ARGONAUTH_EMAIL_URL": "smtp://mailpit:1025"}
 
 
 @pytest.mark.parametrize("name", ["ARGONAUTH_EMAIL_FROM", "ARGONAUTH_CONTACT_EMAIL"])
@@ -422,7 +422,7 @@ def test_the_local_example_works_as_copied_and_offers_the_local_sites():
         found = re.match(r"(ARGONAUTH_[A-Z_]+)=(\S*)", line)
         if found and f"{found.group(1)}: ${{{found.group(1)}:-}}" in compose:
             values[found.group(1)] = found.group(2)
-    env = {**values, "ARGONAUTH_DB_ENGINE": "sqlite", "ARGONAUTH_EMAIL_HOST": "mailpit"}
+    env = {**values, "ARGONAUTH_DB_ENGINE": "sqlite", "ARGONAUTH_EMAIL_URL": "smtp://mailpit:1025"}
     out = _load(env, "([(a['label'], a['url']) for a in s.APP_LINKS], s.REDBOOK_URL, s.CONTACT_EMAIL)")
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == str(([("GEMP", "http://localhost:17001/gemp-lotr/"), ("RedBook", "http://localhost:1300/"),

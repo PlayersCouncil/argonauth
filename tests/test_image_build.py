@@ -1,7 +1,9 @@
 """Where the image is built from. The Dockerfile lives in docker/ beside the compose file,
 but is built with the repository's root as its context: these pin the three things that
 must agree for `docker compose up --build` to work (the compose file, the Dockerfile's
-COPY paths, and the ignore file at the context's root)."""
+COPY paths, and the ignore file at the context's root). The site, its jobs and the folder
+preparation are three containers of the one image, so the build is said once, in what
+they share."""
 import re
 from pathlib import Path
 
@@ -11,7 +13,7 @@ COMPOSE = REPO / "docker" / "docker-compose.yml"
 
 def _build():
     """(the context folder, the Dockerfile) as docker/docker-compose.yml names them."""
-    block = re.search(r"\n  argonauth:\n    build:\n(?:\s*#.*\n)*\s*context: (\S+)\n\s*dockerfile: (\S+)\n", COMPOSE.read_text())
+    block = re.search(r"\nx-app: &app\n  build:\n(?:\s*#.*\n)*\s*context: (\S+)\n\s*dockerfile: (\S+)\n", COMPOSE.read_text())
     assert block, "docker-compose.yml no longer says where the image is built from"
     context = (COMPOSE.parent / block.group(1)).resolve()
     return context, context / block.group(2)

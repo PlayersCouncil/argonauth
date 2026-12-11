@@ -4,8 +4,7 @@
 #
 #     sudo /srv/argonauth/deploy/restore.sh /srv/argonauth/backups/argonauth-2026-12-01T0330Z.sql.gz
 #
-# An encrypted dump (.sql.gz.gpg) is decrypted with ARGONAUTH_BACKUP_PASSPHRASE_FILE
-# from docker/.env.
+# An encrypted dump (.sql.gz.gpg) is decrypted with docker/secrets/backup-passphrase.
 #
 # The dump is decrypted and checked first, into a root-only file beside the backups: if
 # it cannot be decrypted (a wrong passphrase), is not a whole gzip file, does not look
@@ -22,9 +21,9 @@
 # session that was signed out, or belonged to a password since changed, must not come
 # back to life with a restore.
 #
-# This REPLACES the database. Stop the app first (docker compose stop argonauth),
-# restore, then start it again. To rehearse without touching the real database,
-# see deploy/README.md, "Rehearsing a restore".
+# This REPLACES the database. Stop the site and its jobs first
+# (docker compose stop argonauth argonauth_jobs), restore, then start them again. To rehearse without touching the real database,
+# see docs/OPERATIONS.md, "Rehearsing A Restore".
 #
 # Everything done since the dump was made is undone, including what people were promised
 # would stay done: an erased account is back, a changed password is the old one again, a
@@ -40,9 +39,15 @@ DUMP=${1:?usage: restore.sh <dump.sql.gz or dump.sql.gz.gpg>}
 CONTAINER=${ARGONAUTH_DB_CONTAINER:-$DB}
 [ "$CONTAINER" != "$DB" ] || refuse_if_instance_is_another_checkouts
 
-if docker ps --format '{{.Names}}' | grep -qx "$APP" && [ "$CONTAINER" = "$DB" ]; then
-    echo "restore: the app container is running. Stop it first:  docker compose stop argonauth" >&2
-    exit 1
+# Neither the site nor its scheduled jobs may be using the database while it is replaced
+if [ "$CONTAINER" = "$DB" ]; then
+    for running in "$APP" "${APP}_jobs"; do
+        if docker ps --format '{{.Names}}' | grep -qx "$running"; then
+            echo "restore: the container $running is running. Stop the site and its jobs first:" >&2
+            echo "restore:     cd $ROOT/docker && docker compose stop argonauth argonauth_jobs" >&2
+            exit 1
+        fi
+    done
 fi
 ERASURES="$ROOT/docker/secrets/erasures.log"
 DATABASE=$(setting MARIADB_DATABASE argonauth)
@@ -58,8 +63,7 @@ PLAIN="$WORK/dump.sql.gz"
 unchanged() { echo "restore: $1" >&2; echo "restore: nothing was changed." >&2; exit 1; }
 case "$DUMP" in
 *.gpg)
-    PASSPHRASE_FILE=$(setting ARGONAUTH_BACKUP_PASSPHRASE_FILE)
-    [ -s "$PASSPHRASE_FILE" ] || unchanged "$DUMP is encrypted and ARGONAUTH_BACKUP_PASSPHRASE_FILE is not set or not readable"
+    [ -s "$PASSPHRASE_FILE" ] || unchanged "$DUMP is encrypted and $PASSPHRASE_FILE, which it is decrypted with, is not there"
     gpg --batch --quiet --pinentry-mode loopback --decrypt --passphrase-file "$PASSPHRASE_FILE" --output "$PLAIN" "$DUMP" \
         || unchanged "$DUMP could not be decrypted with $PASSPHRASE_FILE (the wrong passphrase, or a damaged file)"
     ;;
@@ -130,7 +134,7 @@ cat <<WARNING
     restore: Everybody is signed out.
     restore:
     restore: Afterwards this lists the erasures to make again. The other changes cannot
-    restore: be listed: tell people (deploy/README.md, "Restoring").
+    restore: be listed: tell people (docs/OPERATIONS.md, "Restoring").
 
 WARNING
 printf 'Type restore to go ahead: '
@@ -163,7 +167,7 @@ done
 echo "restore: done; nobody is signed in."
 
 if [ "$CONTAINER" != "$DB" ]; then
-    # A rehearsal (deploy/README.md, "Rehearsing a restore"): nothing below is for it
+    # A rehearsal (docs/OPERATIONS.md, "Rehearsing A Restore"): nothing below is for it
     echo "restore: this was into $CONTAINER, not this instance's database ($DB): the steps that"
     echo "restore: follow a real restore (migrations, erasures, the second-factor key) do not apply."
     exit 0
@@ -208,7 +212,7 @@ if [ -r "$ERASURES" ]; then
 else
     echo
     echo "restore: 2. $ERASURES is missing, so the erasures made since the dump cannot be listed."
-    echo "restore: Check the admin's account log and the requests you answered (deploy/README.md, \"Restoring\")."
+    echo "restore: Check the admin's account log and the requests you answered (docs/OPERATIONS.md, \"Restoring\")."
 fi
 # Second factors in the dump are sealed under the ARGONAUTH_MFA_KEY in force when it was made
 echo
@@ -216,13 +220,13 @@ echo "restore: 3. If ARGONAUTH_MFA_KEY has been changed since this dump was made
 echo "restore: cannot read the restored rows. Before starting the app, put the key that was in force"
 echo "restore: then into ARGONAUTH_MFA_KEY_OLD in docker/.env, run"
 echo "restore:     cd $ROOT/docker && docker compose run --rm argonauth python manage.py reencrypt_second_factors"
-echo "restore: (it must say 0 unreadable), and empty ARGONAUTH_MFA_KEY_OLD again (deploy/README.md, \"Restoring\")."
+echo "restore: (it must say 0 unreadable), and empty ARGONAUTH_MFA_KEY_OLD again (docs/OPERATIONS.md, \"Restoring\")."
 echo
 echo "restore: 4. Start the app:  cd $ROOT/docker && docker compose up -d"
 echo
 # The other sites (GEMP, RedBook) were told of the changes this restore has undone
 echo "restore: 5. Once the app is up, tell the other sites how each account they know stands now:"
 echo "restore:     docker exec $APP python manage.py send_notices --tell-again"
-echo "restore: (deploy/README.md, \"Restoring\": what they were told since the dump is otherwise kept there.)"
+echo "restore: (docs/OPERATIONS.md, \"Restoring\": what they were told since the dump is otherwise kept there.)"
 echo
 

@@ -1,8 +1,8 @@
 # Argonauth at @HOST@ (instance "@INSTANCE@", checkout @ROOT@).
 # The app container publishes 127.0.0.1:@PORT@ (ARGONAUTH_PORT in @ROOT@/docker/.env).
 #
-# Written by @ROOT@/deploy/nginx-conf.sh from deploy/nginx/site.conf.template:
-# change the template and run that again, not this file. Install: deploy/README.md, "nginx".
+# Written by @ROOT@/deploy/install.sh from deploy/nginx/site.conf.template:
+# change the template and run that again, not this file.
 #
 # The app is told the visitor's address in X-Real-IP (snippets/proxy.conf) and
 # believes that header, so it must never be reachable except through here.

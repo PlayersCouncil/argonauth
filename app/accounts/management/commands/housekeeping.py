@@ -1,4 +1,4 @@
-"""Daily tidying, run by host cron (deploy/README.md). Nothing here changes
+"""Daily tidying, run by the jobs container (app/jobs.py). Nothing here changes
 what anyone can do; it removes rows that have already stopped meaning anything."""
 from datetime import timedelta
 

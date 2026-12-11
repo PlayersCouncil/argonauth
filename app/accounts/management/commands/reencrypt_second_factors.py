@@ -3,7 +3,7 @@
     docker exec argonauth python manage.py reencrypt_second_factors
 
 Run after changing ARGONAUTH_MFA_KEY (with the old key in ARGONAUTH_MFA_KEY_OLD), so that
-the old key can then be removed: deploy/README.md, "Changing The Secret Keys". It also
+the old key can then be removed: docs/OPERATIONS.md, "Changing The Secret Keys". It also
 encrypts any row still stored in the clear, and moves rows written under the old
 SECRET_KEY-derived key onto the key of their own. Safe to run again: a row already
 current is left alone. Exits with an error if any row could not be read, and names it.

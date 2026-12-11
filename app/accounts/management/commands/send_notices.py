@@ -1,7 +1,7 @@
 """Make the calls to the Council's other sites that are due (accounts/notices.py).
 
 A change to an account is told to the other sites as it happens; this is for the calls
-that did not get through then. Run every few minutes by host cron (deploy/README.md). Only
+that did not get through then. Run every five minutes by the jobs container (app/jobs.py). Only
 one sender runs at a time: if another is at work (a web process's, or an earlier run that
 has not finished), this run leaves it to that one and says so.
 

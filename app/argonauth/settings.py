@@ -13,7 +13,7 @@ import os
 import re
 from datetime import timedelta
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -74,8 +74,8 @@ if _site.scheme not in ("http", "https") or not _site.hostname or _site.path:
 HTTPS = _site.scheme == "https"
 if not LOCAL and not HTTPS:
     raise ImproperlyConfigured("ARGONAUTH_SITE_URL must be https unless ARGONAUTH_LOCAL=1")
-# Local mode stops trusting the proxy's word for a visitor's address, sends mail without
-# TLS, and allows the stand-in login provider and the seeded admin with its published
+# Local mode stops trusting the proxy's word for a visitor's address, speaks to a mail
+# catcher without TLS, and allows the stand-in login provider and the seeded admin with its published
 # password. It is for a machine only its owner can reach, so it is refused for any
 # address that is not this machine's own (audit R-08).
 _LOCAL_NAMES = ("localhost", "127.0.0.1", "::1", "testserver")
@@ -421,9 +421,9 @@ IDP_OIDC_ID_TOKEN_EXPIRES_IN = 300
 # keep their own session and never call back. Ten minutes covers that.
 IDP_OIDC_ACCESS_TOKEN_EXPIRES_IN = 600
 IDP_OIDC_ACCESS_TOKEN_FORMAT = "opaque"
-# The key that signs ID tokens. A file in the mounted secrets folder, made once
-# by `manage.py generate_signing_key` and backed up by hand. Empty here means
-# no key yet: the container entrypoint refuses to serve until there is one.
+# The key that signs ID tokens. A file in the mounted secrets folder, made at an
+# installation's first start (`manage.py prepare`) and copied off the machine by hand.
+# Empty here means no key yet: nothing serves until `prepare` has made one.
 SIGNING_KEY_FILE = Path(env("ARGONAUTH_SIGNING_KEY_FILE", "/srv/secrets/oidc_signing_key.pem"))
 IDP_OIDC_PRIVATE_KEY = SIGNING_KEY_FILE.read_text() if SIGNING_KEY_FILE.is_file() else ""
 
@@ -476,6 +476,51 @@ for _site in NOTIFY_SITES:
             "(openssl rand -hex 32)."
         )
     NOTIFY_RECEIVERS[_site] = {"url": _url, "secret": _secret}
+
+# --- The apps that sign people in here, as docker/.env declares them (oidc/declared.py) ---
+# GEMP and RedBook are each declared by a redirect address and a secret, and registered
+# (or brought up to date) at every start, so that docker/.env is the one place an
+# installation's apps are written down. What an app may assert and see is the same in
+# every installation, so it is fixed here and not asked for. An app left undeclared is not
+# touched: one registered by `manage.py client save` stays as that command left it.
+_CLIENT_PRESETS = {
+    "gemp": {"name": "GEMP", "system": "gemp", "visible": {"gemp": "all"}},
+    "redbook": {"name": "RedBook", "system": "", "visible": {"tlhh": "all", "cc": "all", "gemp": "primary"}},
+}
+DECLARED_CLIENTS = []
+for _site, _preset in _CLIENT_PRESETS.items():
+    _prefix = f"ARGONAUTH_CLIENT_{_site.upper()}"
+    _redirects = env(f"{_prefix}_REDIRECT_URI", "").replace(",", " ").split()
+    _secret = env(f"{_prefix}_SECRET", "").strip()
+    if not _redirects:
+        # Not declared. A secret alone is what deploy/new-env.sh leaves ready for later.
+        continue
+    if not _secret:
+        raise ImproperlyConfigured(f"{_prefix}_REDIRECT_URI is set, so {_prefix}_SECRET must be too.")
+    if not LOCAL and len(_secret) < 32:
+        raise ImproperlyConfigured(f"{_prefix}_SECRET must be at least 32 characters (openssl rand -hex 32).")
+    if _secret == NOTIFY_RECEIVERS.get(_site, {}).get("secret"):
+        raise ImproperlyConfigured(f"{_prefix}_SECRET and ARGONAUTH_NOTIFY_SECRET_{_site.upper()} must be two different values.")
+    DECLARED_CLIENTS.append({
+        "client_id": env(f"{_prefix}_ID", _site).strip(),
+        "secret": _secret,
+        "redirect_uris": _redirects,
+        "post_logout_uris": env(f"{_prefix}_POST_LOGOUT_URI", "").replace(",", " ").split(),
+        "site": _site,
+        **_preset,
+    })
+
+# --- The first admin (accounts/first_admin.py) ----------------------------------
+# While no admin exists, the account named here is made one at start, and the container's
+# log gives the link at which its password is chosen. Once any admin exists these two are
+# never read again.
+FIRST_ADMIN = None
+_admin_username = env("ARGONAUTH_ADMIN_USERNAME", "").strip()
+_admin_email = env("ARGONAUTH_ADMIN_EMAIL", "").strip().lower()
+if _admin_username or _admin_email:
+    if not (_admin_username and _admin_email):
+        raise ImproperlyConfigured("ARGONAUTH_ADMIN_USERNAME and ARGONAUTH_ADMIN_EMAIL go together: set both, or neither.")
+    FIRST_ADMIN = {"username": _admin_username, "email": _admin_email}
 
 # --- Limits on the apps' own servers (token endpoint and Link API) -------------
 # Each is (limit, period in seconds); the numbers come from docker/.env, a minute each.
@@ -588,11 +633,39 @@ if HTTPS:
     SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60
 
 # --- Email -------------------------------------------------------------------
-EMAIL_HOST = env_required("ARGONAUTH_EMAIL_HOST")
-EMAIL_PORT = int(env("ARGONAUTH_EMAIL_PORT", "587"))
-EMAIL_HOST_USER = env("ARGONAUTH_EMAIL_USER", "")
-EMAIL_HOST_PASSWORD = env("ARGONAUTH_EMAIL_PASSWORD", "")
-EMAIL_USE_TLS = env_bool("ARGONAUTH_EMAIL_TLS", default=not LOCAL)
+# One address for the mail server: smtp://user:password@host:587, or smtps:// for a server
+# that speaks TLS from the first byte (port 465). Characters in the user name or password
+# that mean something in an address (@ : / ? # %) are percent-encoded.
+def _mail_server(url):
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:
+        parts = port = None
+    if (
+        parts is None or parts.scheme not in ("smtp", "smtps") or not parts.hostname
+        or parts.path.strip("/") or parts.query or parts.fragment
+    ):
+        raise ImproperlyConfigured(
+            "ARGONAUTH_EMAIL_URL must look like smtp://user:password@host:587 (smtps:// for port 465), with any "
+            "@ : / ? # % in the user name or password percent-encoded"
+        )
+    return {
+        "host": parts.hostname,
+        "port": port or (465 if parts.scheme == "smtps" else 587),
+        "user": unquote(parts.username or ""),
+        "password": unquote(parts.password or ""),
+        "implicit_tls": parts.scheme == "smtps",
+    }
+
+
+_mail = _mail_server(env_required("ARGONAUTH_EMAIL_URL"))
+EMAIL_HOST, EMAIL_PORT = _mail["host"], _mail["port"]
+EMAIL_HOST_USER, EMAIL_HOST_PASSWORD = _mail["user"], _mail["password"]
+EMAIL_USE_SSL = _mail["implicit_tls"]
+# smtp:// upgrades the connection with STARTTLS before anything is sent. The one exception
+# is a dev machine's mail catcher, which is given no password and speaks no TLS.
+EMAIL_USE_TLS = not EMAIL_USE_SSL and not (LOCAL and not EMAIL_HOST_PASSWORD)
 EMAIL_TIMEOUT = 15
 # The sender of every email
 DEFAULT_FROM_EMAIL = env_required_on_a_server(
@@ -718,7 +791,7 @@ if SECOND_FACTOR_PLAINTEXT_ACCEPTED and not LOCAL:
     raise ImproperlyConfigured("ARGONAUTH_MFA_ACCEPT_PLAINTEXT is for local development only")
 
 # The signing key before the current one, for a while after the signing key is changed
-# (deploy/README.md, "Changing The Signing Key"): a file beside the current key that is
+# (docs/OPERATIONS.md, "Changing The Signing Key"): a file beside the current key that is
 # there only during the change. While it is there it is published in the key set
 # (/.well-known/jwks.json) and still verifies what it signed, the ID tokens apps send back
 # when someone signs out among them; it never signs anything. Tokens are always signed with
@@ -739,7 +812,7 @@ if IDP_OIDC_PRIVATE_KEY and SIGNING_KEY_OLD_FILE.is_file():
         raise ImproperlyConfigured(
             f"{SIGNING_KEY_OLD_FILE} is not a private key without a passphrase. It must be the previous "
             f"signing key file as it was (copied from {SIGNING_KEY_FILE.name} before the new key was made), "
-            "or be removed (deploy/README.md, \"Changing The Signing Key\")"
+            "or be removed (docs/OPERATIONS.md, \"Changing The Signing Key\")"
         ) from None
     IDP_OIDC_PRIVATE_KEYS = [
         {"pem": IDP_OIDC_PRIVATE_KEY, "issued_at": "2000-01-01T00:00:00+00:00"},

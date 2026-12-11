@@ -149,7 +149,7 @@ def test_a_second_factor_stored_in_the_clear_is_encrypted_when_it_is_next_used(s
 
 
 def test_after_the_runbook_for_a_leak_the_leaked_keys_open_nothing(settings):
-    """deploy/README.md, "After a leak": new secret key with no old one kept; new second-factor
+    """docs/OPERATIONS.md, "After a leak": new secret key with no old one kept; new second-factor
     key with the old one kept only for the re-encryption; then the old one removed."""
     frodo = make_user()
     totp.TOTP.activate(frodo, SECRET)

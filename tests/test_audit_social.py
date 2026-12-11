@@ -167,7 +167,7 @@ def test_pkce_is_used_toward_discord_and_google():
 
     env = {"PATH": "/usr/bin:/bin", "DJANGO_SETTINGS_MODULE": "argonauth.settings", "ARGONAUTH_LOCAL": "1",
            "ARGONAUTH_SITE_URL": "http://localhost", "ARGONAUTH_SECRET_KEY": "x", "ARGONAUTH_DB_ENGINE": "sqlite",
-           "ARGONAUTH_EMAIL_HOST": "unused", "DISCORD_CLIENT_ID": "d", "DISCORD_CLIENT_SECRET": "s",
+           "ARGONAUTH_EMAIL_URL": "smtp://unused", "DISCORD_CLIENT_ID": "d", "DISCORD_CLIENT_SECRET": "s",
            "GOOGLE_CLIENT_ID": "g", "GOOGLE_CLIENT_SECRET": "s"}
     out = subprocess.run(
         [sys.executable, "-c", "from argonauth import settings as s; print([p['OAUTH_PKCE_ENABLED'] for p in s.SOCIALACCOUNT_PROVIDERS.values()])"],

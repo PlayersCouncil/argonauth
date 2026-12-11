@@ -15,7 +15,7 @@ decided before that, exactly as before: the day's allowance per network, the two
 per recipient and the one-a-minute Send Again are all counted in the request.
 
 What is not deferred:
-- Anything sent outside a request (management commands, cron, the notices' own threads):
+- Anything sent outside a request (management commands, the scheduled jobs, the notices' own threads):
   sent at once, in place, so that a command has sent its mail before it exits, and a
   failure is raised to it as before.
 - A backend that does its work in this process (memory, the console, a file): sent at once,

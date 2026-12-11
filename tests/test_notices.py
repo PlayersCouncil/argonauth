@@ -410,7 +410,7 @@ def test_a_server_calls_only_over_https_and_with_a_long_secret():
     assert local.stdout.strip() == "['redbook']", local.stderr
 
 
-def test_the_examples_the_compose_file_and_cron_all_carry_it():
+def test_the_examples_the_compose_file_and_the_jobs_all_carry_it():
     compose = (REPO / "docker" / "docker-compose.yml").read_text()
     for site in ("GEMP", "REDBOOK", "WIKI", "FORUM"):
         for name in (f"ARGONAUTH_NOTIFY_URL_{site}", f"ARGONAUTH_NOTIFY_SECRET_{site}"):
@@ -419,5 +419,5 @@ def test_the_examples_the_compose_file_and_cron_all_carry_it():
         text = (REPO / "docker" / example).read_text()
         assert "ARGONAUTH_NOTIFY_URL_REDBOOK" in text and "ARGONAUTH_NOTIFY_SECRET_REDBOOK" in text
         assert "lotrtcgpc.net/api" not in text  # no example calls a live site
-    cron = (REPO / "deploy" / "install-cron.sh").read_text()
-    assert "*/5 * * * *  root  docker exec $APP python manage.py send_notices >> $LOG 2>&1" in cron
+    # Tried again every five minutes by the jobs' container
+    assert '("send_notices", ("every", 5 * 60),' in (REPO / "app" / "jobs.py").read_text()

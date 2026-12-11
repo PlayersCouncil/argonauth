@@ -3,13 +3,12 @@
 # the host name (from ARGONAUTH_SITE_URL), the port, this checkout's folder, the
 # instance name, the limits on the apps' calls (ARGONAUTH_NGINX_*), and the snippet that
 # holds this server's listen and certificate lines (ARGONAUTH_NGINX_SSL_SNIPPET). It only
-# prints; putting the file in place is yours to do:
+# prints: deploy/install.sh is what puts the file in place, checks it and reloads nginx.
 #
-#     /srv/argonauth/deploy/nginx-conf.sh                      look at it
-#     /srv/argonauth/deploy/nginx-conf.sh > /etc/nginx/sites-available/auth.example.org.conf
+#     /srv/argonauth/deploy/nginx-conf.sh          look at what install.sh would install
 #
 # A second instance (its own checkout and docker/.env) gets its own file the same
-# way, with nothing to edit by hand. deploy/README.md, "nginx".
+# way, with nothing to edit by hand.
 set -eu
 . "$(dirname "$0")/lib.sh"   # ROOT, setting, INSTANCE
 

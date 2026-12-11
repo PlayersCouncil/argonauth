@@ -1,54 +1,38 @@
 #!/bin/sh
-# Container start. Nothing is done to the database unless asked for:
-# on the droplet, migrations are a deliberate step (deploy/README.md, "Upgrading").
+# Container start. Starting the container is the whole of setting an installation up and
+# of upgrading it: everything it needs done first is done here, every time, and each step
+# does nothing when there is nothing to do.
 set -eu
 cd /srv/app
 
 # Given a command, run that instead of serving:
-#   docker compose run --rm argonauth python manage.py migrate
+#   docker compose run --rm argonauth python manage.py erase_account ...
+# The scheduled jobs' container is started this way (python jobs.py).
 if [ $# -gt 0 ]; then
     exec "$@"
 fi
 
-# docker/static and docker/secrets on the host. On Linux they must belong to
-# this container's user; Docker Desktop (Windows, macOS) does not care.
+# docker/static and docker/secrets on the host, which the argonauth_init service hands to
+# this container's user before every start. Checked all the same, so that a folder that
+# cannot be written stops the container here with a reason, not later with a traceback.
 for dir in /srv/static /srv/secrets; do
     if ! [ -w "$dir" ]; then
         name=$(basename "$dir")
-        echo "entrypoint: cannot write to $dir. On the host, in the docker folder, run:" >&2
-        echo "entrypoint:     mkdir -p $name && sudo chown $(id -u):$(id -g) $name" >&2
+        echo "entrypoint: cannot write to $dir (docker/$name on the host). Give it to this container's user:" >&2
+        echo "entrypoint:     sudo chown $(id -u):$(id -g) docker/$name" >&2
         exit 1
     fi
 done
 
-if [ "${ARGONAUTH_AUTO_MIGRATE:-0}" = "1" ]; then
-    echo "entrypoint: ARGONAUTH_AUTO_MIGRATE=1, applying migrations"
-    python manage.py migrate --noinput
-    python manage.py createcachetable
-else
-    # Fails loudly, and stops the container, if the database is behind the code
-    python manage.py migrate --check --noinput || {
-        echo "entrypoint: the database has unapplied migrations. Run them (deploy/README.md, 'Upgrading') and start again." >&2
-        exit 1
-    }
-fi
-
-# The token signing key lives in the mounted secrets folder (docker/secrets).
-# Locally it is made on first start. On the droplet making it is a deliberate
-# step: it must be backed up, and it must never be silently replaced.
-if [ "${ARGONAUTH_LOCAL:-0}" = "1" ]; then
-    python manage.py generate_signing_key --if-missing
-elif ! [ -s "${ARGONAUTH_SIGNING_KEY_FILE:-/srv/secrets/oidc_signing_key.pem}" ]; then
-    echo "entrypoint: there is no token signing key. Create it once (deploy/README.md, 'First Start'):" >&2
-    echo "entrypoint:     docker compose run --rm argonauth python manage.py generate_signing_key" >&2
-    exit 1
-fi
+# Migrations, the token signing key, reserved usernames, the apps and the first admin that
+# docker/.env declares: app/accounts/management/commands/prepare.py
+python manage.py prepare
 
 if [ "${ARGONAUTH_SEED_DEV:-0}" = "1" ]; then
     python manage.py seed_dev
 fi
 
-# Static files into the folder host nginx serves (docker/static on the host)
+# Static files into the folder the web server in front serves (docker/static on the host)
 python manage.py collectstatic --noinput --clear >/dev/null
 
 # --forwarded-allow-ips: the port is published on 127.0.0.1 only, so host nginx is the only client

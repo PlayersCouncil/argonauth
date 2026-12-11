@@ -4,19 +4,30 @@
 #   .env.local.example   a dev machine (Docker on Windows included): throwaway secrets, Mailpit
 #   .env.prod.example    a server: real secrets
 #
-# Then, from this folder, the same command everywhere:
+# Then, from this folder, the same command everywhere, for a first start and for every
+# upgrade after it:
 #
-#   docker compose up --build
+#   docker compose up -d --build
+#
+# What runs:
+#
+#   argonauth_init   prepares the data folders, then exits (every start; a moment's work)
+#   argonauth        the site. At start it migrates the database and sets up whatever
+#                    docker/.env declares (entrypoint.sh)
+#   argonauth_jobs   the scheduled jobs (app/jobs.py lists them)
+#   argonauth_db     MariaDB
+#   mailpit          dev machines only: catches every email the site sends
 #
 # Data lives in folders beside this file, bind-mounted so that it can be
-# inspected and backed up from the host and survives any rebuild:
+# inspected and backed up from the host and survives any rebuild. They are made
+# at the first start:
 #
 #   database/   MariaDB's data directory
 #   static/     collected CSS/JS: written by the app at start, served by the web server in front
-#   secrets/    the token signing key, made once and backed up by hand
+#   secrets/    the token signing key, made at the first start. Keep a copy off the machine
 #
 # Everything is published on 127.0.0.1 only; a server puts a web server in front
-# (deploy/nginx/).
+# (deploy/install.sh).
 #
 # More than one instance on one machine (a live site and a test site, say):
 # each is its own checkout of this repository with its own docker/.env, and the
@@ -24,8 +35,8 @@
 #
 #   ARGONAUTH_INSTANCE   this one's name. Everything Docker would otherwise share is
 #                        named after it: the compose project, the containers
-#                        (<instance>, <instance>_db, <instance>_mail), the image, and
-#                        the network. Unset, it is "argonauth".
+#                        (<instance>, <instance>_db, <instance>_jobs, ...), the image,
+#                        and the network. Unset, it is "argonauth".
 #   ARGONAUTH_PORT, ARGONAUTH_DB_PORT (and ARGONAUTH_MAIL_PORT locally)
 #
 # Nothing in this file is edited for a second instance. There is no network
@@ -41,87 +52,110 @@ x-logging: &logging
   driver: json-file
   options: { max-size: "10m", max-file: "3" }
 
+# What the three containers made from the app's image have in common. Each is handed only
+# the settings it needs, by name: the app never sees the database root password. A new
+# setting must be added here as well as to the .env examples.
+x-app: &app
+  build:
+    # The whole repository is what the image is built from (app/, requirements.txt), so
+    # the paths in the Dockerfile start at the repository's root, not at this folder
+    context: ..
+    dockerfile: docker/Dockerfile
+  image: ${ARGONAUTH_INSTANCE:-argonauth}:local
+  restart: ${ARGONAUTH_RESTART:?copy one of the .env examples to docker/.env first}
+  # Hardening: nothing in the container can be written except /tmp and the mounted folders
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  logging: *logging
+  environment:
+    ARGONAUTH_INSTANCE: ${ARGONAUTH_INSTANCE:-}
+    ARGONAUTH_LOCAL: ${ARGONAUTH_LOCAL:-}
+    ARGONAUTH_DEBUG: ${ARGONAUTH_DEBUG:-}
+    ARGONAUTH_DEV_BANNER: ${ARGONAUTH_DEV_BANNER:-}
+    ARGONAUTH_RATE_LIMIT_SCALE: ${ARGONAUTH_RATE_LIMIT_SCALE:-}
+    ARGONAUTH_LOCKOUT_SECONDS: ${ARGONAUTH_LOCKOUT_SECONDS:-}
+    ARGONAUTH_EXTRA_HOSTS: ${ARGONAUTH_EXTRA_HOSTS:-}
+    ARGONAUTH_RESEND_SECONDS: ${ARGONAUTH_RESEND_SECONDS:-}
+    ARGONAUTH_SITE_URL: ${ARGONAUTH_SITE_URL:-}
+    ARGONAUTH_SECRET_KEY: ${ARGONAUTH_SECRET_KEY:-}
+    ARGONAUTH_SECRET_KEY_OLD: ${ARGONAUTH_SECRET_KEY_OLD:-}
+    ARGONAUTH_SERVE_STATIC: ${ARGONAUTH_SERVE_STATIC:-}
+    ARGONAUTH_SEED_DEV: ${ARGONAUTH_SEED_DEV:-}
+    ARGONAUTH_DUMMY_PROVIDER: ${ARGONAUTH_DUMMY_PROVIDER:-}
+    ARGONAUTH_LINK_URL_GEMP: ${ARGONAUTH_LINK_URL_GEMP:-}
+    ARGONAUTH_LINK_URL_WIKI: ${ARGONAUTH_LINK_URL_WIKI:-}
+    ARGONAUTH_LINK_URL_FORUM: ${ARGONAUTH_LINK_URL_FORUM:-}
+    ARGONAUTH_NOTIFY_URL_GEMP: ${ARGONAUTH_NOTIFY_URL_GEMP:-}
+    ARGONAUTH_NOTIFY_SECRET_GEMP: ${ARGONAUTH_NOTIFY_SECRET_GEMP:-}
+    ARGONAUTH_NOTIFY_URL_REDBOOK: ${ARGONAUTH_NOTIFY_URL_REDBOOK:-}
+    ARGONAUTH_NOTIFY_SECRET_REDBOOK: ${ARGONAUTH_NOTIFY_SECRET_REDBOOK:-}
+    ARGONAUTH_NOTIFY_URL_WIKI: ${ARGONAUTH_NOTIFY_URL_WIKI:-}
+    ARGONAUTH_NOTIFY_SECRET_WIKI: ${ARGONAUTH_NOTIFY_SECRET_WIKI:-}
+    ARGONAUTH_NOTIFY_URL_FORUM: ${ARGONAUTH_NOTIFY_URL_FORUM:-}
+    ARGONAUTH_NOTIFY_SECRET_FORUM: ${ARGONAUTH_NOTIFY_SECRET_FORUM:-}
+    ARGONAUTH_ADMIN_USERNAME: ${ARGONAUTH_ADMIN_USERNAME:-}
+    ARGONAUTH_ADMIN_EMAIL: ${ARGONAUTH_ADMIN_EMAIL:-}
+    ARGONAUTH_CLIENT_GEMP_ID: ${ARGONAUTH_CLIENT_GEMP_ID:-}
+    ARGONAUTH_CLIENT_GEMP_SECRET: ${ARGONAUTH_CLIENT_GEMP_SECRET:-}
+    ARGONAUTH_CLIENT_GEMP_REDIRECT_URI: ${ARGONAUTH_CLIENT_GEMP_REDIRECT_URI:-}
+    ARGONAUTH_CLIENT_GEMP_POST_LOGOUT_URI: ${ARGONAUTH_CLIENT_GEMP_POST_LOGOUT_URI:-}
+    ARGONAUTH_CLIENT_REDBOOK_ID: ${ARGONAUTH_CLIENT_REDBOOK_ID:-}
+    ARGONAUTH_CLIENT_REDBOOK_SECRET: ${ARGONAUTH_CLIENT_REDBOOK_SECRET:-}
+    ARGONAUTH_CLIENT_REDBOOK_REDIRECT_URI: ${ARGONAUTH_CLIENT_REDBOOK_REDIRECT_URI:-}
+    ARGONAUTH_CLIENT_REDBOOK_POST_LOGOUT_URI: ${ARGONAUTH_CLIENT_REDBOOK_POST_LOGOUT_URI:-}
+    ARGONAUTH_APP_URL_GEMP: ${ARGONAUTH_APP_URL_GEMP:-}
+    ARGONAUTH_APP_URL_REDBOOK: ${ARGONAUTH_APP_URL_REDBOOK:-}
+    ARGONAUTH_APP_URL_WIKI: ${ARGONAUTH_APP_URL_WIKI:-}
+    ARGONAUTH_APP_URL_FORUM: ${ARGONAUTH_APP_URL_FORUM:-}
+    ARGONAUTH_APP_URL_REFERENCE: ${ARGONAUTH_APP_URL_REFERENCE:-}
+    ARGONAUTH_REDBOOK_URL: ${ARGONAUTH_REDBOOK_URL:-}
+    ARGONAUTH_SECRET_CHECKS_PER_ADDRESS: ${ARGONAUTH_SECRET_CHECKS_PER_ADDRESS:-}
+    ARGONAUTH_SECRET_CHECKS_PER_CLIENT: ${ARGONAUTH_SECRET_CHECKS_PER_CLIENT:-}
+    ARGONAUTH_SECRET_HASHING_SLOTS: ${ARGONAUTH_SECRET_HASHING_SLOTS:-}
+    ARGONAUTH_LINK_API_CALLS_PER_CLIENT: ${ARGONAUTH_LINK_API_CALLS_PER_CLIENT:-}
+    ARGONAUTH_LINK_API_FAILURES_PER_ADDRESS: ${ARGONAUTH_LINK_API_FAILURES_PER_ADDRESS:-}
+    # Written once in .env as MariaDB's own variables, handed to the app under its names
+    ARGONAUTH_DB_HOST: argonauth_db
+    ARGONAUTH_DB_NAME: ${MARIADB_DATABASE:-}
+    ARGONAUTH_DB_USER: ${MARIADB_USER:-}
+    ARGONAUTH_DB_PASSWORD: ${MARIADB_PASSWORD:-}
+    ARGONAUTH_EMAIL_URL: ${ARGONAUTH_EMAIL_URL:-}
+    ARGONAUTH_EMAIL_FROM: ${ARGONAUTH_EMAIL_FROM:-}
+    ARGONAUTH_CONTACT_EMAIL: ${ARGONAUTH_CONTACT_EMAIL:-}
+    ARGONAUTH_ERROR_EMAILS: ${ARGONAUTH_ERROR_EMAILS:-}
+    # Second factors, error mail, the account log
+    ARGONAUTH_MFA_KEY: ${ARGONAUTH_MFA_KEY:-}
+    ARGONAUTH_MFA_KEY_OLD: ${ARGONAUTH_MFA_KEY_OLD:-}
+    ARGONAUTH_MFA_ACCEPT_PLAINTEXT: ${ARGONAUTH_MFA_ACCEPT_PLAINTEXT:-}
+    ARGONAUTH_ERROR_MAIL_INTERVAL: ${ARGONAUTH_ERROR_MAIL_INTERVAL:-}
+    ARGONAUTH_ACCOUNT_LOG_DAYS: ${ARGONAUTH_ACCOUNT_LOG_DAYS:-}
+    ARGONAUTH_SESSION_DAYS: ${ARGONAUTH_SESSION_DAYS:-}
+    ARGONAUTH_STAFF_SESSION_DAYS: ${ARGONAUTH_STAFF_SESSION_DAYS:-}
+    DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+    DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+
 services:
-  argonauth:
-    build:
-      # The whole repository is what the image is built from (app/, requirements.txt), so
-      # the paths in the Dockerfile start at the repository's root, not at this folder
-      context: ..
-      dockerfile: docker/Dockerfile
-    image: ${ARGONAUTH_INSTANCE:-argonauth}:local
-    container_name: ${ARGONAUTH_INSTANCE:-argonauth}
-    restart: ${ARGONAUTH_RESTART:?copy one of the .env examples to docker/.env first}
-    depends_on:
-      argonauth_db:
-        condition: service_healthy
-    # Each container is handed only the settings it needs, by name: the app
-    # never sees the database root password. A new setting must be added here
-    # as well as to the .env examples.
-    environment:
-      ARGONAUTH_INSTANCE: ${ARGONAUTH_INSTANCE:-}
-      ARGONAUTH_LOCAL: ${ARGONAUTH_LOCAL:-}
-      ARGONAUTH_DEBUG: ${ARGONAUTH_DEBUG:-}
-      ARGONAUTH_DEV_BANNER: ${ARGONAUTH_DEV_BANNER:-}
-      ARGONAUTH_RATE_LIMIT_SCALE: ${ARGONAUTH_RATE_LIMIT_SCALE:-}
-      ARGONAUTH_LOCKOUT_SECONDS: ${ARGONAUTH_LOCKOUT_SECONDS:-}
-      ARGONAUTH_EXTRA_HOSTS: ${ARGONAUTH_EXTRA_HOSTS:-}
-      ARGONAUTH_RESEND_SECONDS: ${ARGONAUTH_RESEND_SECONDS:-}
-      ARGONAUTH_SITE_URL: ${ARGONAUTH_SITE_URL:-}
-      ARGONAUTH_SECRET_KEY: ${ARGONAUTH_SECRET_KEY:-}
-      ARGONAUTH_SECRET_KEY_OLD: ${ARGONAUTH_SECRET_KEY_OLD:-}
-      ARGONAUTH_AUTO_MIGRATE: ${ARGONAUTH_AUTO_MIGRATE:-}
-      ARGONAUTH_SERVE_STATIC: ${ARGONAUTH_SERVE_STATIC:-}
-      ARGONAUTH_SEED_DEV: ${ARGONAUTH_SEED_DEV:-}
-      ARGONAUTH_DUMMY_PROVIDER: ${ARGONAUTH_DUMMY_PROVIDER:-}
-      ARGONAUTH_LINK_URL_GEMP: ${ARGONAUTH_LINK_URL_GEMP:-}
-      ARGONAUTH_LINK_URL_WIKI: ${ARGONAUTH_LINK_URL_WIKI:-}
-      ARGONAUTH_LINK_URL_FORUM: ${ARGONAUTH_LINK_URL_FORUM:-}
-      ARGONAUTH_NOTIFY_URL_GEMP: ${ARGONAUTH_NOTIFY_URL_GEMP:-}
-      ARGONAUTH_NOTIFY_SECRET_GEMP: ${ARGONAUTH_NOTIFY_SECRET_GEMP:-}
-      ARGONAUTH_NOTIFY_URL_REDBOOK: ${ARGONAUTH_NOTIFY_URL_REDBOOK:-}
-      ARGONAUTH_NOTIFY_SECRET_REDBOOK: ${ARGONAUTH_NOTIFY_SECRET_REDBOOK:-}
-      ARGONAUTH_NOTIFY_URL_WIKI: ${ARGONAUTH_NOTIFY_URL_WIKI:-}
-      ARGONAUTH_NOTIFY_SECRET_WIKI: ${ARGONAUTH_NOTIFY_SECRET_WIKI:-}
-      ARGONAUTH_NOTIFY_URL_FORUM: ${ARGONAUTH_NOTIFY_URL_FORUM:-}
-      ARGONAUTH_NOTIFY_SECRET_FORUM: ${ARGONAUTH_NOTIFY_SECRET_FORUM:-}
-      ARGONAUTH_APP_URL_GEMP: ${ARGONAUTH_APP_URL_GEMP:-}
-      ARGONAUTH_APP_URL_REDBOOK: ${ARGONAUTH_APP_URL_REDBOOK:-}
-      ARGONAUTH_APP_URL_WIKI: ${ARGONAUTH_APP_URL_WIKI:-}
-      ARGONAUTH_APP_URL_FORUM: ${ARGONAUTH_APP_URL_FORUM:-}
-      ARGONAUTH_APP_URL_REFERENCE: ${ARGONAUTH_APP_URL_REFERENCE:-}
-      ARGONAUTH_REDBOOK_URL: ${ARGONAUTH_REDBOOK_URL:-}
-      ARGONAUTH_SECRET_CHECKS_PER_ADDRESS: ${ARGONAUTH_SECRET_CHECKS_PER_ADDRESS:-}
-      ARGONAUTH_SECRET_CHECKS_PER_CLIENT: ${ARGONAUTH_SECRET_CHECKS_PER_CLIENT:-}
-      ARGONAUTH_SECRET_HASHING_SLOTS: ${ARGONAUTH_SECRET_HASHING_SLOTS:-}
-      ARGONAUTH_LINK_API_CALLS_PER_CLIENT: ${ARGONAUTH_LINK_API_CALLS_PER_CLIENT:-}
-      ARGONAUTH_LINK_API_FAILURES_PER_ADDRESS: ${ARGONAUTH_LINK_API_FAILURES_PER_ADDRESS:-}
-      # Written once in .env as MariaDB's own variables, handed to the app under its names
-      ARGONAUTH_DB_HOST: argonauth_db
-      ARGONAUTH_DB_NAME: ${MARIADB_DATABASE:-}
-      ARGONAUTH_DB_USER: ${MARIADB_USER:-}
-      ARGONAUTH_DB_PASSWORD: ${MARIADB_PASSWORD:-}
-      ARGONAUTH_EMAIL_HOST: ${ARGONAUTH_EMAIL_HOST:-}
-      ARGONAUTH_EMAIL_PORT: ${ARGONAUTH_EMAIL_PORT:-}
-      ARGONAUTH_EMAIL_USER: ${ARGONAUTH_EMAIL_USER:-}
-      ARGONAUTH_EMAIL_PASSWORD: ${ARGONAUTH_EMAIL_PASSWORD:-}
-      ARGONAUTH_EMAIL_FROM: ${ARGONAUTH_EMAIL_FROM:-}
-      ARGONAUTH_CONTACT_EMAIL: ${ARGONAUTH_CONTACT_EMAIL:-}
-      ARGONAUTH_ERROR_EMAILS: ${ARGONAUTH_ERROR_EMAILS:-}
-      # Second factors, error mail, the account log
-      ARGONAUTH_MFA_KEY: ${ARGONAUTH_MFA_KEY:-}
-      ARGONAUTH_MFA_KEY_OLD: ${ARGONAUTH_MFA_KEY_OLD:-}
-      ARGONAUTH_MFA_ACCEPT_PLAINTEXT: ${ARGONAUTH_MFA_ACCEPT_PLAINTEXT:-}
-      ARGONAUTH_ERROR_MAIL_INTERVAL: ${ARGONAUTH_ERROR_MAIL_INTERVAL:-}
-      ARGONAUTH_ACCOUNT_LOG_DAYS: ${ARGONAUTH_ACCOUNT_LOG_DAYS:-}
-      ARGONAUTH_SESSION_DAYS: ${ARGONAUTH_SESSION_DAYS:-}
-      ARGONAUTH_STAFF_SESSION_DAYS: ${ARGONAUTH_STAFF_SESSION_DAYS:-}
-      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
-      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-    ports:
-      - "127.0.0.1:${ARGONAUTH_PORT}:8000"
-    volumes:
+  # Hands docker/static and docker/secrets to the app's unprivileged user, then exits. The
+  # one container that starts as root: it has no network, no settings, and no powers but
+  # changing who owns those two folders. Docker Desktop (Windows, macOS) ignores ownership
+  # on mounted folders, so there it changes nothing and nothing needs changing.
+  argonauth_init:
+    <<: *app
+    container_name: ${ARGONAUTH_INSTANCE:-argonauth}_init
+    restart: "no"
+    user: "0:0"
+    cap_add: [CHOWN, FOWNER]
+    network_mode: none
+    environment: {}
+    entrypoint: ["/bin/sh", "-c", "chown 10001:10001 /srv/static /srv/secrets 2>/dev/null; chmod 700 /srv/secrets 2>/dev/null; exit 0"]
+    volumes: &app_folders
       - type: bind
         source: ./static
         target: /srv/static
@@ -132,14 +166,18 @@ services:
         target: /srv/secrets
         bind:
           create_host_path: true
-    # Hardening: nothing in the container can be written except /tmp and the two folders above
-    user: "10001:10001"
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
+
+  argonauth:
+    <<: *app
+    container_name: ${ARGONAUTH_INSTANCE:-argonauth}
+    depends_on:
+      argonauth_init:
+        condition: service_completed_successfully
+      argonauth_db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ARGONAUTH_PORT}:8000"
+    volumes: *app_folders
     # Sized together with the password hasher and gunicorn's threads: app/argonauth/hashers.py
     # A cap, not a reservation: idle, the app uses 100 to 150 MB.
     mem_limit: 1g
@@ -150,7 +188,31 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
-    logging: *logging
+
+  # The scheduled jobs: app/jobs.py is the complete list of what runs on a timer. Its log
+  # (docker logs <instance>_jobs) has a line for every run. Started once the site is up, so
+  # that the database is migrated before any job touches it.
+  argonauth_jobs:
+    <<: *app
+    container_name: ${ARGONAUTH_INSTANCE:-argonauth}_jobs
+    depends_on:
+      argonauth:
+        condition: service_healthy
+    command: ["python", "jobs.py"]
+    volumes:
+      - type: bind
+        source: ./secrets
+        target: /srv/secrets
+        read_only: true
+    # Idle it is a few MB; a job at work is one short-lived copy of the app
+    mem_limit: 384m
+    # "docker ps" says (unhealthy) when the scheduler has stopped looking at the clock
+    healthcheck:
+      test: ["CMD", "python", "/srv/app/jobs.py", "--alive"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   # The service name is the database host the app uses.
   argonauth_db:

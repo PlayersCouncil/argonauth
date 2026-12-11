@@ -14,7 +14,7 @@ PROD = {
     "ARGONAUTH_SECRET_KEY": "x" * 64,
     "ARGONAUTH_MFA_KEY": "m" * 64,
     "ARGONAUTH_DB_PASSWORD": "pw",
-    "ARGONAUTH_EMAIL_HOST": "smtp.example.com",
+    "ARGONAUTH_EMAIL_URL": "smtp://mailer:secret@smtp.example.com",
     "ARGONAUTH_EMAIL_FROM": "Accounts <accounts@example.org>",
     "ARGONAUTH_CONTACT_EMAIL": "accounts@example.org",
 }
@@ -41,7 +41,7 @@ def test_production_shape_loads_with_exactly_one_allowed_host():
         {"ARGONAUTH_SECRET_KEY": "short"},
         {"ARGONAUTH_SECRET_KEY": ""},
         {"ARGONAUTH_DB_PASSWORD": ""},
-        {"ARGONAUTH_EMAIL_HOST": ""},
+        {"ARGONAUTH_EMAIL_URL": ""},
         {"ARGONAUTH_DB_ENGINE": "sqlite"},
         {"ARGONAUTH_SERVE_STATIC": "1"},
         {"ARGONAUTH_DEBUG": "1"},

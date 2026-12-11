@@ -341,8 +341,9 @@ def restore_bed(tmp_path):
         return dump
 
     def run(dump, passphrase=right):
-        (root / "docker" / ".env").write_text(
-            f"ARGONAUTH_SITE_URL=https://auth.example.test\nARGONAUTH_BACKUP_PASSPHRASE_FILE={passphrase}\n")
+        (root / "docker" / ".env").write_text("ARGONAUTH_SITE_URL=https://auth.example.test\n")
+        # The one place the passphrase is kept (deploy/lib.sh)
+        shutil.copy(passphrase, root / "docker" / "secrets" / "backup-passphrase")
         done = subprocess.run(["sh", str(root / "deploy" / "restore.sh"), str(dump)], input="restore\n",
                               capture_output=True, text=True, env=env)
         fed = calls.read_text() if calls.exists() else ""

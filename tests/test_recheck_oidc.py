@@ -345,7 +345,8 @@ def test_every_limit_setting_is_passed_by_docker_and_explained_in_both_examples(
         assert re.search(rf"^\s+{name}:", compose, re.M), name
     for example in (".env.prod.example", ".env.local.example"):
         text = (docker / example).read_text()
-        for name in names + nginx:
+        # The web server in front is a server's: a dev machine has none to set limits for
+        for name in names + (nginx if example == ".env.prod.example" else []):
             assert re.search(rf"^#?\s*{name}=", text, re.M), (example, name)
 
 

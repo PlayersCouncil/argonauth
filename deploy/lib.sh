@@ -8,6 +8,9 @@
 #   ENV_FILE      $ROOT/docker/.env
 #   INSTANCE      ARGONAUTH_INSTANCE from it ("argonauth" if unset)
 #   APP, DB       the container names: $INSTANCE and ${INSTANCE}_db
+#   PASSPHRASE_FILE  what the nightly dumps are encrypted with: one long line, readable by
+#                 root only, made by install.sh. It lives in docker/secrets so that the
+#                 one folder to copy off the machine holds it too.
 #   EMPTY_TABLES  tables whose rows are never backed up and are emptied by a restore:
 #                 signed-in sessions, app tokens, recognised browsers, rate-limit counters,
 #                 the cache
@@ -27,11 +30,12 @@ case "$INSTANCE" in
 esac
 APP=$INSTANCE
 DB=${INSTANCE}_db
+PASSPHRASE_FILE="$ROOT/docker/secrets/backup-passphrase"
 EMPTY_TABLES="django_session usersessions_usersession allauth_idp_oidc_token accounts_ratecount accounts_recognisedbrowser argonauth_cache"
 
 # Two checkouts left with the same ARGONAUTH_INSTANCE would share containers, a cron file
 # and backups: the second one started would take the first one's over. Called by the
-# scripts a person runs (install-cron.sh, restore.sh) before they change anything.
+# scripts a person runs (install.sh, restore.sh) before they change anything.
 refuse_if_instance_is_another_checkouts() {
     owner=$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' "$APP" 2>/dev/null || true)
     [ -n "$owner" ] || return 0

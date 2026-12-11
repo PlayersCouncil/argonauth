@@ -23,7 +23,9 @@ def test_the_compose_file_names_everything_after_the_instance():
     body = "\n".join(line for line in compose.splitlines() if not line.lstrip().startswith("#"))
     instance = "${ARGONAUTH_INSTANCE:-argonauth}"
     assert f"\nname: {instance}\n" in body
-    assert re.findall(r"container_name: (.+)", body) == [instance, f"{instance}_db", f"{instance}_mail"]
+    assert re.findall(r"container_name: (.+)", body) == [
+        f"{instance}_init", instance, f"{instance}_jobs", f"{instance}_db", f"{instance}_mail"
+    ]
     assert f"image: {instance}:local" in body
     # Nothing to edit for a second instance: no network, subnet or address is written down
     assert not re.search(r"^networks:|ipv4_address|subnet", body, re.M)
@@ -71,6 +73,7 @@ def checkouts(tmp_path):
         env = re.sub(r"(?m)^ARGONAUTH_INSTANCE=.*", f"ARGONAUTH_INSTANCE={name}", env)
         env = re.sub(r"(?m)^ARGONAUTH_PORT=\S*", f"ARGONAUTH_PORT={port}", env)
         env = re.sub(r"(?m)^ARGONAUTH_SITE_URL=.*", f"ARGONAUTH_SITE_URL=https://{host}.example.org", env)
+        env = re.sub(r"(?m)^ARGONAUTH_NGINX_SSL_SNIPPET=.*", "ARGONAUTH_NGINX_SSL_SNIPPET=snippets/ssl-example.org.conf", env)
         (root / "docker").mkdir()
         (root / "docker" / ".env").write_text(env)
         made[name] = root
@@ -84,17 +87,19 @@ def run(root, script, *args):
 
 
 @needs_sh
-def test_each_instance_gets_its_own_cron_file_log_and_containers(checkouts):
-    main = run(checkouts["argonauth"], "install-cron.sh", "--show")
-    dev = run(checkouts["argonauth_dev"], "install-cron.sh", "--show")
+def test_each_instance_gets_its_own_cron_file_log_and_backups(checkouts):
+    main = run(checkouts["argonauth"], "install.sh", "--show")
+    dev = run(checkouts["argonauth_dev"], "install.sh", "--show")
     assert "=== /etc/cron.d/argonauth\n" in main and "=== /etc/logrotate.d/argonauth\n" in main
-    assert "docker exec argonauth python manage.py housekeeping >> /var/log/argonauth-cron.log" in main
+    assert "=== /etc/nginx/sites-available/auth.example.org.conf" in main
     assert "=== /etc/cron.d/argonauth_dev\n" in dev and "=== /etc/logrotate.d/argonauth_dev\n" in dev
-    assert "docker exec argonauth_dev python manage.py housekeeping >> /var/log/argonauth_dev-cron.log" in dev
+    assert "=== /etc/nginx/sites-available/dev-auth.example.org.conf" in dev
     assert f"{checkouts['argonauth_dev']}/deploy/backup.sh >> /var/log/argonauth_dev-cron.log" in dev
-    # Nothing of the main instance in the dev one's jobs
+    assert f"=== {checkouts['argonauth_dev']}/docker/secrets/backup-passphrase" in dev
+    # The host's timer runs the backup and nothing else (the other jobs: app/jobs.py), and
+    # nothing of the main instance is in the dev one's
     jobs = [line for line in dev.splitlines() if re.match(r"\d", line)]
-    assert len(jobs) == 3
+    assert len(jobs) == 1
     for job in jobs:
         assert not re.search(r"argonauth(?!_dev)", job.replace(str(checkouts["argonauth_dev"]), "")), job
 

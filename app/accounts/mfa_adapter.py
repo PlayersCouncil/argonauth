@@ -7,7 +7,7 @@ The key is ARGONAUTH_MFA_KEY, a key of its own: it encrypts and nothing else, so
 changed, and an old one retired, without touching sessions or emailed links (audit S-06).
 While it is being changed the old key goes in ARGONAUTH_MFA_KEY_OLD, and
 `manage.py reencrypt_second_factors` rewrites every row under the new one; then the old
-key can go (deploy/README.md, "Changing The Secret Keys").
+key can go (docs/OPERATIONS.md, "Changing The Secret Keys").
 
 Three forms can be found in a row:
 
@@ -87,7 +87,7 @@ def read(stored):
         except InvalidToken:
             raise UnreadableSecondFactor(
                 "A two-factor secret cannot be read with ARGONAUTH_MFA_KEY or ARGONAUTH_MFA_KEY_OLD: "
-                "has the key changed? See deploy/README.md, \"Changing The Secret Keys\"."
+                "has the key changed? See docs/OPERATIONS.md, \"Changing The Secret Keys\"."
             )
         try:
             _current_fernet().decrypt(token)
