@@ -186,9 +186,9 @@ def test_pc_accounts_red_book_points_to_red_book_and_has_no_button(settings):
 
 
 def test_pc_accounts_link_button_goes_to_the_apps_own_page_or_is_disabled(settings):
-    settings.LINK_CONNECT_URLS = {"gemp": "https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/link", "wiki": "", "forum": ""}
+    settings.LINK_CONNECT_URLS = {"gemp": "https://play.lotrtcgpc.net/gemp-lotr-server/sso/link", "wiki": "", "forum": ""}
     body = signed_in_browser().get("/linked/").content.decode()
-    assert '<a class="button secondary" href="https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/link">Link Account</a>' in section(body, "gemp")
+    assert '<a class="button secondary" href="https://play.lotrtcgpc.net/gemp-lotr-server/sso/link">Link Account</a>' in section(body, "gemp")
     for key in ("wiki", "tlhh", "cc"):
         part = section(body, key)
         assert re.search(r"<button[^>]*disabled[^>]*>Link Account</button>", part) and "Not available yet." in part

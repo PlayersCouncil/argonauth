@@ -20,7 +20,7 @@ def run(*args):
 def test_client_save_shows_the_secret_once_and_stores_it_hashed():
     out = run(
         "client", "save", "gemp", "--name", "Gemp", "--system", "gemp", "--visible", "gemp",
-        "--redirect-uri", "https://play.lotrtcgpc.net/gemp-lotr-server/argonauth/callback",
+        "--redirect-uri", "https://play.lotrtcgpc.net/gemp-lotr-server/sso/callback",
     )
     secret = out.split("stored hashed): ")[1].strip()
     client = Client.objects.get(pk="gemp")

@@ -31,7 +31,7 @@ Every password is `argonauth-dev-password`. Mail goes to Mailpit at http://local
 
 | Client ID | Secret | Redirect address | Asserts links for | Sees links for |
 |---|---|---|---|---|
-| `gemp-dev` | `gemp-dev-secret` | `http://localhost:17001/gemp-lotr-server/argonauth/callback` | `gemp` | `gemp` (all) |
+| `gemp-dev` | `gemp-dev-secret` | `http://localhost:17001/gemp-lotr-server/sso/callback` | `gemp` | `gemp` (all) |
 | `redbook-dev` | `redbook-dev-secret` | `http://localhost:1300/login/callback` | nothing | `tlhh`, `cc` (all), `gemp` (primary only) |
 | `reference-client` | `reference-client-secret` | `http://localhost:1632/callback` | `gemp` | `gemp`, `tlhh`, `cc` (all) |
 
@@ -41,7 +41,7 @@ The redirect addresses are where each app is thought to run locally (Gemp's from
 `APP_PORT=1700${SERVID}` with `SERVID=1` in its `docker/.env`). **If yours differs,
 re-register the client**; the address must match character for character, port included:
 
-    docker exec argonauth python manage.py client save gemp-dev --name "Gemp (dev)" --system gemp --visible gemp --redirect-uri http://localhost:17002/gemp-lotr-server/argonauth/callback --post-logout-uri http://localhost:17002/gemp-lotr/ng/login
+    docker exec argonauth python manage.py client save gemp-dev --name "Gemp (dev)" --system gemp --visible gemp --redirect-uri http://localhost:17002/gemp-lotr-server/sso/callback --post-logout-uri http://localhost:17002/gemp-lotr/ng/login
 
 That keeps the secret. Options you leave out of `client save` (`--post-logout-uri`,
 `--system`, `--visible`) keep what the client already has; give `none` to remove one. The
