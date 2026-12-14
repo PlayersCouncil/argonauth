@@ -700,6 +700,9 @@ MAIL_QUEUE_SIZE = 500
 # ...and, when the process stops, it has this many seconds to send what is waiting (docker
 # stops a container after ten).
 MAIL_DRAIN_SECONDS = 5
+# A send the relay refuses for now, or that cannot reach it, is tried again after each of
+# these pauses (seconds) before it is given up and counted on the admin's front page
+MAIL_RETRY_PAUSES = (5, 30, 120)
 # Backends that send nothing over the network (memory, the console, a file): their mail is
 # sent at once, as there is nothing to wait on.
 MAIL_SENT_IN_PLACE = (

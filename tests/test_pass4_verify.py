@@ -155,7 +155,7 @@ def test_a_mail_that_failed_reaches_the_admins_as_a_failing_page_does(settings):
     settings.ADMINS = [("Admin", "admin@example.org")]
     settings.DEBUG = False
     message = EmailMessage("[PC Account] Password Reset", "body", None, ["frodo@example.com"])
-    mailout._deliver((get_connection(), message, False))  # what the sending thread does with it
+    mailout._deliver((get_connection(), message, False, None))  # what the sending thread does with its last try
     assert len(BrokenRelay.sent) == 1
     report = BrokenRelay.sent[0]
     assert "A mail was not sent: [PC Account] Password Reset" in report.subject
@@ -519,3 +519,82 @@ def test_the_waiting_page_asks_at_least_every_ten_seconds_for_its_first_five_min
     assert max(gap for at, gap in gaps if at <= 300_000) <= 10_000
     assert max(gap for at, gap in gaps) <= 30_000
     assert len([at for at in asks if at > 600_000]) <= 11  # and backs off after that: two a minute
+
+
+# --- Decision 17 and N5-L2-01: mail tried again, counted when it fails for good, and in order -------
+
+class FlakyRelay:
+    """Refuses for now (421) the first `refusals` sends, then takes them."""
+
+    refusals = 2
+    tried = 0
+    sent = []
+
+    def __init__(self, *args, **kwargs):
+        pass
+
+    def send_messages(self, messages):
+        import smtplib
+
+        FlakyRelay.tried += 1
+        if FlakyRelay.tried <= FlakyRelay.refusals:
+            raise smtplib.SMTPServerDisconnected("421 try again later")
+        FlakyRelay.sent.extend(messages)
+        return len(messages)
+
+
+def test_a_mail_refused_for_now_is_tried_again_and_gets_through(settings):
+    settings.EMAIL_BACKEND = "tests.test_pass4_verify.FlakyRelay"
+    FlakyRelay.tried, FlakyRelay.sent, FlakyRelay.refusals = 0, [], 2
+    _in_a_request(lambda: mailout.send_mail("Subject", "body", None, ["frodo@example.com"]))
+    assert mailout.wait_until_sent(5)
+    assert FlakyRelay.tried == 3 and len(FlakyRelay.sent) == 1
+    assert mailout.failures() == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_mail_that_fails_for_good_is_counted_on_the_admins_front_page(settings, client):
+    from django.core.cache import cache
+
+    from tests.test_hardening import staff_browser
+
+    cache.delete(mailout.FAILURES_KEY)
+    settings.EMAIL_BACKEND = "tests.test_pass4_verify.FlakyRelay"
+    FlakyRelay.tried, FlakyRelay.sent, FlakyRelay.refusals = 0, [], 99
+    settings.ADMINS = []
+    _in_a_request(lambda: mailout.send_mail("[PC Account] Verify Your Email Address", "body", None, ["frodo@example.com"]))
+    assert mailout.wait_until_sent(5)
+    assert FlakyRelay.tried == 1 + len(settings.MAIL_RETRY_PAUSES)
+    [(when, subject)] = mailout.failures()
+    assert subject == "[PC Account] Verify Your Email Address"
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    page = staff_browser().get("/admin/").content.decode()
+    assert "1 email could not be sent" in page and "Verify Your Email Address" in page
+
+
+def test_a_persons_own_mail_goes_before_mail_strangers_caused(settings):
+    settings.EMAIL_BACKEND = SLOW
+    SlowRelay.SECONDS = 0.02
+    try:
+        mailout._start()
+        blocker = threading.Event()
+        real = mailout._deliver
+        mailout._deliver = lambda item: (blocker.wait(5), real(item))
+        try:
+            for n in range(5):
+                mailout._hand_over((mailout.STRANGERS, next(mailout._order), (mailout.get_connection(), _message(f"junk{n}@example.net"), False, 0)))
+            mailout._hand_over((mailout.OWN, next(mailout._order), (mailout.get_connection(), _message("honest@example.org"), False, 0)))
+        finally:
+            blocker.set()
+            mailout._deliver = real
+        assert mailout.wait_until_sent(5)
+    finally:
+        SlowRelay.SECONDS = 0.3
+    order = [m.to[0] for m in SlowRelay.sent[-6:]]
+    assert order.index("honest@example.org") <= 1, order  # at most the one already being sent went first
+
+
+def _message(to):
+    from django.core.mail import EmailMessage
+
+    return EmailMessage("Subject", "body", None, [to])

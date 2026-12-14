@@ -59,10 +59,12 @@ def lookup(client_id):
 #  - and whatever the counts allow, at most settings.CLIENT_SECRET_HASHING_SLOTS of the
 #    process's threads hash app secrets at once (W-15, N4-K4-01). Many new addresses, one
 #    first check each, could otherwise have every thread hashing at once, and ordinary pages
-#    waited behind them for seconds. A check that cannot get a slot within
-#    CLIENT_SECRET_SLOT_WAIT seconds is not made, is not counted, and is answered "try again
-#    in a second" (429 with Retry-After), which a real app retries. A remembered right secret
-#    is let through before any of this, so an app in use never needs a slot.
+#    waited behind them for seconds. Only an address that has presented this client's right
+#    secret before waits for a slot, up to CLIENT_SECRET_SLOT_WAIT seconds (Ketura's Decision
+#    15); any other finds every slot busy and is answered at once. A check that gets no slot
+#    is not made, is not counted, and is answered "try again in a second" (429 with
+#    Retry-After), which a real app retries with the same code. A remembered right secret is
+#    let through before any of this, so an app in use never needs a slot.
 RIGHT_FOR = 30 * 24 * 60 * 60  # seconds after its last use that a right secret is remembered
 _RENEW_AFTER = 10 * 60  # seconds: the memory is written again at most this often by use
 
@@ -87,11 +89,11 @@ def _hashing_slots():
         return _slots[1]
 
 
-def _hash_in_a_slot(client, secret):
+def _hash_in_a_slot(client, secret, wait):
     """client.check_secret(secret) in one of the hashing slots, or None if none came free
-    in time (nothing was hashed)."""
+    within `wait` seconds (nothing was hashed)."""
     slots = _hashing_slots()
-    if not slots.acquire(timeout=settings.CLIENT_SECRET_SLOT_WAIT):
+    if not (slots.acquire(timeout=wait) if wait > 0 else slots.acquire(blocking=False)):
         return None
     try:
         return client.check_secret(secret)
@@ -119,6 +121,12 @@ def is_remembered(client, secret):
     return True
 
 
+def _known_address(client, address):
+    """The mark of an address that has presented `client`'s right secret before (Decision 15)."""
+    mark = salted_hmac("argonauth.client-known-address", f"{client.pk}\0{address}").hexdigest()
+    return f"argonauth:client-known-address:{mark}"
+
+
 def _retry_after(scope, key):
     from argonauth.ratelimit import seconds_left
 
@@ -143,7 +151,8 @@ def check_secret(client, secret, address):
     suspect = used(*wrong_here) > 0
     if suspect and not allow(*everywhere, per_client, client_period):
         return SecretCheck(False, retry_after=_retry_after(*everywhere))
-    right = _hash_in_a_slot(client, secret)
+    known = cache.get(_known_address(client, address)) is not None
+    right = _hash_in_a_slot(client, secret, settings.CLIENT_SECRET_SLOT_WAIT if known else 0)
     if right is None:
         # Not checked: none of it counts, and the app is told to come back in a second
         give_back(*this_address)
@@ -155,6 +164,7 @@ def check_secret(client, secret, address):
         if suspect:
             give_back(*everywhere)
         cache.set(_remembered(client, secret), int(time.time()), RIGHT_FOR)
+        cache.set(_known_address(client, address), 1, RIGHT_FOR)
         return SecretCheck(True)
     hit(*wrong_here, period)
     if not suspect:

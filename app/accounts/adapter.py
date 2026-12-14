@@ -282,7 +282,7 @@ class AccountAdapter(DefaultAccountAdapter):
 
         request = allauth_context.request
         context = {"request": request, "email": email, "current_site": get_current_site(request), **context}
-        mailout.send(self.render_mail(template_prefix, email, context))
+        mailout.send(self.render_mail(template_prefix, email, context), caused_by_a_stranger=template_prefix in self.NEVER_WANTED_TWICE)
 
     # The mail was held back. The page that follows must then say nothing about one having
     # been sent (re-check Q-10): the "verify your email" page and the password-reset page say

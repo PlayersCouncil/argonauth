@@ -70,6 +70,11 @@ def call(url, *, data=None, headers=None, method=None):
             with urllib.request.urlopen(request, timeout=15) as r:
                 return r.status, json.load(r)
         except urllib.error.HTTPError as e:
+            # Busy: not looked at, so the same request is good a moment later (docs/INTEGRATING.md, step 2)
+            if e.code == 429 and e.headers.get("Retry-After") == "1" and attempt < 4:
+                e.read()
+                time.sleep(1)
+                continue
             body = e.read().decode(errors="replace")
             try:
                 return e.code, json.loads(body)

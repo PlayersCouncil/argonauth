@@ -36,3 +36,4 @@ SOCIALACCOUNT_PROVIDERS["dummy"] = {}  # noqa: F405
 
 # No collectstatic step in the unit tests, so no manifest of content-named files to look names up in
 STORAGES = {**STORAGES, "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}}  # noqa: F405
+MAIL_RETRY_PAUSES = (0, 0, 0)  # tried again at once: the tests do not wait out real pauses

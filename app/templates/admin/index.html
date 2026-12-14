@@ -1,0 +1,15 @@
+{% extends "admin/index.html" %}
+{% load admin_words %}
+{% comment %} Django's front page, with what no mail can be trusted to report: mail the site could not send (argonauth/mailout.py, Decision 17). {% endcomment %}
+{% block content %}
+    {% mail_failures as failed %}
+    {% if failed %}
+        <div class="mail-failures" role="status">
+            <p><strong>{{ failed|length }} email{{ failed|length|pluralize }} could not be sent</strong> in the last 30 days, even after being tried again. Check the mail settings (ARGONAUTH_EMAIL_URL) and the relay; <code>docker logs</code> has each failure.</p>
+            <ul>
+                {% for when, subject in failed|slice:":5" %}<li>{{ when }}: {{ subject }}</li>{% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

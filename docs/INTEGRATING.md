@@ -179,6 +179,12 @@ expire by itself (minutes, not days), since many will never complete.
   `{"error": "invalid_request", "error_description": "..."}`: RFC 6749 has no error code
   for "not now" at the token endpoint, and `invalid_request` is the one that claims neither
   your secret, the code nor the scope is wrong. Act on the status `429`, not on the code.
+- **A right secret can be answered `429` too**, with `Retry-After: 1`, while the site is
+  busy checking other apps' secrets: it was not looked at. Send the same request again,
+  with the same code, after that second. The code is still good: it lasts 60 seconds and
+  a refused request did not use it. It happens only to a secret the site has not seen
+  lately, from an address it has not seen it from (the first call after a rotation, a
+  restore, or a move to a new server), and only during a flood of other requests.
 - The access token lasts ten minutes. Use it now; then your own session takes over.
 
 **3. Ask who it is.**

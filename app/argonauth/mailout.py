@@ -22,9 +22,17 @@ What is not deferred:
   in place. There is no conversation to wait on, and the tests read their outbox straight
   after a request (settings.MAIL_SENT_IN_PLACE).
 
-A mail that cannot be sent from the thread is logged at ERROR with what it was (the
-subject, never the addresses or the body), which reaches the admins as a failing page does
-(LOGGING, argonauth.errormail). The admins' own error mails go the same way, but a failure
+The queue is in order of who wanted the mail: a person's own mail (a verification, a reset
+link, a notice about their account) is sent before the two kinds a stranger can cause to
+go to someone who never asked ("no account uses this address", "you already have an
+account"), so that a burst of those cannot hold up anyone's sign-up (fifth pass N5-L2-01).
+
+A send the relay refuses for now (a 4xx answer) or that cannot reach the relay is tried
+again after a pause, settings.MAIL_RETRY_PAUSES (Ketura's Decision 17). One that still fails,
+or is refused for good, is logged at ERROR with what it was (the subject, never the addresses
+or the body), which reaches the admins as a failing page does (LOGGING, argonauth.errormail),
+and is counted where the admins can see it without the relay: the admin's front page
+(`failures`). The admins' own error mails go the same way, but a failure
 of one is only logged at WARNING, on the console: a failing relay must not set off a mail
 about the mail about the mail. Before this, the same failure inside a request was a server
 error page for the person, and the same admin mail.
@@ -35,8 +43,10 @@ is logged as not sent. gunicorn lets a stopping worker finish its requests first
 request hands over its mail as it finishes, so a mail is in the queue by then.
 """
 import atexit
+import itertools
 import logging
 import queue
+import smtplib
 import threading
 import time
 
@@ -50,6 +60,14 @@ _local = threading.local()
 _queue = None
 _worker = None
 _start_lock = threading.Lock()
+_order = itertools.count()  # first in, first out among mails of the same kind
+
+# The queue's order: lower goes first
+OWN, ADMINS, STRANGERS = 0, 1, 2
+
+FAILURES_KEY = "argonauth:mail-failures"
+FAILURES_KEPT = 50  # the most recent sends that failed for good, for the admin's front page
+FAILURES_FOR = 30 * 24 * 60 * 60
 
 
 def _class_path(connection):
@@ -63,9 +81,10 @@ def _in_request():
     return getattr(context, "request", None) is not None
 
 
-def send(message, fail_silently=False, admins=False):
+def send(message, fail_silently=False, admins=False, caused_by_a_stranger=False):
     """Send `message` (an EmailMessage, fully written): after the response if this is a
-    request, at once otherwise. Returns what Django's send() returns, or 1 when handed on."""
+    request, at once otherwise. Returns what Django's send() returns, or 1 when handed on.
+    `caused_by_a_stranger`: a mail to someone who never asked for it (the queue sends it last)."""
     if not message.recipients():
         return 0
     if message.connection is not None:
@@ -80,7 +99,9 @@ def send(message, fail_silently=False, admins=False):
     pending = getattr(_local, "pending", None)
     if pending is None:
         pending = _local.pending = []
-    pending.append((connection, message, admins))
+    message.argonauth_caused_by_a_stranger = caused_by_a_stranger
+    kind = ADMINS if admins else STRANGERS if caused_by_a_stranger else OWN
+    pending.append((kind, next(_order), (connection, message, admins, 0)))
     return 1
 
 
@@ -116,15 +137,16 @@ def _after_response(sender, **kwargs):
 request_finished.connect(_after_response, dispatch_uid="argonauth.mailout")
 
 
-def _hand_over(item):
+def _hand_over(entry):
     _start()
     try:
-        _queue.put_nowait(item)
+        _queue.put_nowait(entry)
     except queue.Full:
         # Hundreds already waiting: the relay is down or very slow, and the admins have been
         # told. Sent here rather than lost (this request's thread waits on it, as before W-04).
         log.warning("The mail queue is full; sending in place")
-        _deliver(item)
+        connection, message, admins, _attempt = entry[-1]
+        _deliver((connection, message, admins, None))  # once: a request must not wait out the pauses
 
 
 def _start():
@@ -133,7 +155,7 @@ def _start():
         return
     with _start_lock:
         if _queue is None:
-            _queue = queue.Queue(maxsize=settings.MAIL_QUEUE_SIZE)
+            _queue = queue.PriorityQueue(maxsize=settings.MAIL_QUEUE_SIZE)
         if _worker is None or not _worker.is_alive():
             # Started on first use, so in the gunicorn worker (after the fork), not the master
             _worker = threading.Thread(target=_run, name="send-mail", daemon=True)
@@ -142,21 +164,64 @@ def _start():
 
 def _run():
     while True:
-        item = _queue.get()
+        entry = _queue.get()
         try:
-            _deliver(item)
+            _deliver(entry[-1])
         finally:
             _queue.task_done()
 
 
+def _for_now(error):
+    """Is this a failure worth trying again: the relay unreachable, or refusing for now (4xx)?"""
+    if isinstance(error, smtplib.SMTPRecipientsRefused):
+        return bool(error.recipients) and all(400 <= code < 500 for code, _ in error.recipients.values())
+    if isinstance(error, smtplib.SMTPResponseException):
+        return 400 <= error.smtp_code < 500
+    return isinstance(error, (smtplib.SMTPServerDisconnected, OSError))
+
+
+_retrying = 0  # mails waiting out a pause before they are tried again
+_retrying_lock = threading.Lock()
+
+
+def _try_again_later(pause, entry):
+    """Put a mail back in the queue after `pause` seconds, without holding up the queue."""
+    global _retrying
+
+    def back():
+        global _retrying
+        try:
+            _hand_over(entry)
+        finally:
+            with _retrying_lock:
+                _retrying -= 1
+
+    with _retrying_lock:
+        _retrying += 1
+    timer = threading.Timer(pause, back)
+    timer.daemon = True
+    timer.start()
+
+
 def _deliver(item):
-    connection, message, admins = item
+    """Send one mail. `item` is (connection, message, admins, attempt): `attempt` counts the
+    tries made so far, or is None for a mail to be tried once only."""
+    connection, message, admins, *rest = item
+    attempt = rest[0] if rest else 0
+    # An admins' error mail is tried once: about a failure, and a relay that is down is the likeliest
+    pauses = () if admins or attempt is None else tuple(settings.MAIL_RETRY_PAUSES)
+    attempt = attempt or 0
     try:
         connection.send_messages([message])
-    except Exception:  # noqa: BLE001  (a thread has nobody to raise to: logged, and so reported)
-        if admins:
+    except Exception as error:  # noqa: BLE001  (a thread has nobody to raise to: logged, and so reported)
+        if attempt < len(pauses) and _for_now(error):
+            log.info("A mail was refused for now (%s); trying again in %ss", type(error).__name__, pauses[attempt])
+            kind = STRANGERS if getattr(message, "argonauth_caused_by_a_stranger", False) else OWN
+            _try_again_later(pauses[attempt], (kind, next(_order), (connection, message, admins, attempt + 1)))
+        elif admins:
             log.warning("An error mail to the admins was not sent: %s", message.subject, exc_info=True)
         else:
+            _count_failure(message.subject)
             log.error("A mail was not sent: %s", message.subject, exc_info=True)
     finally:
         if threading.current_thread() is _worker:
@@ -166,13 +231,34 @@ def _deliver(item):
             connections.close_all()
 
 
+def _count_failure(subject):
+    """Noted in the shared cache (the database), which the admin's front page reads: a failing
+    relay cannot be relied on to tell anyone about itself."""
+    from django.core.cache import cache
+    from django.utils import timezone
+
+    try:
+        kept = cache.get(FAILURES_KEY) or []
+        kept = ([(timezone.now().isoformat(timespec="seconds"), str(subject))] + kept)[:FAILURES_KEPT]
+        cache.set(FAILURES_KEY, kept, FAILURES_FOR)
+    except Exception:  # noqa: BLE001  (the database may be what is failing; the log has the mail all the same)
+        log.warning("A failed mail could not be counted", exc_info=True)
+
+
+def failures():
+    """The sends that failed for good lately, newest first: [(ISO time, subject)]."""
+    from django.core.cache import cache
+
+    return cache.get(FAILURES_KEY) or []
+
+
 def wait_until_sent(timeout=None):
     """Block until everything handed on so far has been sent (or failed); True if it all
     was within `timeout` seconds. For the end of the process, and for tests."""
     if _queue is None:
         return True
     deadline = None if timeout is None else time.monotonic() + timeout
-    while _queue.unfinished_tasks:
+    while _queue.unfinished_tasks or _retrying:
         if deadline is not None and time.monotonic() >= deadline:
             return False
         time.sleep(0.01)
@@ -184,4 +270,4 @@ def _drain():
     if _queue is None or _worker is None or not _worker.is_alive():
         return
     if not wait_until_sent(settings.MAIL_DRAIN_SECONDS):
-        log.error("%d mail(s) were not sent: the process stopped first", _queue.unfinished_tasks)
+        log.error("%d mail(s) were not sent: the process stopped first", _queue.unfinished_tasks + _retrying)

@@ -226,6 +226,31 @@ def test_the_token_endpoint_says_why_when_no_slot_was_free(settings):
     assert body["error"] == "invalid_request" and "being checked at the moment" in body["error_description"]
 
 
+def test_only_an_address_that_has_been_right_before_waits_for_a_slot(settings):
+    """Decision 15: an address that has presented this client's right secret before waits for
+    a slot, up to the half second; any other is answered "busy" at once, so that a flood of
+    first checks from new addresses never holds threads waiting."""
+    import time
+
+    from django.core.cache import cache
+
+    from oidc import clients
+
+    settings.CLIENT_SECRET_SLOT_WAIT = 0.3
+    client = make_client()
+    stranger = _address("203.0.113.5")
+    with _AllSlotsTaken():
+        started = time.monotonic()
+        assert clients.check_secret(client, "anything", stranger).busy
+        assert time.monotonic() - started < 0.1
+    assert clients.check_secret(client, "s3cret", stranger).right
+    cache.delete(clients._remembered(client, "s3cret"))  # as after a restore: its secret not remembered
+    with _AllSlotsTaken():
+        started = time.monotonic()
+        assert clients.check_secret(client, "s3cret", stranger).busy
+        assert time.monotonic() - started >= 0.25  # it waited, as a known address does
+
+
 def test_no_more_than_the_slots_hash_at_once(settings):
     """Eight checks started together: never more than the slots in the hash at the same moment."""
     import threading
@@ -252,7 +277,7 @@ def test_no_more_than_the_slots_hash_at_once(settings):
     from unittest import mock
 
     with mock.patch.object(Client, "check_secret", slow_hash):
-        threads = [threading.Thread(target=clients._hash_in_a_slot, args=(client, "x")) for _ in range(8)]
+        threads = [threading.Thread(target=clients._hash_in_a_slot, args=(client, "x", 5)) for _ in range(8)]
         for thread in threads:
             thread.start()
         for thread in threads:
