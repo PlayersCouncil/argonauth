@@ -271,6 +271,14 @@ def admin_state(browser, base_url):
     return state
 
 
+def page_faults(errors):
+    """What `watch_for_errors` collected, less what is no fault of the page's:
+    - a 4xx the browser reports for a form post the test made fail on purpose;
+    - Chrome refusing an `unload` listener. Django's own admin script adds one (to close its
+      pop-ups), and Chrome is retiring the event, reporting each one as a policy violation."""
+    return [e for e in errors if "status of 4" not in e and "unload is not allowed" not in e]
+
+
 def watch_for_errors(page: Page):
     """Collect what `no_console_errors` fails a test for, on a page the test opened itself."""
     errors = []
@@ -288,7 +296,7 @@ def admin_page(browser, admin_state):
     errors = watch_for_errors(page)
     yield page
     context.close()
-    real = [e for e in errors if "status of 4" not in e]
+    real = page_faults(errors)
     assert not real, real
 
 
@@ -360,6 +368,5 @@ def no_console_errors(page: Page):
     # The site asks its questions in its own dialog. A native confirm() or alert() is a fault.
     errors = watch_for_errors(page)
     yield
-    # A deliberately failed form post is a 4xx the browser reports; those are not page faults
-    real = [e for e in errors if "status of 4" not in e]
+    real = page_faults(errors)
     assert not real, real

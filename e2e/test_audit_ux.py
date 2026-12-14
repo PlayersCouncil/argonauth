@@ -6,7 +6,7 @@ import time
 import pytest
 from playwright.sync_api import Page, expect
 
-from .conftest import PASSWORD, dummy_sign_in, new_uid, reenter_password, sign_out, submit, totp, watch_for_errors
+from .conftest import PASSWORD, dummy_sign_in, new_uid, page_faults, reenter_password, sign_out, submit, totp, watch_for_errors
 
 PHONE = {"width": 360, "height": 740}
 
@@ -103,7 +103,7 @@ def test_verifying_on_another_device_moves_the_waiting_tab_on(page: Page, base_u
     # The password was theirs: confirmed, and the phone is signed in
     expect(phone).to_have_url(base_url + "/")
     expect(phone.locator("h1")).to_have_text("Profile")
-    assert not [e for e in errors if "status of 4" not in e]
+    assert not page_faults(errors)
     # The tab that was waiting moves on by itself, signed in, with nothing pressed
     expect(page).to_have_url(base_url + "/", timeout=20000)
     expect(page.locator("h1")).to_have_text("Profile")
@@ -168,7 +168,7 @@ def test_signing_in_from_a_second_tab_after_the_first_just_carries_on(page: Page
     second.fill("#id_password", member.password)
     second.locator("main form button[type=submit]").first.click()
     expect(second.locator("h1")).to_have_text("Profile")
-    assert not [e for e in errors if "status of 4" not in e]
+    assert not page_faults(errors)
 
 
 def test_any_other_stale_form_gets_the_sites_own_page_and_a_way_back(page: Page, base_url, member):
@@ -294,7 +294,9 @@ def test_tables_are_lists_on_a_phone_with_nothing_off_the_side(page: Page, base_
         no_sideways_scroll(page)
         table = page.locator("main table").first
         assert table.evaluate("el => el.scrollWidth <= el.clientWidth + 1 && el.parentElement.scrollWidth <= el.parentElement.clientWidth + 1"), path
-        seen = page.locator("main table").get_by_text(must_see, exact=False).first
+        # In a cell: the column heading "This Browser?" is there for screen readers only, and
+        # where its hidden box lands depends on the width of the letters.
+        seen = page.locator("main table td").get_by_text(must_see, exact=False).first
         box = seen.bounding_box()
         assert box["x"] >= 0 and box["x"] + box["width"] <= width + 0.5, (path, box)
     # Each value says which column it is
