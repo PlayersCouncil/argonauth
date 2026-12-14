@@ -123,7 +123,11 @@ def test_real_nginx_writes_no_secret_to_its_access_log(tmp_path):
     (tmp_path / "snippets" / "ssl-example.conf").write_text(f"listen 127.0.0.1:{port};\n")
     (tmp_path / "snippets" / "proxy.conf").write_text("")
     log = tmp_path / "access.log"
-    (tmp_path / "site.conf").write_text(site.replace("/var/log/nginx/access.log", str(log)))
+    # Both logs move into tmp_path: the system ones are root's, and CI runs nginx as a user.
+    site = site.replace("/var/log/nginx/access.log", str(log))
+    site = site.replace("/var/log/nginx/error.log", str(tmp_path / "error.log"))
+    assert "/var/log/" not in site
+    (tmp_path / "site.conf").write_text(site)
     temp = " ".join(f"{kind}_temp_path {tmp_path}/t;" for kind in ("client_body", "proxy", "fastcgi", "uwsgi", "scgi"))
     (tmp_path / "nginx.conf").write_text(
         f"pid {tmp_path}/nginx.pid; error_log {tmp_path}/error.log; worker_processes 1;\n"
@@ -133,7 +137,8 @@ def test_real_nginx_writes_no_secret_to_its_access_log(tmp_path):
         f"  include {tmp_path}/site.conf; }}\n"
     )
     nginx = ["nginx", "-p", str(tmp_path), "-e", str(tmp_path / "error.log"), "-c", str(tmp_path / "nginx.conf")]
-    subprocess.run([*nginx, "-t"], check=True, capture_output=True)
+    checked = subprocess.run([*nginx, "-t"], capture_output=True, text=True)
+    assert checked.returncode == 0, checked.stderr
     subprocess.run(nginx, check=True, capture_output=True)
     try:
         for path in SECRET_PATHS + SIGN_OUT_PATHS + LINKS_IN_A_QUERY + ["/accounts/login/?next=/kept"]:
@@ -152,6 +157,8 @@ def test_real_nginx_writes_no_secret_to_its_access_log(tmp_path):
     assert written.count("(a secret link)") == len(SECRET_PATHS) + len(LINKS_IN_A_QUERY)
     assert written.count("/identity/o/logout (query not logged)") == len(SIGN_OUT_PATHS)
     assert "SEKRIT" not in written and "/accounts/login/?next=/kept" in written
+    # nginx's own error lines (a refused upstream) carry the request line: none names a secret.
+    assert "SEKRIT" not in (tmp_path / "error.log").read_text()
 
 
 # --- Q-12, Q-20: error mail and unreadable bodies ---------------------------------------------------
