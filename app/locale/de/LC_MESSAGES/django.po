@@ -19,16 +19,13 @@ msgstr[0] "%(n)d Sekunde"
 msgstr[1] "%(n)d Sekunden"
 
 #: accounts/adapter.py
-#, fuzzy
-#| msgid "Too many tries. Wait %(time)s and try again."
 msgid "Too many tries. Wait a few minutes and try again."
-msgstr "Zu viele Versuche. Warte %(time)s und versuche es dann noch einmal."
+msgstr ""
+"Zu viele Versuche. Warte ein paar Minuten und versuche es dann noch einmal."
 
 #: accounts/adapter.py
-#, fuzzy
-#| msgid "That is your username already."
 msgid "That isn't your current password."
-msgstr "Das ist schon dein Benutzername."
+msgstr "Das ist nicht dein aktuelles Passwort."
 
 #: accounts/adapter.py
 #, python-format
@@ -53,16 +50,14 @@ msgid "%(wrong)s Try again in %(time)s."
 msgstr "%(wrong)s Versuche es in %(time)s noch einmal."
 
 #: accounts/adapter.py
-#, fuzzy, python-format
-#| msgid ""
-#| "We haven't checked that password. Too many wrong passwords have come from "
-#| "your network. Try again in %(time)s."
+#, python-format
 msgid ""
 "We haven't checked that password. Too many passwords have been checked from "
 "your network in the last minute. Try again in %(time)s."
 msgstr ""
-"Wir haben dieses Passwort nicht geprüft. Aus deinem Netzwerk kamen zu viele "
-"falsche Passwörter. Versuche es in %(time)s noch einmal."
+"Wir haben dieses Passwort nicht geprüft. Aus deinem Netzwerk wurden in der "
+"letzten Minute zu viele Passwörter geprüft. Versuche es in %(time)s noch "
+"einmal."
 
 #: accounts/adapter.py
 #, python-format
@@ -160,23 +155,23 @@ msgstr "Was passiert ist"
 
 #: accounts/admin_actions.py
 msgid "Your Email Address Was Replaced By An Admin"
-msgstr ""
+msgstr "Deine E-Mail-Adresse wurde von einem Admin ersetzt"
 
 #: accounts/admin_actions.py
 msgid "A Connected Login Was Removed From Your Account"
-msgstr ""
+msgstr "Ein verknüpfter Login wurde aus deinem Konto entfernt"
 
 #: accounts/admin_actions.py
 msgid "Your Username Was Changed By An Admin"
-msgstr ""
+msgstr "Dein Benutzername wurde von einem Admin geändert"
 
 #: accounts/admin_actions.py
 msgid "Password Sign-In Was Switched Off On Your Account"
-msgstr ""
+msgstr "Die Anmeldung mit Passwort wurde für dein Konto deaktiviert"
 
 #: accounts/admin_actions.py
 msgid "Your Old Username Can Now Be Taken By Anyone"
-msgstr ""
+msgstr "Dein alter Benutzername ist jetzt für alle frei"
 
 #: accounts/admin_actions.py
 #, python-format
@@ -217,7 +212,7 @@ msgstr "Das Konto hat diesen Benutzernamen schon."
 
 #: accounts/admin_actions.py
 msgid "This is a staff account: remove its staff status first."
-msgstr ""
+msgstr "Das ist ein Teamkonto. Entferne zuerst seinen Mitarbeiter-Status."
 
 #: accounts/admin_actions.py
 msgid "This account has links: unlink them first."
@@ -755,16 +750,12 @@ msgstr ""
 "sein. Schreibe an %(contact)s, dann hilft dir ein Admin."
 
 #: accounts/two_factor.py
-#, fuzzy
-#| msgid "Two-Factor Authentication Was Turned On"
 msgid "Two-Factor Authentication Was Removed From Your Account"
-msgstr "Zwei-Faktor-Authentifizierung wurde aktiviert"
+msgstr "Die Zwei-Faktor-Authentifizierung wurde aus deinem Konto entfernt"
 
 #: accounts/two_factor.py
-#, fuzzy
-#| msgid "Password Changed"
 msgid "Your Password Was Changed By An Admin"
-msgstr "Passwort geändert"
+msgstr "Dein Passwort wurde von einem Admin geändert"
 
 #: accounts/two_factor.py
 #, python-format
@@ -2461,11 +2452,11 @@ msgstr "Änderungen speichern"
 
 #: templates/accounts/profile.html
 msgid "Played on the Council's older sites before?"
-msgstr ""
+msgstr "Schon auf den älteren Websites des Council gespielt?"
 
 #: templates/accounts/profile.html
 msgid "Claim those accounts under PC Accounts."
-msgstr ""
+msgstr "Beanspruche diese Konten unter „PC-Konten“."
 
 #: templates/accounts/username_request.html
 #, python-format
@@ -3151,6 +3142,9 @@ msgid ""
 "account, and when you last did, so that those sites are the ones told when "
 "your account changes (below)."
 msgstr ""
+"Außerdem speichern wir, bei welchen Websites des Council du dich mit deinem "
+"PC-Konto angemeldet hast und wann zuletzt, damit genau diese Websites "
+"benachrichtigt werden, wenn sich an deinem Konto etwas ändert (siehe unten)."
 
 #: templates/pages/privacy.html
 msgid ""
@@ -3158,6 +3152,9 @@ msgid ""
 "browser calls itself (such as \"Firefox on Windows\"), so that you can tell "
 "them apart on the Sessions page."
 msgstr ""
+"Für jeden Browser, der für dein Konto als bekannt gilt (siehe unten), "
+"speichern wir, wie er sich selbst nennt, etwa „Firefox (Windows)“. So kannst "
+"du die Browser auf der Seite „Sitzungen“ auseinanderhalten."
 
 #: templates/pages/privacy.html
 msgid "Cookies"
@@ -3259,12 +3256,6 @@ msgstr ""
 "GEMP, gehört zum Erbe der Community und wird nicht entfernt."
 
 #: templates/pages/privacy.html
-#, fuzzy
-#| msgid ""
-#| "An admin can also delete an account outright, for example one made by "
-#| "mistake or for spam. Everything of the account then goes, its ID and "
-#| "links included. The admins' own records keep only that it was deleted, "
-#| "when, by whom and why, and the account's ID."
 msgid ""
 "An admin can also delete an account outright, for example one made by "
 "mistake or for spam. Everything of the account then goes, its ID included; "
@@ -3274,16 +3265,13 @@ msgid ""
 msgstr ""
 "Ein Admin kann ein Konto auch vollständig löschen, zum Beispiel eins, das "
 "aus Versehen oder für Spam erstellt wurde. Dann verschwindet alles, was zum "
-"Konto gehört, auch seine ID und seine Verknüpfungen. In den eigenen "
-"Aufzeichnungen der Admins bleibt nur, dass es gelöscht wurde, wann, von wem "
-"und warum, sowie die ID des Kontos."
+"Konto gehört, auch seine ID. Ein Konto, mit dem ältere Konten verknüpft "
+"sind, wird jedoch nie vollständig gelöscht: Bei ihm werden nur die "
+"persönlichen Angaben gelöscht. In den eigenen Aufzeichnungen der Admins "
+"bleibt nur, dass es gelöscht wurde, wann, von wem und warum, sowie die ID "
+"des Kontos."
 
 #: templates/pages/privacy.html
-#, fuzzy
-#| msgid ""
-#| "A list of erasures and deletions is also kept, so that they can be made "
-#| "again if a backup is ever restored. It holds the time of each and the "
-#| "account's ID, and nothing else."
 msgid ""
 "A list of erasures and deletions is also kept, so that they can be made "
 "again if a backup is ever restored. It holds the time of each and the "
@@ -3292,7 +3280,8 @@ msgstr ""
 "Außerdem wird eine Liste aller dieser Löschungen geführt, ob vollständig "
 "oder nicht, damit sie wiederholt werden können, falls einmal ein Backup "
 "eingespielt wird. Sie enthält jeweils den Zeitpunkt und die ID des Kontos, "
-"sonst nichts."
+"bei einer vollständigen Löschung außerdem, welcher Admin sie vorgenommen hat "
+"und warum."
 
 #: templates/pages/privacy.html
 msgid ""

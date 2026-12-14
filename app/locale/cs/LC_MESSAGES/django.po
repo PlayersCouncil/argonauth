@@ -22,16 +22,12 @@ msgstr[2] "%(n)d sekundy"
 msgstr[3] "%(n)d sekund"
 
 #: accounts/adapter.py
-#, fuzzy
-#| msgid "Too many tries. Wait %(time)s and try again."
 msgid "Too many tries. Wait a few minutes and try again."
-msgstr "Příliš mnoho pokusů. Počkejte %(time)s a zkuste to znovu."
+msgstr "Příliš mnoho pokusů. Počkejte několik minut a zkuste to znovu."
 
 #: accounts/adapter.py
-#, fuzzy
-#| msgid "That is your username already."
 msgid "That isn't your current password."
-msgstr "Toto uživatelské jméno už máte."
+msgstr "To není vaše současné heslo."
 
 #: accounts/adapter.py
 #, python-format
@@ -58,16 +54,13 @@ msgid "%(wrong)s Try again in %(time)s."
 msgstr "%(wrong)s Zkuste to znovu za %(time)s."
 
 #: accounts/adapter.py
-#, fuzzy, python-format
-#| msgid ""
-#| "We haven't checked that password. Too many wrong passwords have come from "
-#| "your network. Try again in %(time)s."
+#, python-format
 msgid ""
 "We haven't checked that password. Too many passwords have been checked from "
 "your network in the last minute. Try again in %(time)s."
 msgstr ""
-"Toto heslo jsme nekontrolovali. Z vaší sítě přišlo příliš mnoho chybných "
-"hesel. Zkuste to znovu za %(time)s."
+"Toto heslo jsme nekontrolovali. Za poslední minutu jsme z vaší sítě "
+"kontrolovali příliš mnoho hesel. Zkuste to znovu za %(time)s."
 
 #: accounts/adapter.py
 #, python-format
@@ -162,23 +155,23 @@ msgstr "Co se stalo"
 
 #: accounts/admin_actions.py
 msgid "Your Email Address Was Replaced By An Admin"
-msgstr ""
+msgstr "Vaši e-mailovou adresu nahradil admin"
 
 #: accounts/admin_actions.py
 msgid "A Connected Login Was Removed From Your Account"
-msgstr ""
+msgstr "Od vašeho účtu byl odpojen externí účet"
 
 #: accounts/admin_actions.py
 msgid "Your Username Was Changed By An Admin"
-msgstr ""
+msgstr "Vaše uživatelské jméno změnil admin"
 
 #: accounts/admin_actions.py
 msgid "Password Sign-In Was Switched Off On Your Account"
-msgstr ""
+msgstr "U vašeho účtu bylo vypnuto přihlašování heslem"
 
 #: accounts/admin_actions.py
 msgid "Your Old Username Can Now Be Taken By Anyone"
-msgstr ""
+msgstr "Vaše dřívější uživatelské jméno si teď může vzít kdokoli"
 
 #: accounts/admin_actions.py
 #, python-format
@@ -217,7 +210,7 @@ msgstr "Toto uživatelské jméno už účet má."
 
 #: accounts/admin_actions.py
 msgid "This is a staff account: remove its staff status first."
-msgstr ""
+msgstr "Toto je účet admina: nejdřív mu odeberte administrační přístup."
 
 #: accounts/admin_actions.py
 msgid "This account has links: unlink them first."
@@ -744,16 +737,12 @@ msgstr ""
 "a admin vám pomůže."
 
 #: accounts/two_factor.py
-#, fuzzy
-#| msgid "Two-Factor Authentication Was Turned On"
 msgid "Two-Factor Authentication Was Removed From Your Account"
-msgstr "Dvoufaktorová autentizace byla zapnuta"
+msgstr "U vašeho účtu byla zrušena dvoufaktorová autentizace"
 
 #: accounts/two_factor.py
-#, fuzzy
-#| msgid "Password Changed"
 msgid "Your Password Was Changed By An Admin"
-msgstr "Heslo změněno"
+msgstr "Vaše heslo změnil admin"
 
 #: accounts/two_factor.py
 #, python-format
@@ -2406,11 +2395,11 @@ msgstr "Uložit změny"
 
 #: templates/accounts/profile.html
 msgid "Played on the Council's older sites before?"
-msgstr ""
+msgstr "Hráli jste už na starších webech Player's Council?"
 
 #: templates/accounts/profile.html
 msgid "Claim those accounts under PC Accounts."
-msgstr ""
+msgstr "Své tamní účty si převezměte na stránce Účty PC."
 
 #: templates/accounts/username_request.html
 #, python-format
@@ -3077,6 +3066,9 @@ msgid ""
 "account, and when you last did, so that those sites are the ones told when "
 "your account changes (below)."
 msgstr ""
+"Uchováváme také, na které weby Player's Council jste se přihlásili svým "
+"účtem PC a kdy naposledy, abychom o změnách vašeho účtu dali vědět právě "
+"těmto webům (viz níže)."
 
 #: templates/pages/privacy.html
 msgid ""
@@ -3084,6 +3076,9 @@ msgid ""
 "browser calls itself (such as \"Firefox on Windows\"), so that you can tell "
 "them apart on the Sessions page."
 msgstr ""
+"U každého prohlížeče, který je pro váš účet známý (viz níže), uchováváme, "
+"jak se sám označuje (například „Firefox (Windows)“), abyste je na stránce "
+"Relace rozeznali."
 
 #: templates/pages/privacy.html
 msgid "Cookies"
@@ -3179,12 +3174,6 @@ msgstr ""
 "součástí dědictví komunity a odstraněno nebude."
 
 #: templates/pages/privacy.html
-#, fuzzy
-#| msgid ""
-#| "An admin can also delete an account outright, for example one made by "
-#| "mistake or for spam. Everything of the account then goes, its ID and "
-#| "links included. The admins' own records keep only that it was deleted, "
-#| "when, by whom and why, and the account's ID."
 msgid ""
 "An admin can also delete an account outright, for example one made by "
 "mistake or for spam. Everything of the account then goes, its ID included; "
@@ -3193,23 +3182,19 @@ msgid ""
 "why, and the account's ID."
 msgstr ""
 "Admin může účet také úplně smazat, například když vznikl omylem nebo kvůli "
-"spamu. Pak zmizí všechno, co k účtu patří, včetně jeho ID a propojení. V "
-"záznamech adminů zůstane jen to, že byl smazán, kdy, kým a proč, a ID účtu."
+"spamu. Pak zmizí všechno, co k účtu patří, včetně jeho ID. Účet, ke kterému "
+"jsou propojené starší účty, se ale nikdy nesmaže, jen vymaže. V záznamech "
+"adminů zůstane jen to, že byl smazán, kdy, kým a proč, a ID účtu."
 
 #: templates/pages/privacy.html
-#, fuzzy
-#| msgid ""
-#| "A list of erasures and deletions is also kept, so that they can be made "
-#| "again if a backup is ever restored. It holds the time of each and the "
-#| "account's ID, and nothing else."
 msgid ""
 "A list of erasures and deletions is also kept, so that they can be made "
 "again if a backup is ever restored. It holds the time of each and the "
 "account's ID, and for a deletion, which admin made it and why."
 msgstr ""
 "Uchováváme také seznam vymazání a smazání, abychom je mohli provést znovu, "
-"kdyby se někdy obnovovala záloha. U každého obsahuje čas a ID účtu, nic "
-"jiného."
+"kdyby se někdy obnovovala záloha. U každého z nich obsahuje čas a ID účtu, u "
+"smazání navíc to, který admin účet smazal a proč."
 
 #: templates/pages/privacy.html
 msgid ""
