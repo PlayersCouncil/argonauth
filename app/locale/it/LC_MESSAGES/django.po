@@ -187,7 +187,7 @@ msgstr "È già l’unico indirizzo di questo account, ed è verificato."
 
 #: accounts/admin_actions.py
 msgid "That login is no longer connected to this account."
-msgstr "Quell’account esterno non è più collegato a questo account."
+msgstr "Quell’account non è più collegato a questo account."
 
 #: accounts/admin_actions.py
 msgid ""
@@ -333,11 +333,11 @@ msgstr "Ha cambiato l’indirizzo email principale."
 
 #: accounts/event_words.py
 msgid "Connected a login."
-msgstr "Ha collegato un account esterno."
+msgstr "Ha collegato un account."
 
 #: accounts/event_words.py
 msgid "Removed a connected login."
-msgstr "Ha scollegato un account esterno."
+msgstr "Ha scollegato un account."
 
 #: accounts/event_words.py
 msgid "Set up two-factor authentication."
@@ -389,7 +389,7 @@ msgstr "Un admin ha sostituito l’indirizzo email."
 
 #: accounts/event_words.py
 msgid "An admin removed a connected login."
-msgstr "Un admin ha scollegato un account esterno."
+msgstr "Un admin ha scollegato un account."
 
 #: accounts/event_words.py
 msgid "An admin changed the username."
@@ -443,7 +443,7 @@ msgstr "%(admin)s ha sostituito l’indirizzo email."
 #: accounts/event_words.py
 #, python-format
 msgid "%(admin)s removed a connected login."
-msgstr "%(admin)s ha scollegato un account esterno."
+msgstr "%(admin)s ha scollegato un account."
 
 #: accounts/event_words.py
 #, python-format
@@ -3275,11 +3275,11 @@ msgstr "Rimuovere %(name)s? Non potrai più usarlo per accedere."
 
 #: templates/socialaccount/connections.html
 msgid "No third-party logins are connected. You sign in with your password."
-msgstr "Nessun account esterno collegato. Per accedere usi la password."
+msgstr "Nessun account collegato. Per accedere usi la password."
 
 #: templates/socialaccount/connections.html
 msgid "Add Third-Party Login"
-msgstr "Aggiungi un account esterno"
+msgstr "Collega un account"
 
 #: templates/socialaccount/email/account_connected_message.txt
 #, python-format
