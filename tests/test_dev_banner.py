@@ -64,7 +64,7 @@ def test_nothing_of_it_is_on_any_page_otherwise():
 
 
 def test_a_dev_machine_always_shows_it_and_a_server_only_when_asked():
-    """A test copy on a server (dev-auth) looks exactly like the real site, so it can ask
+    """A test copy on a server looks exactly like the real site, so it can ask
     for the strip; the real site, which sets nothing, never shows it."""
     show = "import argonauth.settings as s; print(s.DEV_BANNER, s.LOCAL)"
 

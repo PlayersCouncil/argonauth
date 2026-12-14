@@ -1,9 +1,16 @@
-# Secrets and per-machine settings
+# Secrets and per-machine settings, and any copy of them (the examples are committed)
 .env
+.env.*
+!.env.*.example
 secrets/
+*.pem
+# Database dumps, plain or encrypted
+*.sql
+*.sql.gz
+*.gpg
 # Gemp player export used by the reserved-names import: real data, never committed
 migration/
-# Runtime data: the droplet's bind mounts beside the compose file
+# Runtime data: the bind mounts beside the compose file
 /docker/database/
 /docker/static/
 /docker/secrets/
@@ -15,6 +22,8 @@ __pycache__/
 # Playwright
 test-results/
 playwright-report/
+# Audit reports and their checks live on their own branches, never on main
+/audit/
 # Notes kept on one machine: the build journal, the particulars of one installation
 /local-notes/
 # Bundles used to move commits between workspaces

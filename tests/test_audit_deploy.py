@@ -52,7 +52,7 @@ def test_a_verification_link_made_for_another_site_with_the_same_key_is_refused(
 
     mallory = make_user("mallory")
     address = EmailAddress.objects.create(user=mallory, email="victim@example.org", verified=False, primary=False)
-    for foreign in (signing.dumps(address.pk, salt="account"), signing.dumps(address.pk, salt="account:https://dev-auth.lotrtcgpc.net")):
+    for foreign in (signing.dumps(address.pk, salt="account"), signing.dumps(address.pk, salt="account:https://dev-auth.example.org")):
         client.post(f"/accounts/confirm-email/{foreign}/")
         address.refresh_from_db()
         assert not address.verified
@@ -140,7 +140,7 @@ def test_backup_refuses_a_keep_setting_that_would_delete_every_dump(checkout, ke
 
 @needs_sh
 def test_backup_will_not_send_an_unencrypted_dump_to_the_space(checkout):
-    done = backup(checkout, ARGONAUTH_BACKUP_S3_URI="s3://pc-backups/argonauth")
+    done = backup(checkout, ARGONAUTH_BACKUP_S3_URI="s3://example-backups/argonauth")
     assert done.returncode == 1 and "only encrypted" in done.stderr
     assert not list((checkout).glob("backups/*"))
 

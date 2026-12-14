@@ -386,7 +386,7 @@ Make a new key with:
 
     python3 -c "import secrets; print(secrets.token_urlsafe(64))"
 
-A second instance (dev-auth) has keys of its own, never copies of these.
+A second instance (a test copy) has keys of its own, never copies of these.
 
 ### On principle, with no reason to think a key is known
 
@@ -500,7 +500,7 @@ can do without them. Then take a new copy off the machine, and destroy the old c
 ## Changing The Signing Key
 
 The signing key (`docker/secrets/oidc_signing_key.pem`) signs the ID token each app is given
-at sign-in. Its public half is published at `https://auth.lotrtcgpc.net/.well-known/jwks.json`,
+at sign-in. Its public half is published at `https://<site>/.well-known/jwks.json`,
 where apps that check ID tokens fetch it (and may keep it for up to an hour). GEMP and
 RedBook take what they need from userinfo over the back channel, so for them an ID token
 matters in two places: an app that checks `auth_time` reads it from the ID token, and an
@@ -520,7 +520,7 @@ All from the server's shell, one at a time, in the foreground:
     docker exec argonauth mv /srv/secrets/oidc_signing_key.pem /srv/secrets/oidc_signing_key.old.pem
     docker exec argonauth python manage.py generate_signing_key
     cd /srv/argonauth/docker && docker compose restart argonauth
-    curl -s https://auth.lotrtcgpc.net/.well-known/jwks.json      # two keys now
+    curl -s https://<site>/.well-known/jwks.json      # two keys now
 
 Then sign in to GEMP and RedBook once each, and sign out from each, to see that both still
 work. Take a new copy of `docker/secrets/` off the machine.
@@ -553,7 +553,7 @@ it must stop being published at once; there is no overlap:
     docker exec argonauth mv /srv/secrets/oidc_signing_key.pem /srv/secrets/oidc_signing_key.leaked.pem
     docker exec argonauth python manage.py generate_signing_key
     cd /srv/argonauth/docker && docker compose restart argonauth
-    curl -s https://auth.lotrtcgpc.net/.well-known/jwks.json      # one key, a new kid
+    curl -s https://<site>/.well-known/jwks.json      # one key, a new kid
     docker exec argonauth rm /srv/secrets/oidc_signing_key.leaked.pem
 
 What the apps see: every ID token issued before the change is refused. An app that checks
@@ -607,7 +607,7 @@ from there. Step by step, in DBeaver on your own machine:
 3. On the **SSH** tab, tick **Use SSH Tunnel**. These describe how to reach the server:
    - Host/IP: the server's address (the one you SSH to)
    - Port: `22`
-   - User Name: `root` (or whichever user you log in to the server as)
+   - User Name: the user you log in to the server as
    - Authentication Method: **Public Key**, and Private Key: the same key file your SSH client or
      PuTTY uses for that server. If that file ends in `.ppk`, DBeaver wants OpenSSH
      format: in PuTTYgen, load it and use **Conversions → Export OpenSSH key**, and point
@@ -621,4 +621,4 @@ the tunnel works and the connection test fails, it is the Main tab (port 3310, p
 The same tunnel from a terminal, for any other tool, is one command; while it runs,
 `127.0.0.1:3310` on your own machine is the server's database:
 
-    ssh -N -L 3310:127.0.0.1:3310 root@<server address>
+    ssh -N -L 3310:127.0.0.1:3310 <user>@<server address>

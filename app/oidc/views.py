@@ -1,7 +1,7 @@
 """The provider endpoints that are Argonauth's own, or allauth's with a rule tightened.
 
 Everything else in oidc/urls.py is allauth's view, routed by hand so that only
-the flows the PC uses exist (mellon-plan 01, "What Is Switched Off").
+the flows the PC uses exist.
 """
 import hashlib
 import re

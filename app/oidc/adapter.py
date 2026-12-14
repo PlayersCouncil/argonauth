@@ -4,7 +4,7 @@ from allauth.idp.oidc.adapter import DefaultOIDCAdapter
 
 
 class ArgonauthOIDCAdapter(DefaultOIDCAdapter):
-    """What Argonauth tells an app about an account (mellon-plan 02, "What Apps Are Told")."""
+    """What Argonauth tells an app about an account (docs/INTEGRATING.md)."""
 
     scope_display = {
         **DefaultOIDCAdapter.scope_display,

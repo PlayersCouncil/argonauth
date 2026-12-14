@@ -1920,9 +1920,8 @@ msgstr "##See Request##"
 msgid "Save Changes"
 msgstr "##Save Changes##"
 
-msgid "Played on GEMP, the wiki, the forum or The Last Homely House before?"
-msgstr ""
-"##Played on GEMP, the wiki, the forum or The Last Homely House before?##"
+msgid "Played on the Council's older sites before?"
+msgstr "##Played on the Council's older sites before?##"
 
 msgid "Claim those accounts under PC Accounts."
 msgstr "##Claim those accounts under PC Accounts.##"

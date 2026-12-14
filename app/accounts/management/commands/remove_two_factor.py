@@ -1,4 +1,4 @@
-"""Remove two-factor sign-in from an account, from the droplet.
+"""Remove two-factor sign-in from an account, from the server.
 
     docker exec -it argonauth python manage.py remove_two_factor <account ID, username or email> --reason "..."
 

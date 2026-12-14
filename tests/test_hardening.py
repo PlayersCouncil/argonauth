@@ -274,7 +274,7 @@ def test_a_pruned_name_and_address_can_be_registered_again(client):
 # --- Who is asking -----------------------------------------------------------
 
 def test_behind_nginx_each_visitor_has_their_own_rate_limit_bucket(settings):
-    """On the droplet all requests come from host nginx; the visitor is in X-Real-IP."""
+    """On a server all requests come from host nginx; the visitor is in X-Real-IP."""
     settings.ALLAUTH_TRUSTED_CLIENT_IP_HEADER = "X-Real-IP"
     settings.ACCOUNT_RATE_LIMITS = {"login": "3/m/ip"}
     make_user()
@@ -325,10 +325,10 @@ def test_production_settings_trust_x_real_ip():
 # --- The first admin ---------------------------------------------------------
 
 def test_create_admin_makes_an_account_that_can_sign_in_but_not_yet_open_the_admin():
-    run("create_admin", "ketura", "Ketura@Example.com", "--password", PASSWORD)
-    user = User.objects.get(username="ketura")
+    run("create_admin", "gandalf", "Gandalf@Example.com", "--password", PASSWORD)
+    user = User.objects.get(username="gandalf")
     assert user.is_staff and user.is_superuser
-    assert user.emailaddress_set.filter(email="ketura@example.com", verified=True, primary=True).exists()
+    assert user.emailaddress_set.filter(email="gandalf@example.com", verified=True, primary=True).exists()
     browser = signed_in(user)
     assert browser.get("/").status_code == 200
     assert browser.get("/admin/")["Location"] == "/accounts/2fa/"
@@ -339,9 +339,9 @@ def test_create_admin_makes_an_account_that_can_sign_in_but_not_yet_open_the_adm
     [
         ("ab", "a@example.com"),                 # username too short
         ("has space", "a@example.com"),
-        ("ketura", "a@example.com", "short"),    # password too short
+        ("gandalf", "a@example.com", "short"),    # password too short
         ("frodo", "new@example.com"),            # username taken
-        ("ketura", "frodo@example.com"),         # address taken
+        ("gandalf", "frodo@example.com"),         # address taken
     ],
 )
 def test_create_admin_applies_the_same_rules_as_everyone(args):

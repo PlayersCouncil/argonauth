@@ -203,12 +203,12 @@ def test_the_first_admin_is_made_at_start_and_chooses_a_password_at_the_link_in_
 
     from accounts.models import User
 
-    settings.FIRST_ADMIN = {"username": "ketura", "email": "ketura@example.org"}
+    settings.FIRST_ADMIN = {"username": "gandalf", "email": "gandalf@example.org"}
     said = prepare()
-    assert "The first admin, 'ketura', has been made." in said
-    admin = User.objects.get(username="ketura")
+    assert "The first admin, 'gandalf', has been made." in said
+    admin = User.objects.get(username="gandalf")
     assert admin.is_staff and admin.is_superuser and not admin.has_usable_password()
-    assert EmailAddress.objects.filter(user=admin, email="ketura@example.org", verified=True, primary=True).exists()
+    assert EmailAddress.objects.filter(user=admin, email="gandalf@example.org", verified=True, primary=True).exists()
 
     # Not chosen yet: the next start gives a fresh link, and makes no second account
     again = prepare()
@@ -230,14 +230,14 @@ def test_once_there_is_an_admin_the_two_lines_are_never_acted_on_again(secrets_f
     from accounts.models import User
 
     call_command("create_admin", "elrond", "elrond@example.org", "--password", PASSWORD, stdout=io.StringIO())
-    settings.FIRST_ADMIN = {"username": "ketura", "email": "ketura@example.org"}
+    settings.FIRST_ADMIN = {"username": "gandalf", "email": "gandalf@example.org"}
     assert "first admin" not in prepare()
-    assert not User.objects.filter(username="ketura").exists()
+    assert not User.objects.filter(username="gandalf").exists()
 
 
 @pytest.mark.parametrize("wanted, said", [
-    ({"username": "ketura", "email": "frodo@example.com"}, "already belongs to an account"),
-    ({"username": "admin", "email": "ketura@example.org"}, r"ARGONAUTH_ADMIN_\*"),  # a reserved word
+    ({"username": "gandalf", "email": "frodo@example.com"}, "already belongs to an account"),
+    ({"username": "admin", "email": "gandalf@example.org"}, r"ARGONAUTH_ADMIN_\*"),  # a reserved word
 ])
 def test_a_first_admin_that_cannot_be_made_stops_the_start_and_says_why(secrets_folder, settings, wanted, said):
     from accounts.models import User
@@ -264,9 +264,9 @@ def test_an_account_that_already_has_the_name_is_never_made_an_admin_and_the_sit
 def test_the_two_lines_act_again_only_when_no_admin_is_left(secrets_folder, settings):
     from accounts.models import User
 
-    settings.FIRST_ADMIN = {"username": "ketura", "email": "ketura@example.org"}
+    settings.FIRST_ADMIN = {"username": "gandalf", "email": "gandalf@example.org"}
     prepare()
-    first = User.objects.get(username="ketura")
+    first = User.objects.get(username="gandalf")
     first.set_password(PASSWORD)
     first.save()
     assert "first admin" not in prepare()
@@ -279,10 +279,10 @@ def test_the_two_lines_act_again_only_when_no_admin_is_left(secrets_folder, sett
 
 def test_the_first_admin_is_named_by_two_lines_that_go_together():
     named = PRINT.format("s.FIRST_ADMIN")
-    both = load({**PROD, "ARGONAUTH_ADMIN_USERNAME": "ketura", "ARGONAUTH_ADMIN_EMAIL": "Ketura@Example.org"}, named)
-    assert both.stdout.strip() == "{'username': 'ketura', 'email': 'ketura@example.org'}", both.stderr
+    both = load({**PROD, "ARGONAUTH_ADMIN_USERNAME": "gandalf", "ARGONAUTH_ADMIN_EMAIL": "Gandalf@Example.org"}, named)
+    assert both.stdout.strip() == "{'username': 'gandalf', 'email': 'gandalf@example.org'}", both.stderr
     assert load(PROD, named).stdout.strip() == "None"
-    half = load({**PROD, "ARGONAUTH_ADMIN_USERNAME": "ketura"})
+    half = load({**PROD, "ARGONAUTH_ADMIN_USERNAME": "gandalf"})
     assert half.returncode != 0 and "go together" in half.stderr
 
 
@@ -398,8 +398,8 @@ def test_the_server_example_as_new_env_leaves_it_needs_only_its_first_two_sectio
     assert {"ARGONAUTH_SITE_URL", "ARGONAUTH_ADMIN_USERNAME", "ARGONAUTH_ADMIN_EMAIL", "ARGONAUTH_EMAIL_URL",
             "ARGONAUTH_EMAIL_FROM", "ARGONAUTH_CONTACT_EMAIL", "ARGONAUTH_SECRET_KEY", "ARGONAUTH_MFA_KEY"} <= blank
     filled = {
-        "ARGONAUTH_SITE_URL": "https://auth.example.org", "ARGONAUTH_ADMIN_USERNAME": "ketura",
-        "ARGONAUTH_ADMIN_EMAIL": "ketura@example.org", "ARGONAUTH_EMAIL_URL": "smtp://u:p@smtp.example.org",
+        "ARGONAUTH_SITE_URL": "https://auth.example.org", "ARGONAUTH_ADMIN_USERNAME": "gandalf",
+        "ARGONAUTH_ADMIN_EMAIL": "gandalf@example.org", "ARGONAUTH_EMAIL_URL": "smtp://u:p@smtp.example.org",
         "ARGONAUTH_EMAIL_FROM": "Accounts <accounts@example.org>", "ARGONAUTH_CONTACT_EMAIL": "accounts@example.org",
         "ARGONAUTH_SECRET_KEY": "x" * 64, "ARGONAUTH_MFA_KEY": "m" * 64, "ARGONAUTH_DB_PASSWORD": "d" * 64,
     }

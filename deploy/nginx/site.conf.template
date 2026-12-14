@@ -9,7 +9,7 @@
 
 # Rate limits, per visitor address. Defined here (http context) because only
 # this site uses them, and named after the instance so that a second Argonauth on
-# this droplet can have its own. The app has its own limits as well; these keep floods
+# this server can have its own. The app has its own limits as well; these keep floods
 # from reaching it at all.
 #
 # "Address" for an IPv6 visitor means their /64: a home or a hosting customer is handed
@@ -140,7 +140,7 @@ server {
         }
         # One address may hold a few connections open, and must send its request promptly:
         # otherwise a single address trickling request bodies can use up every connection
-        # nginx has, for this site and the others on the droplet.
+        # nginx has, for this site and the others on the server.
         limit_conn @INSTANCE@_connections 20;
         limit_conn_status 429;
         client_header_timeout 10s;

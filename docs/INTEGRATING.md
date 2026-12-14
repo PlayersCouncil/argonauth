@@ -1,8 +1,7 @@
 # Integrating An App With Argonauth
 
-For the instances wiring up Gemp, Red Book, the wiki and the forum. The contract is
-`mellon-plan/02-identity-and-linking.md`; this file is how that contract looks on the wire
-in this implementation, and how to run an Argonauth to build against.
+For anyone wiring an app (GEMP, RedBook, the wiki, the forum) up to Argonauth: what the
+contract between them looks like on the wire, and how to run an Argonauth to build against.
 
 `client/reference_client.py` is a complete, working integration in about 250 lines of
 standard-library Python. When this file and that one disagree, the code is right; say so.
@@ -53,7 +52,7 @@ userinfo, keys, the Link API) go to the Docker host instead: `http://host.docker
 which a local Argonauth also answers at (`ARGONAUTH_EXTRA_HOSTS`). The browser still uses
 `http://localhost:1630`, and that is the issuer in every token and every address in the
 discovery document whichever name it was fetched at: check `iss` against the public address,
-and swap the host yourself for the calls your server makes. On the droplets there is no
+and swap the host yourself for the calls your server makes. On a server there is no
 such thing: an app's server uses the public https address like everyone else.
 
 **A test or dev copy of an app is never a client of production Argonauth.** Links are keyed
@@ -214,7 +213,7 @@ expire by itself (minutes, not days), since many will never complete.
 | `links` | `links`, in the userinfo response only, and only for the systems your client is set up to see |
 
 - `primary` is present (and `true`) only on the primary link of a system.
-- `locale` is one of `en`, `fr`, `cs`, `pl`, `pt-br`.
+- `locale` is one of `en`, `fr`, `cs`, `pl`, `pt-br`, `es`, `de`, `it`.
 - Reading claims from userinfo means you need no JWT library. The `id_token` is a normal
   signed one (RS256, keys at `/.well-known/jwks.json`) if you would rather verify that;
   it never contains `links`. The signing key can be changed (`docs/OPERATIONS.md`, "Changing
@@ -348,7 +347,7 @@ account of mine". For every app, Red Book included: asking which old accounts a 
 has (An Account's Links, By `sub`, below).
 
 **Gemp: report every account you create for a signed-in Argonauth person**, with proof
-`created` (Ketura, 2026-11-20). Gemp alone creates Gemp accounts, with its own checks;
+`created`. Gemp alone creates Gemp accounts, with its own checks;
 Argonauth only records whose they are. Any limit on how many a person may create is Gemp's.
 
     POST http://localhost:1630/api/v1/links

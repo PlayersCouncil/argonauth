@@ -1,4 +1,4 @@
-"""The Link API (mellon-plan 02): how Gemp, the wiki and the forum tell
+"""The Link API (docs/INTEGRATING.md): how Gemp, the wiki and the forum tell
 Argonauth "this person proved they own this account", and how any app's server
 asks which old accounts a PC account has.
 

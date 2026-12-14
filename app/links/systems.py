@@ -1,6 +1,6 @@
 """The systems an old account can live in, and the rules for linking each.
 
-The contract is mellon-plan/02-identity-and-linking.md. `max_per_account` and
+The contract is in docs/INTEGRATING.md. `max_per_account` and
 `proofs` are settings, not schema: "forum: many" later is a change here.
 """
 import re

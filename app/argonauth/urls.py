@@ -95,7 +95,7 @@ if "allauth.socialaccount.providers.dummy" in settings.INSTALLED_APPS:
 
 if settings.SERVE_STATIC:
     # Local only (settings refuse it elsewhere): no nginx on a dev box, so the
-    # collected files are served from here. On the droplet nginx serves them.
+    # collected files are served from here. On a server nginx serves them.
     import re
 
     from django.urls import re_path

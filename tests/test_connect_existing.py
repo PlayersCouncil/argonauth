@@ -1,4 +1,4 @@
-"""A social login whose email belongs to an existing account (mellon-plan 01)."""
+"""A social login whose email belongs to an existing account."""
 import re
 
 import pytest

@@ -1,5 +1,5 @@
-"""Sign-up forms sent back faster than a person could fill them (mellon-plan 01, "Bots";
-the audit of 2026-11-23, X-01 and R-39). The form is shown again with a sentence; only
+"""Sign-up forms sent back faster than a person could fill them (the audit of
+2026-11-23, X-01 and R-39). The form is shown again with a sentence; only
 the hidden honeypot field is answered with a pretended success."""
 import re
 import time

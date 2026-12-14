@@ -167,7 +167,7 @@ def test_the_backup_is_encrypted_and_copied_with_the_key_from_the_env_file(host,
     host._tool("s3cmd", f'echo "$@" >> "{seen}"\n[ "$1" != --config ] || cat "$2" > "{seen}.config"\ncase " $* " in *" info "*) echo "   ACL:       owner: FULL_CONTROL";; esac')
     env_file = host.root / "docker" / ".env"
     env_file.write_text(env_file.read_text() + (
-        "\nARGONAUTH_BACKUP_S3_URI=s3://pc-backups/argonauth\nARGONAUTH_BACKUP_S3_ENDPOINT=nyc3.digitaloceanspaces.com\n"
+        "\nARGONAUTH_BACKUP_S3_URI=s3://example-backups/argonauth\nARGONAUTH_BACKUP_S3_ENDPOINT=region.digitaloceanspaces.example\n"
         "ARGONAUTH_BACKUP_S3_ACCESS_KEY=DO00EXAMPLEKEY\nARGONAUTH_BACKUP_S3_SECRET_KEY=s3cr3t+key/value\n"))
     env = {"PATH": f"{host.bin}:{os.environ['PATH']}", "GNUPGHOME": str(tmp_path)}
     done = subprocess.run(["sh", str(host.root / "deploy" / "backup.sh")], env=env, capture_output=True, text=True)
@@ -175,12 +175,12 @@ def test_the_backup_is_encrypted_and_copied_with_the_key_from_the_env_file(host,
     dumps = list((host.root / "backups").glob("argonauth-*.sql.gz.gpg"))
     assert len(dumps) == 1 and b"CREATE TABLE" not in dumps[0].read_bytes()
     calls = seen.read_text()
-    assert f"put {dumps[0]} s3://pc-backups/argonauth/" in calls and "--acl-private" in calls
+    assert f"put {dumps[0]} s3://example-backups/argonauth/" in calls and "--acl-private" in calls
     # The storage key reaches s3cmd in a file, never on a command line, and the file does not outlive the run
     assert "s3cr3t" not in calls and "DO00EXAMPLEKEY" not in calls
     config = Path(f"{seen}.config").read_text()
     assert "access_key = DO00EXAMPLEKEY" in config and "secret_key = s3cr3t+key/value" in config
-    assert "host_base = nyc3.digitaloceanspaces.com" in config and "host_bucket = %(bucket)s.nyc3.digitaloceanspaces.com" in config
+    assert "host_base = region.digitaloceanspaces.example" in config and "host_bucket = %(bucket)s.region.digitaloceanspaces.example" in config
     assert not list((host.root / "backups").glob(".s3cmd.*"))
 
     # And the dump can be read back with the passphrase install.sh made
@@ -192,7 +192,7 @@ def test_the_backup_is_encrypted_and_copied_with_the_key_from_the_env_file(host,
 def test_a_storage_key_given_in_part_stops_the_backup_before_it_writes_anything(host):
     assert host.install().returncode == 0
     env_file = host.root / "docker" / ".env"
-    env_file.write_text(env_file.read_text() + "\nARGONAUTH_BACKUP_S3_URI=s3://pc-backups/argonauth\nARGONAUTH_BACKUP_S3_ACCESS_KEY=DO00EXAMPLEKEY\n")
+    env_file.write_text(env_file.read_text() + "\nARGONAUTH_BACKUP_S3_URI=s3://example-backups/argonauth\nARGONAUTH_BACKUP_S3_ACCESS_KEY=DO00EXAMPLEKEY\n")
     done = subprocess.run(["sh", str(host.root / "deploy" / "backup.sh")], env={"PATH": f"{host.bin}:{os.environ['PATH']}"}, capture_output=True, text=True)
     assert done.returncode == 1 and "go together" in done.stderr
     assert not (host.root / "backups").exists()

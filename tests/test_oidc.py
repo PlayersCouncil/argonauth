@@ -1,4 +1,4 @@
-"""An app signing someone in: the contract in mellon-plan 02, "What Apps Are Told"."""
+"""An app signing someone in: what apps are told (docs/INTEGRATING.md)."""
 import jwt
 import pytest
 from django.test import Client as Browser

@@ -1,4 +1,4 @@
-"""What Gemp's integration relies on (mellon-plan/08-gemp-integration-notes.md, 2026-11-23).
+"""What Gemp's integration relies on.
 
 Each test is one of that document's requests. They are here so that an allauth upgrade or a
 settings change that breaks Gemp fails a test in this repository first.

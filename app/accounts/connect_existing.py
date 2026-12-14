@@ -1,4 +1,4 @@
-"""When a social login's email belongs to an existing account (mellon-plan 01).
+"""When a social login's email belongs to an existing account.
 
 Someone signs in with Discord; Discord says the address is verified; that
 address is already the verified address of an Argonauth account with no

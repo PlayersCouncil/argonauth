@@ -55,7 +55,7 @@ LOCAL = env_bool("ARGONAUTH_LOCAL")
 
 # A copy that is not the real site says so in a bright strip across the top of every page,
 # so that it is never taken for the real one (accounts/templatetags: dev_banner). A dev
-# machine's copy always does. A test copy on a server (dev-auth beside auth) is asked to
+# machine's copy always does. A test copy on a server is asked to
 # with ARGONAUTH_DEV_BANNER=1: it is the one dev switch a server may set, since to the
 # eye such a copy is the real site.
 DEV_BANNER = LOCAL or env_bool("ARGONAUTH_DEV_BANNER")
@@ -583,7 +583,7 @@ if env_bool("ARGONAUTH_DUMMY_PROVIDER"):
 
 # --- Who is asking -------------------------------------------------------------
 # Per-address rate limits and the sessions list need the visitor's address. On
-# the droplet every request arrives from host nginx, which sets X-Real-IP from
+# a server every request arrives from host nginx, which sets X-Real-IP from
 # the connection itself (snippets/proxy.conf) and is the only thing that can
 # reach the container. Without this, every visitor would share one address and
 # one rate-limit bucket. Locally there is no proxy, so the header is not trusted.

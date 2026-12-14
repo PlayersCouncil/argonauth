@@ -24,7 +24,7 @@ TOKEN_BURST=$(setting ARGONAUTH_NGINX_TOKEN_BURST 50)
 LINK_API_RATE=$(setting ARGONAUTH_NGINX_LINK_API_RATE 20)
 LINK_API_BURST=$(setting ARGONAUTH_NGINX_LINK_API_BURST 400)
 # The nginx snippet with this server's "listen 443 ssl" and certificate lines, as an include
-# line names it (relative to /etc/nginx): one per droplet, so it has no default
+# line names it (relative to /etc/nginx): one per server, so it has no default
 SSL_SNIPPET=$(setting ARGONAUTH_NGINX_SSL_SNIPPET)
 case "$SSL_SNIPPET" in
     "") echo "nginx-conf: set ARGONAUTH_NGINX_SSL_SNIPPET in $ENV_FILE to the nginx snippet holding this server's listen and certificate lines (for example snippets/ssl-example.org.conf)" >&2; exit 1 ;;

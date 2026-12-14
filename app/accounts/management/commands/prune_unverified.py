@@ -1,4 +1,4 @@
-"""Delete accounts that never verified an email address (mellon-plan 01, "Bots").
+"""Delete accounts that never verified an email address.
 
 An unverified account can do nothing; after a week it is clutter and a squat
 on a username. Run daily by the jobs container (app/jobs.py).

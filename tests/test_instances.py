@@ -1,4 +1,4 @@
-"""More than one Argonauth on one machine: auth and dev-auth on the droplet (Ketura, 2026-11-23).
+"""More than one Argonauth on one machine: a live site and a test copy beside it.
 
 Each instance is its own checkout with its own docker/.env; ARGONAUTH_INSTANCE there is the
 one name everything that would otherwise collide is called after.
@@ -64,7 +64,7 @@ def test_an_instance_name_docker_could_not_use_is_refused(bad):
 
 @pytest.fixture
 def checkouts(tmp_path):
-    """Two checkouts as on the droplet: /srv/argonauth and /srv/argonauth_dev."""
+    """Two checkouts on one machine: /srv/argonauth and /srv/argonauth_dev."""
     made = {}
     for name, port, host in (("argonauth", "1630", "auth"), ("argonauth_dev", "1640", "dev-auth")):
         root = tmp_path / name

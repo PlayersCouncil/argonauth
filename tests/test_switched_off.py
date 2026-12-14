@@ -1,4 +1,4 @@
-"""mellon-plan 01, "What Is Switched Off": each of these must stay an error."""
+"""What is switched off: each of these must stay an error."""
 import pytest
 from django.contrib import admin
 from django.core.exceptions import ValidationError

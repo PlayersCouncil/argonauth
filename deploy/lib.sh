@@ -1,7 +1,7 @@
 # Shared by the scripts in this folder (sourced, not run).
 #
 # Finds this checkout and reads which Argonauth it is from docker/.env, so that
-# two instances on one droplet (auth and dev-auth, each its own checkout) never
+# two instances on one machine (a live site and a test copy, each its own checkout) never
 # touch each other's containers, cron file, log or backups:
 #
 #   ROOT          this checkout, e.g. /srv/argonauth or /srv/argonauth_dev

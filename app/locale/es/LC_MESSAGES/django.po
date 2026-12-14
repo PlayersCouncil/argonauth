@@ -2384,7 +2384,7 @@ msgid "Save Changes"
 msgstr "Guardar cambios"
 
 #: templates/accounts/profile.html
-msgid "Played on GEMP, the wiki, the forum or The Last Homely House before?"
+msgid "Played on the Council's older sites before?"
 msgstr ""
 
 #: templates/accounts/profile.html

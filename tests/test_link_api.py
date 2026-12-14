@@ -1,4 +1,4 @@
-"""The Link API: mellon-plan 02, "The Link API"."""
+"""The Link API (docs/INTEGRATING.md)."""
 import json
 
 import pytest
@@ -245,7 +245,7 @@ def test_secret_guessing_is_rate_limited_per_address(frodo, settings):
     assert statuses == [401, 401, 429, 429]
 
 
-# --- An account's links, asked by sub (mellon-plan 12) ---------------------------
+# --- An account's links, asked by sub ---------------------------
 
 def by_sub(sub, client_id="gemp", secret="s3cret"):
     return App().get(URL, {"sub": str(sub)}, HTTP_AUTHORIZATION=basic(client_id, secret))
