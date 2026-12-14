@@ -43,7 +43,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmariadb-dev pkg-config
-      - run: pip install --require-hashes -r requirements-dev.txt
+      # requirements-dev.txt only constrains the runtime packages to requirements.txt's
+      # versions; it does not install them, so both files are named.
+      - run: pip install --require-hashes -r requirements.txt -r requirements-dev.txt
       - name: Migrations are up to date with the models
         run: python app/manage.py makemigrations --check --dry-run --settings=tests.settings
         env:

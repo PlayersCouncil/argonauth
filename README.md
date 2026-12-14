@@ -68,7 +68,7 @@ Two suites.
 
 **Unit and flow tests** need no browser and no running stack:
 
-    pip install --require-hashes -r requirements-dev.txt
+    pip install --require-hashes -r requirements.txt -r requirements-dev.txt
     python -m pytest
 
 They run on SQLite by default so they work anywhere. To run them against MariaDB, as CI
