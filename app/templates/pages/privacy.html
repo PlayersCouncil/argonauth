@@ -13,6 +13,8 @@
     <p>{% blocktranslate %}We also keep a list of all older accounts you have linked: GEMP, the wiki, the PC forum, and The Last Homely House / CobraCards.  If you had to prove ownership of those accounts, the proof is also stored.  You and the PC admins can see that list, but it is otherwise private and not shared publicly.{% endblocktranslate %}</p>
     <p>{% blocktranslate %}For security purposes we also track when and from which IP address you sign in, and a record of account changes (display name changes, account links, recovery email address changes, and so on).{% endblocktranslate %}</p>
     <p>{% blocktranslate %}That record is kept for two years. The lines in it about something a PC admin did to your account are kept for as long as the account exists.{% endblocktranslate %}</p>
+    <p>{% blocktranslate %}We also keep which of the Council's sites you have signed in to with your PC account, and when you last did, so that those sites are the ones told when your account changes (below).{% endblocktranslate %}</p>
+    <p>{% blocktranslate %}For each browser recognised for your account (below), we keep what that browser calls itself (such as "Firefox on Windows"), so that you can tell them apart on the Sessions page.{% endblocktranslate %}</p>
 
     <h2>{% trans "Cookies" %}</h2>
     <p>{% blocktranslate %}This site uses cookies to keep you signed in, to protect its forms, and to remember your language.{% endblocktranslate %}</p>
@@ -25,8 +27,8 @@
 
     <h2 id="removal">{% trans "Removing Your Data" %}</h2>
     <p>{% blocktranslate with address=contact_email %}If you wish to have your account deactivated or removed, email <a href="mailto:{{ address }}" translate="no">{{ address }}</a> from an address on your account. An admin will erase your email addresses, names and sign-in methods. Your account ID and its links are kept, with nothing personal attached, so that nobody else can later claim your old accounts.  Anything you have made public, such as posts on RedBook or replays on GEMP, is part of the community's heritage and will not be removed.{% endblocktranslate %}</p>
-    <p>{% blocktranslate %}An admin can also delete an account outright, for example one made by mistake or for spam. Everything of the account then goes, its ID and links included. The admins' own records keep only that it was deleted, when, by whom and why, and the account's ID.{% endblocktranslate %}</p>
-    <p>{% blocktranslate %}A list of erasures and deletions is also kept, so that they can be made again if a backup is ever restored. It holds the time of each and the account's ID, and nothing else.{% endblocktranslate %}</p>
+    <p>{% blocktranslate %}An admin can also delete an account outright, for example one made by mistake or for spam. Everything of the account then goes, its ID included; an account with older accounts linked to it is never deleted, only erased. The admins' own records keep only that it was deleted, when, by whom and why, and the account's ID.{% endblocktranslate %}</p>
+    <p>{% blocktranslate %}A list of erasures and deletions is also kept, so that they can be made again if a backup is ever restored. It holds the time of each and the account's ID, and for a deletion, which admin made it and why.{% endblocktranslate %}</p>
     <p>{% blocktranslate %}Nightly backups of all of this are kept for 30 days, so once your account is erased, it is gone from them within 30 days as they age out.{% endblocktranslate %}</p>
     {% if not user.is_authenticated %}
         <p><a class="button secondary" href="{% url 'account_login' %}">{% trans "Back To Sign In" %}</a></p>

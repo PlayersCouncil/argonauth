@@ -169,6 +169,9 @@ hr { border: 0; border-top: 1px solid var(--line-strong); margin: 1.75rem 0; }
   .side-toggle:hover { color: var(--gold-hi); background: transparent; border: 0; }
   .side-toggle[aria-expanded="true"] { border-bottom: 1px solid var(--line-strong); }
   .side-icon { font-size: 1.15rem; line-height: 1; color: var(--gold); }
+  .side-label { font-weight: 400; color: var(--text-dim); }
+  .side-chevron { margin-left: auto; color: var(--gold); }
+  .side-toggle[aria-expanded="true"] .side-chevron { transform: rotate(180deg); }
   .side.folded ul { display: none; }
 }
 /* Wider than a phone the list is always open, and the button is not there */

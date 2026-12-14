@@ -15,4 +15,6 @@
             <button type="submit">{% trans "Save Changes" %}</button>
         </div>
     </form>
+    {% comment %} On a phone the section list is folded, so PC Accounts is pointed to from here as well (Ketura's Decision 19) {% endcomment %}
+    <p class="dim">{% trans "Played on GEMP, the wiki, the forum or The Last Homely House before?" %} <a href="{% url 'linked_accounts' %}">{% trans "Claim those accounts under PC Accounts." %}</a></p>
 {% endblock content %}

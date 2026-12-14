@@ -282,12 +282,19 @@
     icon.className = "side-icon";
     icon.setAttribute("aria-hidden", "true");
     icon.textContent = "☰";
+    // "Sections" said on the button, and a chevron, so that it reads as something that opens
+    // (Ketura's Decision 19)
     var named = document.createElement("span");
-    named.className = "visually-hidden";
-    named.textContent = (nav.dataset.sections || "") + ": ";
+    named.className = "side-label";
+    named.textContent = (nav.dataset.sections || "") + ":";
+    var chevron = document.createElement("span");
+    chevron.className = "side-chevron";
+    chevron.setAttribute("aria-hidden", "true");
+    chevron.textContent = "\u25BE";
     toggle.appendChild(icon);
     toggle.appendChild(named);
-    toggle.appendChild(document.createTextNode(here ? here.textContent : (nav.dataset.sections || "")));
+    toggle.appendChild(document.createTextNode(here ? here.textContent : ""));
+    toggle.appendChild(chevron);
     nav.insertBefore(toggle, list);
     nav.classList.add("folded");
     toggle.addEventListener("click", function () {

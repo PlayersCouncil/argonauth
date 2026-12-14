@@ -55,7 +55,12 @@ class Command(BaseCommand):
 
         noise = prune(LinkEvent.objects.filter(action__in=("auth", "lookup")), LINK_LOG_NOISE_KEPT)
         account_log = prune(AccountEvent.objects.exclude(ADMIN_ACTIONS), settings.ACCOUNT_LOG_KEPT)
-        notices = prune(AppNotice.objects.filter(done__isnull=False), NOTICES_KEPT, field="done")
+        # Except an `erased` a site never took: `send_notices --tell-again` sends it again once
+        # the site is back, and that row is the only record of which site still has the person
+        notices = prune(
+            AppNotice.objects.filter(done__isnull=False).exclude(kind="erased", outcome__startswith="given up"),
+            NOTICES_KEPT, field="done",
+        )
         self.stdout.write(
             f"housekeeping: expired sessions cleared; {tokens} expired token(s), {holds} lapsed name hold(s), "
             f"{counters + cached} expired limit row(s), {noise} old Link API look-up(s), "

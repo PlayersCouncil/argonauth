@@ -1,3 +1,5 @@
+import re
+
 from django import template
 from django.conf import settings
 from django.utils.html import format_html
@@ -133,4 +135,27 @@ def recognised_after_sign_out(context):
     session = getattr(request, "session", None)
     if session is None or not session.pop(AccountAdapter.SIGNED_OUT_RECOGNISED, False):
         return False
+    if not [key for key in session.keys() if key != "_session_expiry"]:
+        # The mark was all it held: no session is left behind after sign-out, as the Privacy
+        # page says (fifth pass N5-L7-02). The cookie goes with it.
+        session.flush()
     return not request.user.is_authenticated and recognised.this_browser(request) is not None
+
+
+# Pages whose address carries something that is not to be written into the page or sent
+# back to it: an app's sign-out (the person's ID token), a provider's return (its one-use
+# code and state), and the secret links. The language picker returns to such a page by its
+# path alone, without the query; going back to one with the query would also repeat it.
+_QUERY_KEPT_OUT = re.compile(r"(?i)^/(identity/o/logout|accounts/[\w-]+/login/callback/|accounts/(password/reset/key|confirm-email)/.)")
+
+
+@register.simple_tag(takes_context=True)
+def return_here(context):
+    """Where the language picker sends the browser back to: this page, query and all, except
+    on the pages above."""
+    request = context.get("request")
+    if request is None:
+        return "/"
+    if _QUERY_KEPT_OUT.match(request.path):
+        return request.path
+    return request.get_full_path()

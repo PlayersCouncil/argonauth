@@ -33,7 +33,7 @@
             </summary>
             <form class="lang-choices" action="{% url 'choose_language' %}" method="post">
                 {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="hidden" name="next" value="{% return_here %}">
                 {% for code, name in picker.languages %}
                     <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" translate="no"{% if code == picker.current %} aria-current="true"{% endif %}>{{ name }}</button>
                 {% endfor %}

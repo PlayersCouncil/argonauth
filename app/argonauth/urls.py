@@ -51,6 +51,9 @@ urlpatterns = [
     # meets the wrong-password wait, and the change is logged and mailed (audit Q-15)
     path("admin/password_change/", RedirectView.as_view(pattern_name="account_change_password")),
     path("admin/password_change/done/", RedirectView.as_view(pattern_name="account_change_password")),
+    # ...and so is its sign-out: the site's page says the browser is still recognised and
+    # offers Forget This Browser, where Django's thanks you for your time (fifth pass N5-L3-04)
+    path("admin/logout/", allauth_account.logout),
     path("admin/", admin.site.urls),
     # Ahead of allauth's page at the same address: ours has the Send Again button
     path("accounts/confirm-email/", views.verification_sent, name="account_email_verification_sent"),

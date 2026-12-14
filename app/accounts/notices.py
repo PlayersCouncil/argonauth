@@ -191,6 +191,22 @@ def note(user, kind):
     return len(sites)
 
 
+def again_erased():
+    """Each `erased` that was given up (the site did not answer for a week) is to be sent
+    again: an erased person never signs in there, which is how a site learns anything else
+    it missed (fifth pass N5-L6-04). Returns how many."""
+    from .models import AppNotice
+
+    given_up = AppNotice.objects.filter(kind=ERASED, outcome__startswith="given up", app__in=list(settings.NOTIFY_RECEIVERS))
+    pairs = set(given_up.values_list("app", "sub"))
+    waiting = set(AppNotice.objects.filter(kind=ERASED, done__isnull=True).values_list("app", "sub"))
+    again = [AppNotice(app=app, sub=sub, kind=ERASED) for app, sub in sorted(pairs - waiting)]
+    AppNotice.objects.bulk_create(again)
+    if again:
+        transaction.on_commit(_soon)
+    return len(again)
+
+
 def note_everyone(kinds_for):
     """For every account a site knows: note what `kinds_for(user)` returns for it (a list of
     kinds). For the commands that speak about everyone at once. Returns how many accounts
@@ -517,6 +533,52 @@ def _blank_line_after(buffer):
     return None
 
 
+# Name lookups are made by threads of their own, so that a call can stop waiting for one at
+# its deadline: the system's resolver cannot be interrupted, and may take thirty seconds to
+# give up (fifth pass N5-L6-01). A lookup still running when its call has ended keeps its
+# thread until the resolver answers. At most this many run at once, so a resolver that hangs
+# holds at most these; a later lookup waits for one to come free, inside its own deadline.
+# (Plain threads, not an executor: a process that is ending, as a management command does
+# just after its change, still makes its calls, and an executor refuses work by then.)
+_LOOKUPS = threading.BoundedSemaphore(4)
+
+
+def _connect(host, port, until):
+    """A connected socket to `host`, the name looked up and every address it has tried in
+    turn, all within the deadline `until`. Raises OSError (TimeoutError when out of time)."""
+    if not _LOOKUPS.acquire(timeout=_left(until)):
+        raise TimeoutError(f"no answer within {TIMEOUT} seconds (looking up {host})")
+    found, done = {}, threading.Event()
+
+    def look_up():
+        try:
+            found["addresses"] = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)
+        except OSError as failed:
+            found["error"] = failed
+        finally:
+            _LOOKUPS.release()
+            done.set()
+
+    threading.Thread(target=look_up, name="notice-lookup", daemon=True).start()
+    if not done.wait(_left(until)):
+        raise TimeoutError(f"no answer within {TIMEOUT} seconds (looking up {host})")
+    if "error" in found:
+        raise found["error"]
+    error = OSError(f"{host} has no address")
+    for family, kind, proto, _name, address in found["addresses"]:
+        sock = socket.socket(family, kind, proto)
+        try:
+            sock.settimeout(_left(until))
+            sock.connect(address)
+            return sock
+        except OSError as failed:
+            sock.close()
+            error = failed
+            if isinstance(failed, TimeoutError) or _left(until) <= 0.001:
+                raise TimeoutError(f"no answer within {TIMEOUT} seconds") from None
+    raise error
+
+
 def _post(url, secret, body):
     """POST `body` (JSON, or nothing) to `url` and return the answer's status. Bounded in
     every way a receiver could stretch it: the whole call ends within TIMEOUT seconds, at
@@ -539,7 +601,7 @@ def _post(url, secret, body):
     if body is not None:
         head.append("Content-Type: application/json")
     request = ("\r\n".join(head) + "\r\n\r\n").encode() + data
-    sock = socket.create_connection((parts.hostname, parts.port or (443 if https else 80)), timeout=_left(until))
+    sock = _connect(parts.hostname, parts.port or (443 if https else 80), until)
     try:
         if https:
             sock = _tls().wrap_socket(sock, server_hostname=parts.hostname, do_handshake_on_connect=False)

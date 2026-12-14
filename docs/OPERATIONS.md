@@ -210,7 +210,7 @@ Each line is one call: `200` in the last column is a site that took it. What els
 | `TimeoutError`, `ConnectionRefusedError`, another error's name, or `5xx`, with no time before it | The site did not answer; it is being tried again | Nothing, unless it lasts |
 | `moot: ...` | A newer call said the same, or the account was erased | Nothing |
 | `switched on again ...` / `switched off ...` | Not sent: no longer true when its turn came (the account's next call says what is) | Nothing |
-| `given up: ...` (and a mail to the admins) | A week of trying failed | The site learns at that person's next sign-in. To end a session there sooner, use the site's own admin tools |
+| `given up: ...` (and a mail to the admins) | A week of trying failed | The site learns at that person's next sign-in. To end a session there sooner, use the site's own admin tools. An `erased` line is the exception: an erased person never signs in again, so once the site is back, `send_notices --tell-again` sends it again |
 
 ## Backups
 

@@ -56,8 +56,11 @@ def add(kind, subject, title, data=None, note=""):
 #  1. Compatibility forms are folded to the letters they stand for (NFKC: circled and fullwidth
 #     letters, the fullwidth and small full stops), and invisible formatting characters (soft
 #     hyphen, zero-width spaces and joiners, direction marks: Unicode's "Cf") are dropped.
-#     A browser or IDNA folds and drops them the same way, so a host name hidden by them is
-#     brought into view, where 2 and 3 find it. Accented letters are kept (NFKC composes them).
+#     So are the few marks that domain names ignore though they are not formatting characters
+#     (the combining grapheme joiner and the variation selectors: IDNA maps them to nothing,
+#     fifth pass N5-L3-02). A browser or IDNA folds and drops all of these the same way, so a
+#     host name hidden by them is brought into view, where 2 and 3 find it. Accented letters
+#     are kept (NFKC composes them).
 #  2. An address with a scheme or "www.", or a name with a dot followed by a path, is replaced
 #     by "[link removed]".
 #  3. Every other dot or ideographic full stop with a letter or digit after it, and a letter,
@@ -69,6 +72,18 @@ _LINKISH = re.compile(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)\S*|\b[\w-]+(?:\.[\w
 _STOP = re.compile(r"[.\u3002]")
 _COLON = re.compile(r":")
 QUOTE_LINES = 12
+
+
+def _ignored_in_names(c):
+    """Invisible to IDNA: a formatting character, or one of the marks it maps to nothing."""
+    point = ord(c)
+    return (
+        unicodedata.category(c) == "Cf"
+        or point == 0x034F  # combining grapheme joiner
+        or 0x180B <= point <= 0x180F  # Mongolian free variation selectors (and its vowel separator)
+        or 0xFE00 <= point <= 0xFE0F  # variation selectors
+        or 0xE0100 <= point <= 0xE01EF  # variation selectors supplement
+    )
 
 
 def _before(text, at):
@@ -97,7 +112,7 @@ def _defuse(text, pattern, replacement, after_ok):
 def harmless(text):
     """`text` with every web link taken out and every other address broken up, so that
     nothing in it can be clicked in a mail program (the rule above)."""
-    text = "".join(c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")
+    text = "".join(c for c in unicodedata.normalize("NFKC", text) if not _ignored_in_names(c))
     text = _LINKISH.sub(_("[link removed]"), text)
     text = _defuse(text, _STOP, "[.]", lambda after: after.isalnum())
     return _defuse(text, _COLON, "[:]", lambda after: after.isdigit() or after == "/")

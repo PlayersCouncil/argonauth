@@ -11,7 +11,8 @@ is for after a restore, when the sites may have been told of changes the restore
 no longer has. It tells each site again about every account that has signed in to it, as
 the account is now: its claims and its links, or, for one that is switched off, that it is
 switched off and signed out. Accounts erased since the dump are told as `restore.sh`'s
-erasures are made again."""
+erasures are made again. And every `erased` a site never took (it was down for over a week)
+is sent again: an erased person never signs in there again, so nothing else would."""
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -40,7 +41,8 @@ class Command(BaseCommand):
         if options["tell_again"]:
             with transaction.atomic():
                 accounts = notices.note_everyone(_as_it_is_now)
-            self.stdout.write(f"send_notices: {accounts} account(s) to be told again")
+                erased = notices.again_erased()
+            self.stdout.write(f"send_notices: {accounts} account(s) to be told again, and {erased} erasure(s) a site never took")
         result = notices.deliver(wait=options["tell_again"])
         if result is None:
             self.stdout.write("send_notices: another sender is at work; it sends what is due")

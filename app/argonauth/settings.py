@@ -687,6 +687,18 @@ DEFAULT_FROM_EMAIL = env_required_on_a_server(
 )
 # Where a person is told to write when something is wrong with their account: pages and
 # emails name it (audit U-19, U-21, U-41). The privacy page gives the same address.
+# The sender is one address, with or without a name before it: anything else and every mail
+# the site sends fails, the admins' error mail included (fifth pass N5-L5-03)
+from email.utils import parseaddr as _parseaddr
+
+_sender_name, _sender = _parseaddr(DEFAULT_FROM_EMAIL, strict=True) if "\n" not in DEFAULT_FROM_EMAIL and "\r" not in DEFAULT_FROM_EMAIL else ("", "")
+if (
+    not _sender or "," in DEFAULT_FROM_EMAIL or not re.fullmatch(r"[^@\s<>\"',]+@[^@\s<>\"',]+", _sender)
+    or DEFAULT_FROM_EMAIL.count("<") != DEFAULT_FROM_EMAIL.count(">")
+):
+    raise ImproperlyConfigured(
+        "ARGONAUTH_EMAIL_FROM must be one address, alone or after a name: Player's Council Accounts <accounts@example.org>"
+    )
 CONTACT_EMAIL = env_required_on_a_server("ARGONAUTH_CONTACT_EMAIL", "accounts@localhost", "accounts@example.org")
 if not re.fullmatch(r"[^@\s<>\"']+@[^@\s<>\"']+", CONTACT_EMAIL):
     raise ImproperlyConfigured("ARGONAUTH_CONTACT_EMAIL must be one plain email address, such as accounts@example.org")
@@ -823,11 +835,15 @@ if IDP_OIDC_PRIVATE_KEY and SIGNING_KEY_OLD_FILE.is_file():
     # here made the key set and sign-out fail with a server error instead of refusing to start
     from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
     try:
-        load_pem_private_key(_old_signing_key.encode(), password=None)
+        # RSA only, as the current key is: the key set and sign-out cannot use another kind (N5-L4-03)
+        if not isinstance(load_pem_private_key(_old_signing_key.encode(), password=None), rsa.RSAPrivateKey):
+            raise ValueError("not an RSA key")
     except Exception:  # noqa: BLE001  (ValueError, TypeError, an unsupported key: all the same here)
         raise ImproperlyConfigured(
-            f"{SIGNING_KEY_OLD_FILE} is not a private key without a passphrase. It must be the previous "
+            f"{SIGNING_KEY_OLD_FILE} is not a private key of the right kind (RSA, without a passphrase). It must be the previous "
             f"signing key file as it was (copied from {SIGNING_KEY_FILE.name} before the new key was made), "
             "or be removed (docs/OPERATIONS.md, \"Changing The Signing Key\")"
         ) from None

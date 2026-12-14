@@ -1,3 +1,4 @@
+import re
 from functools import wraps
 
 from django.conf import settings
@@ -564,7 +565,7 @@ def forget_recognised(request):
     if chosen == "all":
         recognised.forget_chosen(request, response, request.user)
         messages.success(request, _("No browser is recognised for your account now."))
-    elif chosen.isdigit() and recognised.forget_chosen(request, response, request.user, int(chosen)):
+    elif re.fullmatch(r"[0-9]{1,18}", chosen) and recognised.forget_chosen(request, response, request.user, int(chosen)):
         messages.success(request, _("That browser is no longer recognised."))
     return response
 

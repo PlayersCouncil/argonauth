@@ -172,3 +172,19 @@ def test_without_javascript_it_is_hidden_with_the_rest_of_the_site():
 def test_no_template_comment_shows_in_the_header(client):
     """A {# #} comment may not run over a line: one that did was drawn on every page."""
     assert "{#" not in client.get("/accounts/login/").content.decode()
+
+
+@pytest.mark.parametrize("address, back", [
+    ("/accounts/login/?next=/identity/o/authorize%3Fclient_id%3Dgemp", "/accounts/login/?next=/identity/o/authorize%3Fclient_id%3Dgemp"),
+    ("/identity/o/logout?id_token_hint=secret-token&client_id=redbook", "/identity/o/logout"),
+    ("/accounts/discord/login/callback/?code=one-use&state=x", "/accounts/discord/login/callback/"),
+])
+def test_the_picker_returns_to_the_page_without_a_query_that_carries_a_secret(client, address, back):
+    """The picker's way back is the page as it is, so that someone mid-way into an app's
+    sign-in stays on course; except where the query holds an ID token or a provider's code,
+    which are not written into the page, nor sent to it a second time."""
+    from django.template import Context, Template
+    from django.test import RequestFactory
+
+    request = RequestFactory().get(address)
+    assert Template("{% load argonauth %}{% return_here %}").render(Context({"request": request})) == back.replace("&", "&amp;")

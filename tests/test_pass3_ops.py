@@ -620,7 +620,7 @@ def test_the_privacy_page_says_how_long_the_log_is_kept_what_the_erasure_list_ho
 
     page = html.unescape(client.get("/privacy/").content.decode())
     assert "kept for two years" in page and "for as long as the account exists" in page
-    assert "It holds the time of each and the account's ID, and nothing else" in page
+    assert "It holds the time of each and the account's ID, and for a deletion, which admin made it and why" in page
     # (W-21: more than one cookie stays, and the year runs from the last sign-in)
     assert "the cookies that protect the forms and remember your language stay, and so does one more" in page
     assert "a year from the last time you signed in with this browser" in page

@@ -65,6 +65,12 @@ def erase(user):
     from . import notices
 
     notices.note(user, notices.ERASED)
+    # Which Council sites the person used, and when they last signed in to each: nothing reads
+    # it once the sites have been noted as to be told (fifth pass N5-L6-03). The notices
+    # themselves hold only the site and the account's ID.
+    from .models import KnownToSite
+
+    KnownToSite.objects.filter(user=user).delete()
     for session in UserSession.objects.filter(user=user):
         Session.objects.filter(session_key=session.session_key).delete()
     UserSession.objects.filter(user=user).delete()
