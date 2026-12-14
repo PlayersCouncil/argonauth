@@ -396,7 +396,7 @@ dialog .actions { justify-content: flex-end; }
 /* ---------- a button beside a field (profile: Request Username Change) ---------- */
 .with-aside { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .with-aside input { flex: 1 1 12rem; width: auto; margin: 0; }
-.with-aside .button { flex: none; }
+.with-aside .button { flex: 0 1 auto; }  /* wraps its words on a phone rather than run off the side */
 /* A 30-letter username with no spaces must wrap, not push the page sideways */
 main { overflow-wrap: break-word; }
 .notice { padding: .6rem .9rem; background: var(--raised); border-left: 2px solid var(--gold); border-radius: 0 var(--radius) var(--radius) 0; }
