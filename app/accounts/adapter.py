@@ -86,7 +86,10 @@ class AccountAdapter(DefaultAccountAdapter):
         how_long = _seconds(seconds)
         # First of all: this password was not looked at. "Too many wrong passwords" alone
         # read as "and this one was wrong too", to someone typing the right one (U3-01)
-        if network == throttle.CHECKS:
+        if network == throttle.SIGNED_IN:
+            # Someone signed in, asked for their password again: not a sign-in (fifth pass U5-07)
+            sentence = _("We haven't checked that password. Too many passwords have been checked from your network in the last minute. Try again in %(time)s.")
+        elif network == throttle.CHECKS:
             # Every password check counts here, right ones too: ten people signing in at a
             # venue reach it with nothing wrong at all, so nothing about wrong passwords (W-07)
             sentence = _("We haven't checked that password. Too many sign-ins have come from your network. Try again in %(time)s.")

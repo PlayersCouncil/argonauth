@@ -27,14 +27,16 @@ attempt here first (`begin`), before any hashing.
   hashing (third pass Q-09). Each says what it is when it refuses: wrong passwords from
   the network, or simply many sign-ins from it (a venue, a household), which is no sign of
   anything wrong (fourth pass W-07).
-- A recognised browser at its own account's name, and a signed-in session at "Confirm It's
-  You", are not refused by either per-address count (Ketura's Decision 10, its addition):
-  one person on a venue's Wi-Fi sending ten requests a minute would otherwise stop everyone
-  there, and the owner's own browser with them. Their checks still count toward them, so
-  that strangers behind the same address are bounded by the whole address's traffic, and
-  their own wait bounds their wrong passwords. Change Password, though signed in, is refused
-  by both as anyone is: it is the check that one address can repeat over accounts of its
-  own to keep the threads hashing (Q-09), and it is never urgent.
+- A recognised browser at its own account's name, and a signed-in session asked for its
+  password ("Confirm It's You", Change Password), are not refused by either per-address
+  count (Ketura's Decision 10, its addition): one person on a venue's Wi-Fi sending ten
+  requests a minute would otherwise stop everyone there, and the owner's own browser with
+  them. Their checks still count toward them, so that strangers behind the same address are
+  bounded by the whole address's traffic, and their own wait bounds their wrong passwords.
+- Signed-in sessions have a ceiling of their own instead, thirty password checks a minute
+  per network address, right or wrong (Ketura's Decision 16): without it one address with
+  many accounts of its own could keep the threads hashing at those two pages (fifth pass
+  N5-L1-01, Q-09 by another door).
 - Each count is claimed before the hash, in one statement (argonauth/ratelimit.py, `claim`):
   of requests sent together, each sees the attempts the others took, so a burst is checked
   no faster than one request at a time would be (third pass Q-01). A right password gives
@@ -58,6 +60,7 @@ FAILS_ANYWHERE = "password-wrong-anywhere"  # a name from everywhere
 OWN = "password-wrong-own"  # a recognised browser, or a signed-in session, at its own account
 FROM_ADDRESS = "login-failed"  # wrong passwords from one network address, whoever for
 CHECKS = "password-checks"  # every password check from one network address
+SIGNED_IN = "password-checks-signed-in"  # every password check by a signed-in session, from one network address
 NAME_SCOPES = (FAILS, FAILS_ANYWHERE, OWN)
 
 
@@ -107,10 +110,6 @@ def _to_the_end(limit):
     return lambda count, left: left if count >= limit else 0
 
 
-# Whether a password check is for Change Password (accounts/allauth_forms.py marks it)
-CHANGING_PASSWORD = "argonauth_changing_password"
-
-
 def _plan(request, credentials):
     """The counts one password check takes, in order: (scope, key, period, wait, on a
     right password: "clear" | "undo" | "keep", whether it refuses). One that does not refuse
@@ -125,15 +124,22 @@ def _plan(request, credentials):
             (FAILS, _here(request, name), settings.PASSWORD_WRONG_MEMORY, _growing, "clear", True),
             (FAILS_ANYWHERE, name, period, _anywhere, "undo", True),
         ]
-    # Decision 10's addition: the network's counts do not refuse the account's own browser
-    refuses = not own or getattr(request, CHANGING_PASSWORD, False)
     place = _place(request)
+    user = getattr(request, "user", None)
+    signed_in = bool(user is not None and user.is_authenticated)
+    # Decision 10's addition: the network's counts do not refuse the account's own browser,
+    # nor a signed-in session; Decision 16: the signed-in have a ceiling of their own
+    refuses = not (own or signed_in)
     wrong_limit, wrong_period = settings.LOGIN_FAILURES_PER_ADDRESS
     checks_limit, checks_period = settings.PASSWORD_CHECKS_PER_ADDRESS
-    return names + [
+    plan = names + [
         (FROM_ADDRESS, place, wrong_period, _to_the_end(wrong_limit), "undo", refuses),
         (CHECKS, place, checks_period, _to_the_end(checks_limit), "keep", refuses),
     ]
+    if signed_in:
+        ceiling, period = settings.SIGNED_IN_PASSWORD_CHECKS_PER_ADDRESS
+        plan.append((SIGNED_IN, place, period, _to_the_end(ceiling), "keep", True))
+    return plan
 
 
 class Attempt:

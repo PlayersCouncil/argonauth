@@ -150,9 +150,11 @@ def test_a_recognised_browser_is_spared_right_sign_ins_too():
         assert guess("frodo", browser=mine, password=PASSWORD) == "in"
 
 
-def test_confirm_its_you_is_spared_but_change_password_is_not():
-    """A signed-in session at Confirm It's You is not refused by its network's counts.
-    Change Password is (third pass Q-09: one address can repeat it over accounts of its own)."""
+def test_a_signed_in_session_is_spared_the_network_at_both_pages_up_to_a_ceiling_of_its_own(settings):
+    """Decision 16: Confirm It's You and Change Password alike are not refused by the
+    network's counts, and share thirty checks a minute per address of their own (fifth
+    pass N5-L1-01). Past it: refused unhashed, worded for someone signed in."""
+    assert settings.SIGNED_IN_PASSWORD_CHECKS_PER_ADDRESS == (30 * settings.RATE_LIMIT_SCALE, 60)
     frodo = make_user()
     me = Browser(REMOTE_ADDR=HOME)
     me.force_login(frodo)
@@ -160,7 +162,16 @@ def test_confirm_its_you_is_spared_but_change_password_is_not():
         spend_the_network()
         assert me.post("/accounts/reauthenticate/?next=/accounts/email/", {"password": PASSWORD}).status_code == 302
         page = me.post("/accounts/password/change/", {"oldpassword": PASSWORD, "password1": NEW, "password2": NEW})
-        assert answer(page) == ("wrong passwords", 60)
+        assert page.status_code == 302
+    settings.SIGNED_IN_PASSWORD_CHECKS_PER_ADDRESS = (1, 60)
+    sam = make_user("sam")
+    other = Browser(REMOTE_ADDR=HOME)
+    other.force_login(sam)
+    with later(0):
+        assert other.post("/accounts/reauthenticate/?next=/accounts/email/", {"password": PASSWORD}).status_code == 302
+        refused = other.post("/accounts/reauthenticate/?next=/accounts/email/", {"password": PASSWORD})
+        assert refused.status_code == 200
+        assert "Too many passwords have been checked from your network" in refused.content.decode()
 
 
 def test_the_spared_still_meet_their_own_wait():
@@ -477,12 +488,13 @@ def test_a_wrong_current_password_keeps_the_new_ones():
     assert "value=" not in box(text, "oldpassword")
 
 
-def test_a_mismatch_keeps_the_current_password_and_the_first_new_one():
+def test_a_mismatch_keeps_the_first_new_one_and_never_the_current_password():
+    """Decision 20: the current password is never written back into the page."""
     frodo = make_user()
     me = Browser()
     me.force_login(frodo)
     text = change(me, PASSWORD, NEW, NEW + "x").content.decode()
-    assert f'value="{PASSWORD}"' in box(text, "oldpassword") and f'value="{NEW}"' in box(text, "password1")
+    assert "value=" not in box(text, "oldpassword") and f'value="{NEW}"' in box(text, "password1")
     assert "value=" not in box(text, "password2")
 
 
@@ -491,11 +503,12 @@ def test_a_new_password_that_is_not_allowed_is_emptied_with_its_repeat():
     me = Browser()
     me.force_login(frodo)
     text = change(me, PASSWORD, "short").content.decode()
-    assert f'value="{PASSWORD}"' in box(text, "oldpassword")
+    assert "value=" not in box(text, "oldpassword")
     assert "value=" not in box(text, "password1") and "value=" not in box(text, "password2")
 
 
-def test_a_refused_current_password_is_kept_since_it_was_not_checked():
+def test_a_refused_current_password_is_not_kept_either_but_the_new_ones_are():
+    """Decision 20, even when the refusal means it was not checked at all."""
     frodo = make_user()
     me = Browser()
     me.force_login(frodo)
@@ -503,7 +516,7 @@ def test_a_refused_current_password_is_kept_since_it_was_not_checked():
         change(me, WRONG)
     text = change(me, PASSWORD).content.decode()
     assert "We haven&#x27;t checked that password" in text
-    assert f'value="{PASSWORD}"' in box(text, "oldpassword") and f'value="{NEW}"' in box(text, "password1")
+    assert "value=" not in box(text, "oldpassword") and f'value="{NEW}"' in box(text, "password1")
 
 
 def test_the_countdown_says_what_happens_at_zero_in_place_of_try_again_in_0_seconds():
@@ -562,3 +575,27 @@ def test_a_hash_upgrade_at_sign_in_is_not_a_password_change(settings):
     assert guess("frodo", ip=ELSEWHERE, password=PASSWORD) == "in"
     frodo.refresh_from_db()
     assert frodo.password.startswith("md5-newer$") and tokens(frodo) == 2
+
+
+def test_a_sign_in_waiting_at_its_second_step_ends_with_the_persons_own_password_change():
+    """Fifth pass N5-L3-03: begun with the old password, it cannot be finished with a code
+    after the person has changed or reset the password."""
+    from allauth.mfa.totp.internal import auth as totp
+
+    frodo = make_user()
+    secret = totp.generate_totp_secret()
+    totp.TOTP.activate(frodo, secret)
+    waiting = Browser()
+    where = waiting.post("/accounts/login/", {"login": "frodo", "password": PASSWORD})["Location"]
+    assert "/2fa/authenticate" in where
+    owner = Browser()
+    owner.force_login(frodo)
+    owner.post("/accounts/reauthenticate/", {"password": PASSWORD})
+    owner.post("/accounts/password/change/", {"oldpassword": PASSWORD, "password1": NEW, "password2": NEW})
+    frodo.refresh_from_db()
+    assert frodo.check_password(NEW)
+    code = totp.format_hotp_value(totp.hotp_value(secret, next(totp.yield_hotp_counters_from_time())))
+    waiting.post(where, {"code": code})
+    assert "_auth_user_id" not in waiting.session
+    # The owner's own session is the one that made the change: it stays
+    assert owner.session.get("_auth_user_id") == str(frodo.pk)

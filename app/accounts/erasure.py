@@ -11,13 +11,17 @@ from .models import AccountEvent, ReservedName
 REASON_ERASED = "(reason removed when the account was erased)"
 
 
-def _note_for_restores(user):
+def _note_for_restores(user, deleted_by=None, reason=""):
     """One line in settings.ERASURE_LIST_FILE: when, and which account ID. A restore brings
     an erased account back, and deploy/restore.sh lists from this file the erasures to make
     again (audit S-15). Written when the erasure's transaction commits, so that an erasure
     rolled back is not listed as made. Whether the file can be written is checked before,
     inside the transaction: if it cannot, nothing is erased, and the error says why. Skipped
-    only where the folder does not exist (a test run, a dev machine without the containers)."""
+    only where the folder does not exist (a test run, a dev machine without the containers).
+
+    A deletion's line also says which admin made it and why (Decision 18). The admin's own
+    history says so too, but that history goes with the admin's account, should it ever be
+    deleted in its turn: this file does not."""
     import logging
     import os
 
@@ -30,11 +34,15 @@ def _note_for_restores(user):
         return
     if not os.access(path if path.exists() else path.parent, os.W_OK):
         raise PermissionError(f"cannot write {path}, where erasures are noted for restores; nothing was erased")
-    line = f"{timezone.now():%Y-%m-%dT%H:%M:%SZ} {user.pk}\n"
+    line = f"{timezone.now():%Y-%m-%dT%H:%M:%SZ} {user.pk}"
+    if deleted_by is not None:
+        said = " ".join("".join(c if c.isprintable() else " " for c in reason).split())
+        line += f" deleted by {deleted_by.pk} ({deleted_by.username}): {said}"
+    line += "\n"
 
     def write():
         try:
-            with open(path, "a", encoding="ascii") as file:
+            with open(path, "a", encoding="utf-8") as file:
                 file.write(line)
         except OSError as error:
             # Erased, but not noted: an admin must add the line by hand (it is in this message)

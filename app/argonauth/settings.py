@@ -305,6 +305,9 @@ LOGIN_FAILURES_PER_ADDRESS = (10 * RATE_LIMIT_SCALE, 60)
 # its own). It is the one limit that can refuse a right password, so it is the number of people
 # behind one address who may sign in within the same minute.
 PASSWORD_CHECKS_PER_ADDRESS = (10 * RATE_LIMIT_SCALE, 60)
+# Password checks by signed-in sessions from one address ("Confirm It's You", Change
+# Password), which the two counts above do not refuse (limit, seconds)
+SIGNED_IN_PASSWORD_CHECKS_PER_ADDRESS = (30 * RATE_LIMIT_SCALE, 60)
 # A browser that has completed a sign-in is recognised for that account (accounts/recognised.py):
 # its own wait in place of the name's. How long its cookie lasts (renewed at each sign-in;
 # RECOGNISED_COOKIE_NAME is with the other cookie names), how many one account keeps, and

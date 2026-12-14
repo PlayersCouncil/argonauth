@@ -8,7 +8,7 @@ from allauth.account import signals as account_signals
 from allauth.mfa import signals as mfa_signals
 from allauth.socialaccount import signals as social_signals
 
-from . import notices, recognised  # (also registers its receiver for completed sign-ins)
+from . import notices, recognised, signout  # (also registers its receiver for completed sign-ins)
 from .models import AccountEvent, User
 
 
@@ -57,8 +57,10 @@ def _signed_up(sender, request, user, **kwargs):
 def _password_changed(sender, request, user, **kwargs):
     record(user, "password_changed", request=request)
     notices.note(user, notices.PASSWORD)
-    # No browser stays recognised for the account across a new password (Decision 8)
+    # No browser stays recognised for the account across a new password (Decision 8), and
+    # no sign-in begun with the old one can be finished (audit N5-L3-03)
     recognised.forget(user)
+    signout.half_finished(user, keep=_own_session(request))
 
 
 @receiver(account_signals.password_set)
@@ -77,6 +79,12 @@ def _password_reset(sender, request, user, **kwargs):
 
     throttle.forget(request, user)
     recognised.forget(user)
+    signout.half_finished(user, keep=_own_session(request))
+
+
+def _own_session(request):
+    session = getattr(request, "session", None)
+    return session.session_key if session is not None else None
 
 
 @receiver(account_signals.email_confirmed)

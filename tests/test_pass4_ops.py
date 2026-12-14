@@ -325,7 +325,8 @@ def test_a_request_nginx_refuses_before_choosing_a_location_is_logged_without_it
         assert nginx.get(SECRETS[0], headers="Bad Header\x01: y\r\n") == 400
         access, error = nginx.logs()
     assert "SEKRIT" not in access + error, access
-    assert access.count("(a secret link)") == 3
+    # Whatever the address: nginx never read it properly, so no pattern is trusted with it (Y-12)
+    assert access.count("(refused before it was read)") == 3
 
 
 @needs_sh

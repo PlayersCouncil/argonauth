@@ -227,7 +227,7 @@ def release_held_name(hold, by, reason):
     return True
 
 
-def delete_account(user):
+def delete_account(user, by=None, reason=""):
     """The admin's Delete, for an account with no links (the page refuses one with links,
     audit D-09). Removing someone's data on request is `erase_account`, which keeps a
     shell; this removes the account and everything of its own. Signed out everywhere
@@ -239,7 +239,13 @@ def delete_account(user):
     the deletion itself (who, when, the reason, and the account's ID: accounts/admin.py,
     log_deletions), but its earlier entries about the account, which name it ("Frodo Baggins
     (frodo)") and quote admins' reasons, go; and the link log keeps its rows but not the
-    reasons admins typed for this account (R-33)."""
+    reasons admins typed for this account (R-33).
+
+    A staff account is never deleted (Decision 18): its staff mark is removed first, on its
+    page. That keeps the last admin from deleting the site's last way into the admin, and an
+    admin from deleting the record of what they did by deleting their own account. Who
+    deleted an account and why (`by`, `reason`) goes into the erasure list as well as the
+    admin's own history."""
     from links.models import Link
     from modqueue.models import Item
 
@@ -247,9 +253,11 @@ def delete_account(user):
 
     with transaction.atomic():
         _lock(user)
+        if user.is_staff or user.is_superuser:
+            raise ValidationError(_("This is a staff account: remove its staff status first."))
         if Link.objects.filter(user=user).exists():
             raise ValidationError(_("This account has links: unlink them first."))
-        _note_for_restores(user)
+        _note_for_restores(user, deleted_by=by, reason=reason)
         signout.everywhere(user, signout.DELETED)
         notices.note(user, notices.ERASED)  # to the other sites a deleted account is an erased one
         Item.objects.filter(subject=user).delete()

@@ -305,6 +305,12 @@ class ArgonauthUserAdmin(UserAdmin):
         deleted, counts, _perms_needed, protected = super().get_deleted_objects(objs, request)
         from links.models import Link
 
+        for user in objs:
+            if user.is_staff or user.is_superuser:
+                protected.append(
+                    f"{user.username} is a staff account: untick Staff status and Superuser status "
+                    "on its page, save, then delete it"
+                )
         for link in Link.objects.filter(user__in=list(objs)).select_related("user"):
             protected.append(
                 f"Link {link} of {link.user.username}: unlink it first (Their Links, then Delete, with a reason)"
@@ -351,12 +357,12 @@ class ArgonauthUserAdmin(UserAdmin):
         ]
 
     def delete_model(self, request, obj):
-        admin_actions.delete_account(obj)
+        admin_actions.delete_account(obj, by=request.user, reason=_delete_reason(request))
 
     def delete_queryset(self, request, queryset):
         with transaction.atomic():
             for user in queryset:
-                admin_actions.delete_account(user)
+                admin_actions.delete_account(user, by=request.user, reason=_delete_reason(request))
 
     def response_delete(self, request, obj_display, obj_id):
         done = f"Deleted: {obj_display}. They have been signed out everywhere, and the sites they used are told."

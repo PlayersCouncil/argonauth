@@ -211,7 +211,8 @@ def test_right_passwords_are_counted_per_address_too_but_never_reach_a_room_sign
     for n in range(11):
         make_user(f"player{n}")
     assert [guess(f"player{n}", password=PASSWORD) for n in range(11)] == ["in"] * 10 + [("network", 60)]
-    settings.PASSWORD_CHECKS_PER_ADDRESS = (3, 60)
+    # A signed-in session is held instead by the ceiling of its own (Decision 16)
+    settings.SIGNED_IN_PASSWORD_CHECKS_PER_ADDRESS = (3, 60)
     me = make_user("mallory")
     browser = Browser(REMOTE_ADDR=ELSEWHERE)
     browser.force_login(me)
@@ -222,7 +223,7 @@ def test_right_passwords_are_counted_per_address_too_but_never_reach_a_room_sign
             for n in range(4)
         ]
     assert [r.status_code for r in answers] == [302, 302, 302, 200]
-    assert "Too many sign-ins have come from your network" in answers[-1].content.decode()  # none were wrong (W-07)
+    assert "Too many passwords have been checked from your network" in answers[-1].content.decode()  # none were wrong (W-07, U5-07)
     assert len(hashed) == 3  # the fourth was refused before its hash
 
 

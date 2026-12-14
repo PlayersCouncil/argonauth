@@ -56,6 +56,8 @@ log_format @INSTANCE@_secret_link '$remote_addr - - [$time_local] "$request_meth
 # And for the sign-out address, whose query string carries a whole ID token (with the
 # person's email address and username): its name only, neither the path as sent (which
 # could hide a query in percent-encoding) nor the query.
+log_format @INSTANCE@_refused '$remote_addr - - [$time_local] "(refused before it was read)" '
+                              '$status $body_bytes_sent "-" "$http_user_agent"';
 log_format @INSTANCE@_no_query '$remote_addr - - [$time_local] "$request_method /identity/o/logout (query not logged) $server_protocol" '
                                '$status $body_bytes_sent "-" "$http_user_agent"';
 
@@ -73,10 +75,19 @@ map $request $@INSTANCE@_link_in_request {
         default                                                    0;
         "~*(confirm-email|password(/|%2f)reset(/|%2f)key)(/|%2f)."   1;
 }
-map $@INSTANCE@_link_in_request $@INSTANCE@_no_link_in_request {
-        default 1;
-        1       0;
+# Which of the server's own log lines a request gets. A request nginx refuses before it has
+# read it properly (a header too big, a malformed header, a request line too long) never
+# reached the app, and its address may be spelled any way at all, a secret link or an app's
+# sign-out token percent-encoded included: no pattern can be trusted to recognise one, so
+# such a refusal is logged without its request line.
+map "$status:$upstream_status:$@INSTANCE@_link_in_request" $@INSTANCE@_log_as {
+        default                       ordinary;
+        "~^(400|408|414|494)::"       refused;
+        "~:1$"                        secret;
 }
+map $@INSTANCE@_log_as $@INSTANCE@_log_ordinary { default 0; ordinary 1; }
+map $@INSTANCE@_log_as $@INSTANCE@_log_secret   { default 0; secret 1; }
+map $@INSTANCE@_log_as $@INSTANCE@_log_refused  { default 0; refused 1; }
 
 # Pages link to copies of the static files named after their contents
 # (argonauth.3f2a9c1b6d70.css). Such a file never changes, so browsers may keep
@@ -94,10 +105,12 @@ server {
         client_max_body_size 64k;
         limit_req_status 429;
 
-        # The ordinary log line, except for a request whose query carries a secret link
-        # (the maps above). The locations below that set their own log line keep theirs.
-        access_log /var/log/nginx/access.log @INSTANCE@_ordinary if=$@INSTANCE@_no_link_in_request;
-        access_log /var/log/nginx/access.log @INSTANCE@_secret_link if=$@INSTANCE@_link_in_request;
+        # The ordinary log line, except for a request whose query carries a secret link and
+        # one refused before it was read (the maps above). The locations below that set
+        # their own log line keep theirs.
+        access_log /var/log/nginx/access.log @INSTANCE@_ordinary if=$@INSTANCE@_log_ordinary;
+        access_log /var/log/nginx/access.log @INSTANCE@_secret_link if=$@INSTANCE@_log_secret;
+        access_log /var/log/nginx/access.log @INSTANCE@_refused if=$@INSTANCE@_log_refused;
 
         # The error log. nginx writes the whole request line (and the Referer) into it when a
         # limit refuses a request or the app does not answer (a restart, an upgrade, a hang).
@@ -106,16 +119,24 @@ server {
         # ("error_log ... crit"), and a request whose query carries one is served by the
         # location below that does the same. The access log still shows such a request, its
         # status (429, 502, 504) included, as "(a secret link)".
-        if ($@INSTANCE@_link_in_query) {
-                return 418;
+        #
+        # It reaches that location by a rewrite, which makes nginx choose a location again,
+        # so that the body limit above holds there too (a location reached any other way,
+        # as by an error page, is entered without it). The original address goes to the app
+        # exactly as it was sent; the made-up prefix cannot be asked for from outside.
+        if ($request_uri ~* "^/+__quiet(/|$)") {
+                return 404;
         }
-        error_page 418 = @@INSTANCE@_link_in_query;
-        location @@INSTANCE@_link_in_query {
+        if ($@INSTANCE@_link_in_query) {
+                rewrite ^ /__quiet$uri last;
+        }
+        location ^~ /__quiet/ {
+                internal;
                 access_log /var/log/nginx/access.log @INSTANCE@_secret_link;
                 error_log /var/log/nginx/error.log crit;
                 limit_req zone=@INSTANCE@_entrance burst=15 nodelay;
                 include snippets/proxy.conf;
-                proxy_pass http://127.0.0.1:@PORT@;
+                proxy_pass http://127.0.0.1:@PORT@$request_uri;
         }
         # One address may hold a few connections open, and must send its request promptly:
         # otherwise a single address trickling request bodies can use up every connection

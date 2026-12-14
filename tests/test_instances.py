@@ -115,10 +115,10 @@ def test_each_instance_gets_its_own_nginx_site_with_nothing_shared(checkouts):
                 re.findall(r"alias (\S+);", conf), sorted(set(re.findall(r"zone=(\w+)", conf))),
                 sorted(set(re.findall(r"\$(\w+_static_expires)", conf))))
 
-    assert facts(main) == (["auth.example.org"], ["http://127.0.0.1:1630"], [f"{checkouts['argonauth']}/docker/static/"],
+    assert facts(main) == (["auth.example.org"], ["http://127.0.0.1:1630", "http://127.0.0.1:1630$request_uri"], [f"{checkouts['argonauth']}/docker/static/"],
                            ["argonauth_connections", "argonauth_entrance", "argonauth_general", "argonauth_link_api", "argonauth_token",
                             "argonauth_waiting"], ["argonauth_static_expires"])
-    assert facts(dev) == (["dev-auth.example.org"], ["http://127.0.0.1:1640"], [f"{checkouts['argonauth_dev']}/docker/static/"],
+    assert facts(dev) == (["dev-auth.example.org"], ["http://127.0.0.1:1640", "http://127.0.0.1:1640$request_uri"], [f"{checkouts['argonauth_dev']}/docker/static/"],
                           ["argonauth_dev_connections", "argonauth_dev_entrance", "argonauth_dev_general", "argonauth_dev_link_api",
                            "argonauth_dev_token", "argonauth_dev_waiting"],
                           ["argonauth_dev_static_expires"])

@@ -5,12 +5,13 @@ defusing in the admins' mail (W-19), and the admin's smaller items (U4-09, U4-10
 U4-16 and the Info items)."""
 import pytest
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.test import Client as Browser
 
 from allauth.mfa.totp.internal import auth as totp
 from allauth.socialaccount.models import SocialAccount
 
-from accounts import signout
+from accounts import admin_actions, signout
 from accounts.models import User
 from tests.helpers import PASSWORD, basic, make_client, make_user
 from tests.test_hardening import staff_browser
@@ -494,12 +495,36 @@ def test_a_deletion_keeps_who_why_and_the_id_and_takes_the_names_out_of_the_hist
     assert not LinkEvent.objects.filter(proof__contains="frodo@example.com").exists()
 
 
-def test_deleting_ones_own_account_ends_on_the_sign_in_page():
+def test_a_staff_account_is_never_deleted_ones_own_included(settings, tmp_path):
+    """Decision 18: Delete refuses a staff account until its staff status is removed, which
+    covers one's own account and the last superuser, and keeps the admin history it wrote."""
+    settings.ERASURE_LIST_FILE = tmp_path / "erasures.log"
     admin = staff_browser()
     root = User.objects.get(username="root")
-    response = admin.post(f"/admin/accounts/user/{root.pk}/delete/", {"post": "yes", "reason": "Leaving"})
-    assert response.status_code == 302 and response["Location"].startswith("/accounts/login/")
-    assert not User.objects.filter(pk=root.pk).exists()
+    gandalf = make_user("gandalf", is_staff=True)
+    for target in (root, gandalf):
+        page = admin.post(f"/admin/accounts/user/{target.pk}/delete/", {"post": "yes", "reason": "Leaving"})
+        assert page.status_code == 200 and "is a staff account" in page.content.decode()
+        admin.post("/admin/accounts/user/", {"action": "delete_selected", "_selected_action": [str(target.pk)], "post": "yes",
+                                             "reason": "Leaving"})
+        assert User.objects.filter(pk=target.pk).exists()
+    with pytest.raises(ValidationError):
+        admin_actions.delete_account(gandalf)
+    assert not settings.ERASURE_LIST_FILE.exists()
+
+
+def test_who_deleted_an_account_and_why_is_kept_beside_the_erasure_list(settings, tmp_path, django_capture_on_commit_callbacks):
+    """Decision 18: the admin's own history goes with that admin's account, should it ever be
+    deleted after being made ordinary again; the erasure list keeps who and why regardless."""
+    settings.ERASURE_LIST_FILE = tmp_path / "erasures.log"
+    admin = staff_browser()
+    root = User.objects.get(username="root")
+    spam = make_user("spammer")
+    with django_capture_on_commit_callbacks(execute=True):
+        admin.post(f"/admin/accounts/user/{spam.pk}/delete/", {"post": "yes", "reason": "Spam\naccount"})
+    [line] = settings.ERASURE_LIST_FILE.read_text().splitlines()
+    when, deleted, rest = line.split(" ", 2)
+    assert deleted == str(spam.pk) and rest == f"deleted by {root.pk} (root): Spam account"
 
 
 # --- N4-K3-07: erase_account --id ------------------------------------------------------------------

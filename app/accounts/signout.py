@@ -117,6 +117,24 @@ def _concerns(data, names):
     return None
 
 
+def half_finished(user, keep=None):
+    """End every sign-in to the account that is part-way through (PENDING_SIGN_INS), and
+    nothing else: for the person's own password change and reset (audit N5-L3-03). Their
+    other signed-in sessions are ended by Django already (the session hash), but a sign-in
+    waiting at its second step was begun with the old password and is not a session of the
+    account yet. `keep` is the key of the session making the change, which is left alone."""
+    from django.contrib.sessions.models import Session
+    from django.utils import timezone
+
+    names = _names(user)
+    doomed = [
+        session.pk
+        for session in Session.objects.filter(expire_date__gt=timezone.now()).exclude(pk=keep or "").iterator()
+        if _concerns(session.get_decoded(), names) == "pending"
+    ]
+    Session.objects.filter(pk__in=doomed).delete()
+
+
 def _end_untracked_sessions(user):
     """Sessions that the "where you're signed in" list does not know of: those signed in as
     the account without a row in it (one opened without a request, as a test's or a script's
