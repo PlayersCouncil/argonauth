@@ -16,6 +16,12 @@ msgid_plural "%(n)d seconds"
 msgstr[0] "##%(n)d second##"
 msgstr[1] "##%(n)d seconds##"
 
+msgid "Too many tries. Wait a few minutes and try again."
+msgstr "##Too many tries. Wait a few minutes and try again.##"
+
+msgid "That isn't your current password."
+msgstr "##That isn't your current password.##"
+
 #, python-format
 msgid "%(n)d minute"
 msgid_plural "%(n)d minutes"
@@ -114,6 +120,21 @@ msgstr "##Dates##"
 
 msgid "What Happened"
 msgstr "##What Happened##"
+
+msgid "Your Email Address Was Replaced By An Admin"
+msgstr "##Your Email Address Was Replaced By An Admin##"
+
+msgid "A Connected Login Was Removed From Your Account"
+msgstr "##A Connected Login Was Removed From Your Account##"
+
+msgid "Your Username Was Changed By An Admin"
+msgstr "##Your Username Was Changed By An Admin##"
+
+msgid "Password Sign-In Was Switched Off On Your Account"
+msgstr "##Password Sign-In Was Switched Off On Your Account##"
+
+msgid "Your Old Username Can Now Be Taken By Anyone"
+msgstr "##Your Old Username Can Now Be Taken By Anyone##"
 
 #, python-format
 msgid ""
@@ -561,6 +582,12 @@ msgstr ""
 "##Your two-factor sign-in can't be checked at the moment: it can't be read "
 "here. The code you typed may be right. Write to %(contact)s and an admin "
 "will help.##"
+
+msgid "Two-Factor Authentication Was Removed From Your Account"
+msgstr "##Two-Factor Authentication Was Removed From Your Account##"
+
+msgid "Your Password Was Changed By An Admin"
+msgstr "##Your Password Was Changed By An Admin##"
 
 #, python-format
 msgid ""

@@ -19,6 +19,18 @@ msgstr[0] "%(n)d segundo"
 msgstr[1] "%(n)d segundos"
 
 #: accounts/adapter.py
+#, fuzzy
+#| msgid "Too many tries. Wait %(time)s and try again."
+msgid "Too many tries. Wait a few minutes and try again."
+msgstr "Tentativas demais. Espere %(time)s e tente de novo."
+
+#: accounts/adapter.py
+#, fuzzy
+#| msgid "That is your username already."
+msgid "That isn't your current password."
+msgstr "Esse já é o seu nome de usuário."
+
+#: accounts/adapter.py
 #, python-format
 msgid "%(n)d minute"
 msgid_plural "%(n)d minutes"
@@ -142,6 +154,26 @@ msgstr "Datas"
 #: accounts/admin.py
 msgid "What Happened"
 msgstr "O que aconteceu"
+
+#: accounts/admin_actions.py
+msgid "Your Email Address Was Replaced By An Admin"
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "A Connected Login Was Removed From Your Account"
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "Your Username Was Changed By An Admin"
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "Password Sign-In Was Switched Off On Your Account"
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "Your Old Username Can Now Be Taken By Anyone"
+msgstr ""
 
 #: accounts/admin_actions.py
 #, python-format
@@ -709,6 +741,18 @@ msgstr ""
 "Não é possível verificar sua autenticação de dois fatores no momento: o site "
 "não consegue lê-la. O código que você digitou pode estar certo. Escreva para "
 "%(contact)s e um admin vai ajudar."
+
+#: accounts/two_factor.py
+#, fuzzy
+#| msgid "Two-Factor Authentication Was Turned On"
+msgid "Two-Factor Authentication Was Removed From Your Account"
+msgstr "A autenticação de dois fatores foi ativada"
+
+#: accounts/two_factor.py
+#, fuzzy
+#| msgid "Password Changed"
+msgid "Your Password Was Changed By An Admin"
+msgstr "Senha alterada"
 
 #: accounts/two_factor.py
 #, python-format

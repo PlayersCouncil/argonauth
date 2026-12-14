@@ -22,6 +22,18 @@ msgstr[2] "%(n)d sekundy"
 msgstr[3] "%(n)d sekund"
 
 #: accounts/adapter.py
+#, fuzzy
+#| msgid "Too many tries. Wait %(time)s and try again."
+msgid "Too many tries. Wait a few minutes and try again."
+msgstr "Příliš mnoho pokusů. Počkejte %(time)s a zkuste to znovu."
+
+#: accounts/adapter.py
+#, fuzzy
+#| msgid "That is your username already."
+msgid "That isn't your current password."
+msgstr "Toto uživatelské jméno už máte."
+
+#: accounts/adapter.py
 #, python-format
 msgid "%(n)d minute"
 msgid_plural "%(n)d minutes"
@@ -147,6 +159,26 @@ msgstr "Data a časy"
 #: accounts/admin.py
 msgid "What Happened"
 msgstr "Co se stalo"
+
+#: accounts/admin_actions.py
+msgid "Your Email Address Was Replaced By An Admin"
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "A Connected Login Was Removed From Your Account"
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "Your Username Was Changed By An Admin"
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "Password Sign-In Was Switched Off On Your Account"
+msgstr ""
+
+#: accounts/admin_actions.py
+msgid "Your Old Username Can Now Be Taken By Anyone"
+msgstr ""
 
 #: accounts/admin_actions.py
 #, python-format
@@ -710,6 +742,18 @@ msgstr ""
 "Vaši dvoufaktorovou autentizaci teď nejde ověřit, protože se nedaří načíst "
 "její údaje. Kód, který jste zadali, může být správný. Napište na %(contact)s "
 "a admin vám pomůže."
+
+#: accounts/two_factor.py
+#, fuzzy
+#| msgid "Two-Factor Authentication Was Turned On"
+msgid "Two-Factor Authentication Was Removed From Your Account"
+msgstr "Dvoufaktorová autentizace byla zapnuta"
+
+#: accounts/two_factor.py
+#, fuzzy
+#| msgid "Password Changed"
+msgid "Your Password Was Changed By An Admin"
+msgstr "Heslo změněno"
 
 #: accounts/two_factor.py
 #, python-format

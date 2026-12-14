@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_noop as _noop
+from django.utils.translation import gettext_noop
 
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount
@@ -22,11 +22,11 @@ from .username_requests import rename
 
 # For makemessages, which cannot see through tell()'s variable
 _SUBJECTS = (
-    _noop("Your Email Address Was Replaced By An Admin"),
-    _noop("A Connected Login Was Removed From Your Account"),
-    _noop("Your Username Was Changed By An Admin"),
-    _noop("Password Sign-In Was Switched Off On Your Account"),
-    _noop("Your Old Username Can Now Be Taken By Anyone"),
+    gettext_noop("Your Email Address Was Replaced By An Admin"),
+    gettext_noop("A Connected Login Was Removed From Your Account"),
+    gettext_noop("Your Username Was Changed By An Admin"),
+    gettext_noop("Password Sign-In Was Switched Off On Your Account"),
+    gettext_noop("Your Old Username Can Now Be Taken By Anyone"),
 )
 
 

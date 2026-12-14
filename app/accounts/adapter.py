@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy as _lazy
+from django.utils.translation import gettext_lazy
 from django.utils.translation import ngettext
 
 from allauth.account.internal.userkit import get_user_by_username
@@ -44,10 +44,10 @@ class AccountAdapter(DefaultAccountAdapter):
         **DefaultAccountAdapter.error_messages,
         # allauth's "Too many failed login attempts. Try again later.", where it is shown
         # without passing through validation_error below (wrong emailed codes)
-        "too_many_login_attempts": _lazy("Too many tries. Wait a few minutes and try again."),
+        "too_many_login_attempts": gettext_lazy("Too many tries. Wait a few minutes and try again."),
         # allauth's "Please type your current password." for a wrong one read as if the box
         # had been left empty (third pass U3-10)
-        "enter_current_password": _lazy("That isn't your current password."),
+        "enter_current_password": gettext_lazy("That isn't your current password."),
     }
 
     # A wrong password, in each of the forms that check one

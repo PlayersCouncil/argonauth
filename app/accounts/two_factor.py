@@ -13,14 +13,14 @@ from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import translation
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_noop as _noop
+from django.utils.translation import gettext_noop
 
 from allauth.mfa.models import Authenticator
 
 from .events import record
 
 # For makemessages, which cannot see through tell()'s variable
-_SUBJECTS = (_noop("Two-Factor Authentication Was Removed From Your Account"), _noop("Your Password Was Changed By An Admin"))
+_SUBJECTS = (gettext_noop("Two-Factor Authentication Was Removed From Your Account"), gettext_noop("Your Password Was Changed By An Admin"))
 
 
 def is_on(user):
