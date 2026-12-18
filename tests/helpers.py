@@ -1,4 +1,5 @@
 import re
+from html import unescape
 
 from django.core import mail
 
@@ -87,6 +88,28 @@ def authorize(browser, client_id="gemp", scope="openid profile email links", red
     params.update(overrides)
     params = {k: v for k, v in params.items() if v is not None}
     return browser.get("/identity/o/authorize", params), verifier
+
+
+def asked_whose_sign_in(response):
+    """Is this the page a browser already signed in is shown ("Sign in to Gemp as Frodo?":
+    oidc/views.py, _whose_sign_in)?"""
+    return response.status_code == 200 and b'name="argonauth_answer"' in response.content
+
+
+def answer_whose_sign_in(browser, page, answer="proceed"):
+    """Press one of that page's two buttons. Returns the redirect that answers the press."""
+    assert asked_whose_sign_in(page), (page.status_code, page.get("Location"), page.content[:300])
+    html = page.content.decode()
+    action = unescape(re.search(r'<form method="post"\s+action="([^"]+)"', html).group(1))
+    account = re.search(r'name="argonauth_account" value="([^"]+)"', html).group(1)
+    return browser.post(action, {"argonauth_answer": answer, "argonauth_account": account})
+
+
+def proceed(browser, page):
+    """Through that page by its Proceed button. Returns what the request then answers."""
+    pressed = answer_whose_sign_in(browser, page)
+    assert pressed.status_code == 302 and pressed["Location"].startswith("/identity/o/authorize?"), pressed
+    return browser.get(pressed["Location"])
 
 
 def code_from(response):

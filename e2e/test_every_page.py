@@ -6,7 +6,7 @@ import urllib.parse
 import pytest
 from playwright.sync_api import Page, expect
 
-from .conftest import admin_find_user, confirm_dialog, enable_two_factor, pick_language, reenter_password, sign_in, sign_out, sign_up
+from .conftest import admin_find_user, confirm_dialog, enable_two_factor, pick_language, reenter_password, sign_in, sign_out, sign_up, submit
 
 SIGNED_OUT = ["/accounts/login/", "/accounts/signup/", "/accounts/password/reset/", "/privacy/", "/no/such/page"]
 SIGNED_IN = [
@@ -42,6 +42,24 @@ def test_signed_in_pages_desktop_and_phone(page: Page, base_url, member):
             page.goto(base_url + path)
             reenter_password(page)
             check(page)
+
+
+def test_the_whose_sign_in_page_desktop_and_phone(page: Page, base_url, reference_client, member):
+    """The page a browser already signed in is shown on its way into an app."""
+    page.goto(base_url + "/")
+    page.fill("#id_display_name", "Peregrin Took Of The Great Smials In Tuckborough")
+    submit(page)
+    page.goto(reference_client + "/login")  # the first trip after signing in is not asked
+    expect(page).to_have_url(re.compile(re.escape(reference_client) + r"/callback"))
+    for size in (None, PHONE):
+        if size:
+            page.set_viewport_size(size)
+        page.goto(reference_client + "/login")
+        expect(page.locator("#sign-in-as")).to_contain_text("Reference Client")
+        check(page)
+        for name in ("Proceed", "Use A Different Account"):
+            expect(page.get_by_role("button", name=name)).to_be_in_viewport(ratio=1)
+        expect(page.locator(".pillar-left")).to_be_visible(visible=not size)
 
 
 def test_the_pillars_frame_the_form_on_a_wide_screen_and_step_aside_on_a_phone(page: Page, base_url):

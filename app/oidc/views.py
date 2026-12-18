@@ -11,11 +11,15 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 import jwt
 from django.conf import settings
+from django.core.cache import cache
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
+from django.shortcuts import render
 from django.urls import reverse
+from django.utils.crypto import salted_hmac
 from django.views.decorators.http import require_GET
 
 from allauth.account.adapter import get_adapter as get_account_adapter
+from allauth.account.internal.flows.logout import logout as sign_out_here
 from allauth.core.internal.httpkit import add_query_params, extract_basic_auth
 
 from allauth.idp.oidc import views as allauth_views
@@ -260,6 +264,97 @@ def _remember_auth_time(request, response):
             token.save(update_fields=["data"])
 
 
+# --- Someone already signed in here is asked whose sign-in this is ----------------------------
+# A PC account session lasts six months, and more than one person may use one machine. An
+# app's Sign In that came straight back as whoever was signed in here last was too easy to
+# go through without noticing whose account it was (Ketura, 2026-12-18). So a browser that
+# is already signed in is shown the app and the account, and asked: Proceed, or Use A
+# Different Account, which signs this browser out of the PC account and goes to the
+# sign-in page, on the way to the same request.
+#
+# Two kinds of request are not asked:
+#  - prompt=none, which may show nothing: an app renewing a session it already holds for
+#    the person. (An app that wants nobody asked therefore says so, and must be ready for
+#    `login_required`.)
+#  - the first trip to an app by a browser that has only just proved who it is (within
+#    CARRIED_FOR seconds): someone sent here signed out, who signed in or registered on
+#    the way; someone who re-entered a password for prompt=login or max_age; someone who
+#    chose Use A Different Account and signed in. They have just said who they are. That
+#    proof carries one trip: the next app, or the same app again, asks.
+# A session that cannot say when it signed in is always asked.
+#
+# This is a courtesy to the person, not a check an app can lean on: a browser can always
+# be sent with prompt=none. An app that must know the person is present asks for
+# prompt=login and checks `auth_time` (docs/INTEGRATING.md).
+ANSWER = "argonauth_answer"  # the page's two buttons
+PROCEED, DIFFERENT_ACCOUNT = "proceed", "different-account"
+ACCOUNT_SHOWN = "argonauth_account"  # the account the page named, sent back with the answer
+CARRIED_FOR = 2 * 60  # seconds a sign-in carries its browser into one app unasked
+_PROCEED_FOR = 10 * 60  # seconds a Proceed stays good: it is used at once, on the redirect back
+
+
+# "This sign-in has made its one trip" and "this browser pressed Proceed for this request"
+# are each kept in the cache, under a digest that only this browser's session key leads to,
+# and each lasts no longer than it could matter. Not in the session: a session is saved
+# whole by every request, so a page's request still in flight when the app's request came
+# through wrote the session back as it had read it, and the note was gone (the next app was
+# then not asked either). cache.add and cache.delete each succeed for one caller only.
+def _note(request, kind, *what):
+    mark = salted_hmac(f"argonauth.whose-sign-in.{kind}", "\0".join([request.session.session_key or "", *what]))
+    return f"argonauth:whose-sign-in:{kind}:{mark.hexdigest()}"
+
+
+def _pressed_proceed(request, digest, user):
+    """Did this browser, signed in as `user`, press Proceed for this request? Used once."""
+    return bool(cache.delete(_note(request, "proceed", digest, str(user.pk))))
+
+
+def _just_signed_in(request):
+    """Is this the first trip to an app since this browser proved, moments ago, who it is?
+    If so that trip is now made."""
+    at = authenticated_at(request)
+    if at is None or time.time() - at > CARRIED_FOR:
+        return False
+    return cache.add(_note(request, "carried", str(at)), 1, CARRIED_FOR)
+
+
+def _whose_sign_in(request, client, here, digest):
+    """The page that asks, or None when this request is not asked (above). `here` is the
+    request as it arrived and `digest` its digest: both from before _freshness took
+    anything out of it."""
+    user = request.user
+    if not user.is_authenticated:
+        return None  # allauth sends them to sign in, and back to this request
+    if _pressed_proceed(request, digest, user) or _just_signed_in(request):
+        return None
+    name = user.display_name
+    if name and name != user.username:
+        name = f"{name} ({user.username})"
+    return render(
+        request, "idp/oidc/sign_in_as.html",
+        {"app": client.name, "name": name or user.username, "account": str(user.pk), "here": here},
+    )
+
+
+def _answered(request, here, digest):
+    """One of the page's two buttons. Each sends the browser on to a GET, which is judged
+    afresh: the answer itself signs nobody in to anything."""
+    user = request.user
+    answer = request.POST.get(ANSWER)
+    if not user.is_authenticated or request.POST.get(ACCOUNT_SHOWN) != str(user.pk):
+        # Not the account the page named (signed out, or signed in as someone else, in
+        # another tab since): nothing is taken as answered, and the request starts over
+        return HttpResponseRedirect(here)
+    if answer == PROCEED:
+        cache.set(_note(request, "proceed", digest, str(user.pk)), 1, _PROCEED_FOR)
+    elif answer == DIFFERENT_ACCOUNT:
+        # The site's own sign-out, of this browser only. The sign-in page then leads back
+        # to this request, where whoever signs in has just signed in and is not asked.
+        sign_out_here(request)
+        return HttpResponseRedirect(f"{reverse('account_login')}?{urlencode({'next': here})}")
+    return HttpResponseRedirect(here)
+
+
 # Parameters this server does not offer, refused rather than ignored (A-08): a request
 # object (OIDC Core 6.1, 6.2) would carry the real parameters, and an app relying on it
 # would be signed in on other terms than it asked for; and no app here names a resource
@@ -285,11 +380,16 @@ def authorization(request):
     session's own `auth_time` when it has one: see _freshness.
 
     `request`, `request_uri` and `resource` are refused (_NOT_OFFERED).
+
+    Someone already signed in here is asked whose sign-in this is before the app is
+    signed in as them: see _whose_sign_in.
     """
     # The consent form posts back a signed copy of a request that already passed these checks
     is_signed_consent_post = request.method == "POST" and "request" in request.POST
+    # An answer from the "Sign in to GEMP as Frodo?" page, posted to the request it asked about
+    is_answer = request.method == "POST" and ANSWER in request.POST
     if not is_signed_consent_post:
-        params = request.GET if request.method == "GET" else request.POST
+        params = request.GET if request.method == "GET" or is_answer else request.POST
         # Which app, and whether the address is its own, before PKCE: a stale link from an
         # app is told what is actually wrong with it (audit U-38). The person sees plain
         # words; this reason is under "Details" on the page (templates/idp/oidc/error.html).
@@ -307,8 +407,15 @@ def authorization(request):
                 return _tell_app(params, error, description)
         if not _max_age_is_readable(params):
             return _tell_app(params, "invalid_request", "max_age must be a whole number of seconds, in digits 0 to 9.")
+        # The request as it arrived: _freshness takes out of it what allauth is not to act on
+        here, digest = request.get_full_path(), _digest(request)
+        if is_answer:
+            return _answered(request, here, digest)
         if request.method == "GET":
+            silent = "none" in request.GET.get("prompt", "").split()
             instead = _freshness(request)
+            if instead is None and not silent:
+                instead = _whose_sign_in(request, client, here, digest)
             if instead is not None:
                 return instead
     response = allauth_views.authorization(request)

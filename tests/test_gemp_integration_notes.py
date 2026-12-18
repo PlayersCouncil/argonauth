@@ -16,7 +16,7 @@ from links.models import Link, LinkEvent
 from links.systems import SYSTEMS
 
 from .helpers import (
-    PASSWORD, REDIRECT, authorize, basic, code_from, make_client, make_user, redeem, sign_in_app, userinfo,
+    PASSWORD, REDIRECT, authorize, basic, code_from, make_client, make_user, proceed, redeem, sign_in_app, userinfo,
 )
 from .test_hardening import staff_browser
 from .test_settings import PROD, load
@@ -37,11 +37,14 @@ def test_the_nonce_sent_at_authorize_comes_back_in_the_id_token():
     response, verifier = authorize(browser, nonce="n0nce-from-gemp")
     tokens = redeem(Browser(), code_from(response), verifier).json()
     assert claims_of(tokens["id_token"])["nonce"] == "n0nce-from-gemp"
-    # A second sign-in has its own nonce, not the first one's
+    # A second sign-in has its own nonce, not the first one's. (Second and third trips by a
+    # browser already signed in: each is asked whose sign-in it is first.)
     response, verifier = authorize(browser, nonce="another")
+    response = proceed(browser, response)
     assert claims_of(redeem(Browser(), code_from(response), verifier).json()["id_token"])["nonce"] == "another"
     # None sent, none made up
     response, verifier = authorize(browser)
+    response = proceed(browser, response)
     assert "nonce" not in claims_of(redeem(Browser(), code_from(response), verifier).json()["id_token"])
 
 

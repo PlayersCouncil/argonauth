@@ -1980,7 +1980,7 @@ msgstr "Se connecter avec %(provider)s"
 #: templates/account/email_confirm.html templates/account/login.html
 #: templates/account/password_reset_from_key_done.html
 #: templates/allauth/snippets/entrance_tabs.html
-#: templates/mfa/authenticate.html
+#: templates/idp/oidc/sign_in_as.html templates/mfa/authenticate.html
 msgid "Sign In"
 msgstr "Se connecter"
 
@@ -2661,6 +2661,27 @@ msgid ""
 msgstr ""
 "Sur les autres sites, vos sessions restent ouvertes tant que vous ne vous y "
 "déconnectez pas aussi."
+
+#: templates/idp/oidc/sign_in_as.html
+#, python-format
+msgid ""
+"Sign in to <strong translate=\"no\">%(app)s</strong> as <strong "
+"translate=\"no\">%(name)s</strong>?"
+msgstr ""
+"Se connecter à <strong translate=\"no\">%(app)s</strong> en tant que <strong "
+"translate=\"no\">%(name)s</strong> ?"
+
+#: templates/idp/oidc/sign_in_as.html
+msgid "Proceed"
+msgstr "Continuer"
+
+#: templates/idp/oidc/sign_in_as.html
+msgid "Use A Different Account"
+msgstr "Utiliser un autre compte"
+
+#: templates/idp/oidc/sign_in_as.html
+msgid "Using a different account signs this one out in this browser."
+msgstr "Utiliser un autre compte déconnecte celui-ci dans ce navigateur."
 
 #: templates/links/pc_accounts.html
 msgid "These legacy PC accounts have been claimed by you."

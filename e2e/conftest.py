@@ -168,6 +168,13 @@ def sign_in(page: Page, base_url, login, password):
     submit(page)
 
 
+def proceed(page: Page):
+    """Press Proceed on the page a browser already signed in is shown on its way into an
+    app ("Sign in to GEMP as Frodo?")."""
+    expect(page.locator("#sign-in-as")).to_be_visible()
+    page.locator("main form button[value=proceed]").click()
+
+
 @pytest.fixture
 def member(page: Page, base_url, person, mail):
     """A freshly signed-up, verified, signed-in person, and their page."""

@@ -15,6 +15,13 @@ Defaults match the client that `seed_dev` registers in a local Argonauth
   2. /callback  swap the code for an access token, server to server
   3.            read who it is from the userinfo endpoint, start the app's own session
 
+and, for a person it already has a session for:
+
+     /renew     the same trip with prompt=none: nobody is shown or asked anything. For
+                a fresh token for the Link API, or a look at whether the person is still
+                signed in. /login from a browser already signed in at Argonauth asks
+                "Sign in to <this app> as <them>?" first; /renew never does.
+
 It never looks inside the ID token: claims come from userinfo, fetched with a
 token received directly from Argonauth, so no JWT library is needed.
 
@@ -181,7 +188,8 @@ class Handler(BaseHTTPRequestHandler):
             + "<h2>Who this is (the userinfo response)</h2><pre>%s</pre>" % pretty(self.session().get("userinfo"))
             + "<p>An app stores <code>sub</code> and nothing else to identify the person.</p>"
             + LINK_FORM
-            + '<p><a href="/login">Sign in again</a> (no prompt = Argonauth session still alive) '
+            + '<p><a href="/renew">Renew</a> (prompt=none: nothing shown, a new token for the same person) '
+            '&middot; <a href="/login">Sign in again</a> (asked whose sign-in it is, while the Argonauth session is alive) '
             '&middot; <a href="/logout">Sign out</a></p>',
         )
 
@@ -197,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
                 % (html.escape(ISSUER), html.escape(ARGS.client_id)),
             )
 
-        elif url.path == "/login":
+        elif url.path in ("/login", "/renew"):
             # Step 1: send the browser to Argonauth. state and the verifier stay with this browser.
             mine["state"] = secrets.token_urlsafe(16)
             mine["verifier"] = secrets.token_urlsafe(48)
@@ -211,11 +219,23 @@ class Handler(BaseHTTPRequestHandler):
                 "code_challenge": challenge,
                 "code_challenge_method": "S256",  # required; plain is refused
             }
+            # /renew, for the person this session already has: no page is shown at Argonauth,
+            # not even "Sign in to this app as them?". It answers error=login_required when
+            # nobody is signed in there, and it may come back as SOMEBODY ELSE (another person
+            # has signed in at Argonauth in this browser since): the callback compares `sub`.
+            mine.pop("renewing", None)
+            if url.path == "/renew" and mine.get("userinfo"):
+                params["prompt"] = "none"
+                mine["renewing"] = mine["userinfo"].get("sub")
             self.redirect(discovery()["authorization_endpoint"] + "?" + urllib.parse.urlencode(params))
 
         elif url.path == "/callback":
             if "error" in query:
-                self.send_page("Sign-in failed", "<pre>%s</pre>" % pretty(query), 400)
+                # login_required answers /renew when nobody is signed in at Argonauth any more:
+                # an ordinary sign-in is the way on
+                self.send_page(
+                    "Sign-in failed", '<pre>%s</pre><p><a href="/login">Sign in with PC Account</a></p>' % pretty(query), 400
+                )
                 return
             # Only the browser that started this sign-in may finish it
             state = mine.pop("state", None)
@@ -248,6 +268,12 @@ class Handler(BaseHTTPRequestHandler):
             status, mine["userinfo"] = call(
                 discovery()["userinfo_endpoint"], headers={"Authorization": "Bearer " + mine["access_token"]}
             )
+            # After /renew: the same person? A real app that finds another `sub` here ends the
+            # session it had and starts one for this person, or asks; it never carries on as before.
+            renewing = mine.pop("renewing", None)
+            if renewing and (mine["userinfo"] or {}).get("sub") != renewing:
+                self.signed_in_page("<p><strong>A different person from the one this session was for.</strong></p>")
+                return
             self.signed_in_page()
 
         elif url.path == "/lookup":

@@ -1,0 +1,27 @@
+{% extends "idp/oidc/base.html" %}
+{% load allauth i18n %}
+{% comment %}
+    Shown to a browser that is already signed in when an app asks to sign it in: whose
+    account it is, and a way to use another (oidc/views.py, _whose_sign_in; Ketura,
+    2026-12-18). Both buttons post back to the request the page is about.
+{% endcomment %}
+{% block head_title %}{% trans "Sign In" %}{% endblock head_title %}
+{% block content %}
+    <h1>{% trans "Sign In" %}</h1>
+    <p id="sign-in-as">{% blocktranslate %}Sign in to <strong translate="no">{{ app }}</strong> as <strong translate="no">{{ name }}</strong>?{% endblocktranslate %}</p>
+    {% element form method="post" action=here no_visible_fields=True %}
+        {% slot body %}
+            {% csrf_token %}
+            <input type="hidden" name="argonauth_account" value="{{ account }}">
+        {% endslot %}
+        {% slot actions %}
+            {% element button name="argonauth_answer" value="proceed" type="submit" %}
+                {% trans "Proceed" %}
+            {% endelement %}
+            {% element button name="argonauth_answer" value="different-account" tags="secondary" type="submit" %}
+                {% trans "Use A Different Account" %}
+            {% endelement %}
+        {% endslot %}
+    {% endelement %}
+    <p class="notice">{% trans "Using a different account signs this one out in this browser." %}</p>
+{% endblock content %}

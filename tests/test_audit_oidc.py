@@ -14,7 +14,7 @@ from allauth.idp.oidc.models import Client
 
 from oidc.clients import save_client
 
-from .helpers import PASSWORD, authorize, code_from, make_client, make_user, redeem
+from .helpers import PASSWORD, authorize, code_from, make_client, make_user, proceed, redeem
 
 pytestmark = pytest.mark.django_db
 DAYS = 86400
@@ -53,6 +53,7 @@ def test_every_id_token_says_when_the_session_authenticated():
     make_client()
     browser, _ = signed_in_twenty_days_ago()
     response, verifier = authorize(browser)
+    response = proceed(browser, response)  # signed in long before the app asked: "Sign in to Gemp as Frodo?"
     told = claims(redeem(Browser(), code_from(response), verifier).json())["auth_time"]
     assert abs(told - (time.time() - 20 * DAYS)) < 60
 
@@ -72,11 +73,12 @@ def test_asking_for_a_fresh_sign_in_gets_one_and_the_return_address_is_no_way_ro
     assert time.time() - told < 60
 
 
-def test_a_session_young_enough_for_max_age_is_not_asked_again():
+def test_a_session_young_enough_for_max_age_is_not_asked_for_its_password_again():
     make_client()
     browser, _ = signed_in_twenty_days_ago()
     response, _ = authorize(browser, max_age=str(30 * DAYS))
-    assert "code=" in response["Location"]
+    # ...only whose sign-in this is, as any browser signed in before the app asked (test_sign_in_as.py)
+    assert "code=" in proceed(browser, response)["Location"]
 
 
 def test_prompt_login_for_someone_signed_out_is_an_ordinary_sign_in():

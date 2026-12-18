@@ -3,7 +3,7 @@
 For anyone wiring an app (GEMP, RedBook, the wiki, the forum) up to Argonauth: what the
 contract between them looks like on the wire, and how to run an Argonauth to build against.
 
-`client/reference_client.py` is a complete, working integration in about 250 lines of
+`client/reference_client.py` is a complete, working integration in about 300 lines of
 standard-library Python. When this file and that one disagree, the code is right; say so.
 
 ## Run A Local Argonauth
@@ -81,15 +81,28 @@ discovery document at `/.well-known/openid-configuration`.
         &code_challenge_method=S256
 
 - **PKCE with S256 is required of every client.** No challenge, or `plain`, is refused.
-- If the person has an Argonauth session they bounce straight back with no page shown.
-  Otherwise they sign in (or sign up) first and then bounce back.
+- Someone not signed in at Argonauth signs in (or signs up) first and then bounces back.
+- **Someone already signed in at Argonauth is asked first:** "Sign in to *your app* as
+  *them*?", with **Proceed** and **Use A Different Account**. The second signs that
+  browser out of the PC account and shows the sign-in page; whoever signs in there bounces
+  back to you with no second question. The page is not shown to someone who signed in (or
+  registered, or re-entered a password for you) within the last two minutes and has not
+  been through to an app since: they have just said who they are. So someone who signs
+  in on the way to you is not asked as well, and someone whose PC session was already
+  there, from an earlier day or from another app, is. Your callback is the same for both.
+- **To renew for a person you already have a session for, ask with `prompt=none`**
+  (below), which never shows that page. A plain request in the middle of your own flow
+  (a new token for the Link API, say) would stop at "Sign in to your app as them?".
 - Mistakes in `client_id`, `redirect_uri` or PKCE show an error page on Argonauth and are
   **not** redirected back to you. Other errors come back as `?error=...&state=...`.
 - `request` and `request_uri` (request objects) are not offered: they come back as
   `error=request_not_supported` and `error=request_uri_not_supported`. Nor are resource
   indicators: `resource` comes back as `error=invalid_target`, here and at the token endpoint.
 - `prompt=none` never shows a page: someone signed in at Argonauth comes back with a code,
-  anyone else with `error=login_required`. So does someone whose session is older than a
+  anyone else with `error=login_required`. **Check `sub` when it comes back:** the PC
+  session in that browser may by now be another person's (two people at one machine), and
+  the answer is then about them. If it is not the person your session is for, end that
+  session and treat it as a new sign-in. On `login_required`, send an ordinary request. So does someone whose session is older than a
   `max_age` you sent with it. `prompt=none` together with any other value is
   `error=invalid_request`.
 - `max_age` is whole seconds in the digits 0 to 9 (at most ten of them). Anything else
@@ -237,8 +250,11 @@ as short as you would want a banned account to keep working, or sign the person 
 (silently, `prompt=none`) every so often; a disabled account gets `login_required`.
 
 A PC account session lasts six months from last use (a staff member's 30 days), so on a
-shared machine "Sign in" may bounce straight back as the previous person: where that
-matters, ask with `prompt=login` and check `auth_time`.
+shared machine "Sign in" may find the previous person still signed in. Argonauth then
+asks whose sign-in it is ("Sign in to your app as them?", above), and your own pages should
+say plainly who is signed in. That question is a courtesy to the person, not something to
+build on: where it matters that the person is present, ask with `prompt=login` and check
+`auth_time`.
 
 **Signing out.** End your own session. To also end the Argonauth session, send the browser to
 
@@ -364,7 +380,9 @@ Argonauth only records whose they are. Any limit on how many a person may create
   lookups too. Other systems: lower-case letters, digits and `. _ : -`.
 - The system is not in the body. It comes from your client's registration.
 - The token must be one Argonauth issued **to your client**, and unexpired. In practice:
-  run a sign-in (instant if they have a session), then call this within ten minutes.
+  call this within ten minutes of the sign-in. After that, get a new token with a
+  `prompt=none` request (nothing is shown if they still have a session; check that `sub`
+  is still theirs), and fall back to an ordinary sign-in on `login_required`.
 
 | Status | `error` | Meaning |
 |---|---|---|

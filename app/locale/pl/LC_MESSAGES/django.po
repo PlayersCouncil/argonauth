@@ -1966,7 +1966,7 @@ msgstr "Zaloguj się przez %(provider)s"
 #: templates/account/email_confirm.html templates/account/login.html
 #: templates/account/password_reset_from_key_done.html
 #: templates/allauth/snippets/entrance_tabs.html
-#: templates/mfa/authenticate.html
+#: templates/idp/oidc/sign_in_as.html templates/mfa/authenticate.html
 msgid "Sign In"
 msgstr "Zaloguj się"
 
@@ -2631,6 +2631,27 @@ msgid ""
 msgstr ""
 "W innych serwisach nadal będziesz mieć otwartą sesję, dopóki nie wylogujesz "
 "się także tam."
+
+#: templates/idp/oidc/sign_in_as.html
+#, python-format
+msgid ""
+"Sign in to <strong translate=\"no\">%(app)s</strong> as <strong "
+"translate=\"no\">%(name)s</strong>?"
+msgstr ""
+"Zalogować się do serwisu <strong translate=\"no\">%(app)s</strong> jako "
+"<strong translate=\"no\">%(name)s</strong>?"
+
+#: templates/idp/oidc/sign_in_as.html
+msgid "Proceed"
+msgstr "Kontynuuj"
+
+#: templates/idp/oidc/sign_in_as.html
+msgid "Use A Different Account"
+msgstr "Użyj innego konta"
+
+#: templates/idp/oidc/sign_in_as.html
+msgid "Using a different account signs this one out in this browser."
+msgstr "Użycie innego konta wyloguje to konto w tej przeglądarce."
 
 #: templates/links/pc_accounts.html
 msgid "These legacy PC accounts have been claimed by you."

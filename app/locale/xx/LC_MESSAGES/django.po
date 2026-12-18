@@ -2123,6 +2123,23 @@ msgstr ""
 "##The other sites you are signed in to keep you signed in until you sign out "
 "there too.##"
 
+#, python-format
+msgid ""
+"Sign in to <strong translate=\"no\">%(app)s</strong> as <strong "
+"translate=\"no\">%(name)s</strong>?"
+msgstr ""
+"##Sign in to <strong translate=\"no\">%(app)s</strong> as <strong "
+"translate=\"no\">%(name)s</strong>?##"
+
+msgid "Proceed"
+msgstr "##Proceed##"
+
+msgid "Use A Different Account"
+msgstr "##Use A Different Account##"
+
+msgid "Using a different account signs this one out in this browser."
+msgstr "##Using a different account signs this one out in this browser.##"
+
 msgid "These legacy PC accounts have been claimed by you."
 msgstr "##These legacy PC accounts have been claimed by you.##"
 

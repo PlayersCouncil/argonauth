@@ -1965,7 +1965,7 @@ msgstr "Iniciar sesión con %(provider)s"
 #: templates/account/email_confirm.html templates/account/login.html
 #: templates/account/password_reset_from_key_done.html
 #: templates/allauth/snippets/entrance_tabs.html
-#: templates/mfa/authenticate.html
+#: templates/idp/oidc/sign_in_as.html templates/mfa/authenticate.html
 msgid "Sign In"
 msgstr "Iniciar sesión"
 
@@ -2638,6 +2638,27 @@ msgid ""
 msgstr ""
 "En las demás webs, tu sesión sigue iniciada hasta que la cierres también "
 "allí."
+
+#: templates/idp/oidc/sign_in_as.html
+#, python-format
+msgid ""
+"Sign in to <strong translate=\"no\">%(app)s</strong> as <strong "
+"translate=\"no\">%(name)s</strong>?"
+msgstr ""
+"¿Iniciar sesión en <strong translate=\"no\">%(app)s</strong> como <strong "
+"translate=\"no\">%(name)s</strong>?"
+
+#: templates/idp/oidc/sign_in_as.html
+msgid "Proceed"
+msgstr "Continuar"
+
+#: templates/idp/oidc/sign_in_as.html
+msgid "Use A Different Account"
+msgstr "Usar otra cuenta"
+
+#: templates/idp/oidc/sign_in_as.html
+msgid "Using a different account signs this one out in this browser."
+msgstr "Usar otra cuenta cierra la sesión de esta en este navegador."
 
 #: templates/links/pc_accounts.html
 msgid "These legacy PC accounts have been claimed by you."

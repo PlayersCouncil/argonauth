@@ -14,7 +14,10 @@ from django.test import Client as Browser
 
 from allauth.idp.oidc.models import Client
 
-from .helpers import PASSWORD, authorize, basic, code_from, make_client, make_user, redeem, sign_up, verification_link
+from .helpers import (
+    PASSWORD, asked_whose_sign_in, authorize, basic, code_from, make_client, make_user, proceed, redeem, sign_up,
+    verification_link,
+)
 
 pytestmark = pytest.mark.django_db
 DAYS = 86400
@@ -28,6 +31,8 @@ def claims(tokens):
 
 def id_token_for(browser, **ask):
     response, verifier = authorize(browser, **ask)
+    if asked_whose_sign_in(response):  # not the first trip to an app since this browser signed in
+        response = proceed(browser, response)
     return claims(redeem(Browser(), code_from(response), verifier).json())
 
 

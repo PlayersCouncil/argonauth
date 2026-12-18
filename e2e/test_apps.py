@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from .conftest import (
-    SEED_PASSWORD, admin_find_user, dummy_sign_in, enable_two_factor, fresh_code, new_uid, reenter_password,
+    SEED_PASSWORD, admin_find_user, dummy_sign_in, enable_two_factor, fresh_code, new_uid, proceed, reenter_password,
     sign_in, sign_out, submit,
 )
 
@@ -19,7 +19,7 @@ def userinfo(page: Page):
     )
 
 
-def test_app_login_from_signed_out_then_silently_then_sign_out(page: Page, base_url, reference_client):
+def test_app_login_from_signed_out_then_asked_whose_then_sign_out(page: Page, base_url, reference_client):
     page.goto(reference_client)
     page.get_by_role("link", name="Sign in with PC Account").click()
     expect(page).to_have_url(re.compile(re.escape(base_url) + r"/accounts/login/\?next="))
@@ -33,8 +33,18 @@ def test_app_login_from_signed_out_then_silently_then_sign_out(page: Page, base_
     assert info["email_verified"] is True and len(info["sub"]) == 36
     assert {link["id"] for link in info["links"] if link["system"] == "gemp"} >= {"900001", "900002"}
 
-    # Again, with the Argonauth session alive: no page shown at all
+    # Again, with the Argonauth session alive: asked whose sign-in this is, and Proceed goes on
     page.goto(reference_client + "/login")
+    expect(page).to_have_url(re.compile(re.escape(base_url) + r"/identity/o/authorize\?"))
+    expect(page.locator("h1")).to_have_text("Sign In")
+    expect(page.locator("#sign-in-as")).to_have_text("Sign in to Reference Client as Frodo Baggins (frodo)?")
+    expect(page.locator("main form button")).to_have_text(["Proceed", "Use A Different Account"])
+    proceed(page)
+    expect(page).to_have_url(re.compile(re.escape(reference_client) + r"/callback"))
+    assert userinfo(page)["sub"] == info["sub"]
+
+    # The app's own renewal for the person it has (prompt=none): no page shown at all
+    page.goto(reference_client + "/renew")
     expect(page).to_have_url(re.compile(re.escape(reference_client) + r"/callback"))
     assert userinfo(page)["sub"] == info["sub"]
 
@@ -43,6 +53,57 @@ def test_app_login_from_signed_out_then_silently_then_sign_out(page: Page, base_
     expect(page).to_have_url(reference_client + "/")
     page.goto(base_url + "/")
     expect(page).to_have_url(re.compile(r"/accounts/login/"))
+
+
+def test_use_a_different_account_signs_that_one_out_and_the_next_to_sign_in_goes_on_to_the_app(
+    page: Page, base_url, reference_client, member
+):
+    """Two people at one machine (Ketura, 2026-12-18): the first is still signed in to the PC
+    account when the second presses the app's Sign In."""
+    page.goto(reference_client + "/login")  # the member's own first trip, moments after signing in: not asked
+    expect(page).to_have_url(re.compile(re.escape(reference_client) + r"/callback"))
+    assert userinfo(page)["preferred_username"] == member.username
+
+    page.goto(reference_client + "/login")
+    expect(page.locator("#sign-in-as")).to_have_text(
+        f"Sign in to Reference Client as {member.display_name} ({member.username})?"
+    )
+    page.get_by_role("button", name="Use A Different Account").click()
+    # Signed out of the PC account here, and at its sign-in page, still on the way to the app
+    expect(page).to_have_url(re.compile(re.escape(base_url) + r"/accounts/login/\?next=%2Fidentity%2Fo%2Fauthorize"))
+    expect(page.locator(".top-user")).to_have_count(0)
+    expect(page.locator("main")).to_contain_text("Reference Client")
+    page.fill("#id_login", "sam")
+    page.fill("#id_password", SEED_PASSWORD)
+    submit(page)
+    # Straight on: whoever has just signed in is not asked who they are
+    expect(page).to_have_url(re.compile(re.escape(reference_client) + r"/callback"))
+    assert userinfo(page)["preferred_username"] == "sam"
+    page.goto(base_url + "/")
+    expect(page.locator(".top-user")).to_have_text("Samwise")
+
+
+def test_an_apps_silent_renewal_is_never_asked_and_says_when_nobody_is_signed_in(page: Page, base_url, reference_client, member):
+    page.goto(reference_client + "/login")
+    expect(page).to_have_url(re.compile(re.escape(reference_client) + r"/callback"))
+    sub = userinfo(page)["sub"]
+    for _ in range(2):
+        page.goto(reference_client + "/renew")
+        expect(page).to_have_url(re.compile(re.escape(reference_client) + r"/callback"))
+        assert userinfo(page)["sub"] == sub
+    # Someone else signs in to the PC account in this browser: the renewal comes back as them,
+    # which the app must notice (it compares `sub`)
+    sign_out(page, base_url)
+    sign_in(page, base_url, "sam", SEED_PASSWORD)
+    page.goto(reference_client + "/renew")
+    expect(page.locator("strong")).to_have_text("A different person from the one this session was for.")
+    assert userinfo(page)["preferred_username"] == "sam"
+    # Nobody signed in: said to the app, with nothing shown here
+    sign_out(page, base_url)
+    page.goto(reference_client + "/renew")
+    expect(page.locator("h1")).to_have_text("Sign-in failed")
+    expect(page.locator("pre")).to_contain_text("login_required")
+    expect(page.get_by_role("link", name="Sign in with PC Account")).to_be_visible()
 
 
 def test_app_login_survives_the_detour_through_sign_up(page: Page, base_url, reference_client, person, mail):
@@ -72,8 +133,8 @@ def test_the_link_api_from_an_app(page: Page, base_url, reference_client, member
     page.goto(base_url + "/linked/")
     expect(page.locator(".system[data-system=gemp]")).to_contain_text("E2E " + external_id)
 
-    # A proof Gemp may not assert
-    page.goto(reference_client + "/login")
+    # A proof Gemp may not assert. (A new token for the same person: the app's silent renewal)
+    page.goto(reference_client + "/renew")
     page.fill("form[action='/link'] input[name=external_id]", str(new_uid()))
     page.select_option("form[action='/link'] select[name=proof]", "email")
     page.locator("form[action='/link'] button").click()
@@ -215,6 +276,7 @@ def test_an_app_gets_the_new_names_and_language_and_the_same_id(page: Page, base
     page.select_option("#id_language", "pl")
     submit(page)
     page.goto(reference_client + "/login")
+    proceed(page)  # already signed in when the app asked a second time: in Polish, as the account now is
     after = userinfo(page)
     assert (after["display_name"], after["name"], after["locale"]) == ("Mr. Underhill", "Mr. Underhill", "pl")
     assert after["sub"] == before["sub"] and after["preferred_username"] == member.username
