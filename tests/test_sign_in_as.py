@@ -60,8 +60,10 @@ def test_a_browser_already_signed_in_is_shown_the_app_and_the_account_and_no_cod
     page, _ = authorize(browser)
     assert page.status_code == 200 and asked_whose_sign_in(page)
     html = page.content.decode()
-    assert '<strong translate="no">Gemp</strong>' in html and '<strong translate="no">Frodo Baggins (frodo)</strong>' in html
-    assert "Sign in to Gemp as Frodo Baggins (frodo)?" in text_of(page)
+    assert '<strong translate="no">Gemp</strong>' in html and '<strong translate="no">Frodo Baggins</strong>' in html
+    assert "Sign in to Gemp as Frodo Baggins?" in text_of(page)
+    assert "(frodo)" not in html  # the display name alone (Ketura, 2026-12-18)
+    assert 'class="notice"' not in html  # and no note under the buttons
     assert re.findall(r'name="argonauth_answer"\s+value="([^"]+)"', html) == ["proceed", "different-account"]
     assert ">Proceed<" in re.sub(r">\s+", ">", re.sub(r"\s+<", "<", html))
     assert "Use A Different Account" in html
@@ -70,11 +72,12 @@ def test_a_browser_already_signed_in_is_shown_the_app_and_the_account_and_no_cod
     assert "_auth_user_id" in browser.session  # and nothing has happened to the session
 
 
-def test_the_account_is_named_once_when_its_display_name_is_its_username():
+def test_an_account_with_no_display_name_is_named_by_its_username():
     make_client()
-    browser, _ = signed_in(username="pippin", display_name="pippin")
-    page, _ = authorize(browser)
-    assert "Sign in to Gemp as pippin?" in text_of(page)
+    browser, user = signed_in(username="pippin", display_name="Peregrin")
+    assert "Sign in to Gemp as Peregrin?" in text_of(authorize(browser)[0])
+    type(user).objects.filter(pk=user.pk).update(display_name="")
+    assert "Sign in to Gemp as pippin?" in text_of(authorize(browser)[0])
 
 
 def test_proceed_signs_the_app_in_as_that_account_and_is_good_for_that_one_trip():
@@ -249,7 +252,7 @@ def test_an_answer_about_an_account_no_longer_signed_in_here_is_no_answer():
         assert pressed.status_code == 302 and pressed["Location"].startswith("/identity/o/authorize?")
         assert browser.session["_auth_user_id"] == str(sam.pk)
         again = browser.get(pressed["Location"])
-        assert asked_whose_sign_in(again) and "Samwise (sam)" in again.content.decode()
+        assert asked_whose_sign_in(again) and '<strong translate="no">Samwise</strong>' in again.content.decode()
     browser.logout()
     pressed = browser.post(action, {"argonauth_answer": "proceed", "argonauth_account": account})
     assert browser.get(pressed["Location"])["Location"].startswith("/accounts/login/?next=")
@@ -301,4 +304,4 @@ def test_the_page_is_in_the_entrance_layout_and_names_escape():
     user.save(update_fields=["display_name"])
     html = authorize(browser)[0].content.decode()
     assert "<h1>Sign In</h1>" in html and 'class="gate"' in html and '<nav class="side"' not in html
-    assert "<b>Co</b>" not in html and "Frodo &amp; &lt;b&gt;Co&lt;/b&gt; (frodo)" in html
+    assert "<b>Co</b>" not in html and "Frodo &amp; &lt;b&gt;Co&lt;/b&gt;</strong>" in html

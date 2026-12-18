@@ -42,7 +42,7 @@ def register_from_the_app(page: Page, reference_client, person):
     page.goto(reference_client + "/")
     page.get_by_role("link", name=re.compile("Sign in with PC Account")).click()
     expect(page).to_have_url(re.compile(r"/accounts/login/\?next="))
-    expect(page.locator("main .lede")).to_contain_text("Sign in to carry on to")
+    expect(page.locator("main .lede")).to_have_text("Sign in to Reference Client with your PC account.")
     page.get_by_role("link", name="Register").click()
     fill_register(page, person)
     time.sleep(2.2)

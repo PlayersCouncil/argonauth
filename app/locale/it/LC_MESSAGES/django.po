@@ -2072,15 +2072,10 @@ msgstr ""
 
 #: templates/account/login.html
 #, python-format
-msgid "Sign in to carry on to <strong translate=\"no\">%(app)s</strong>."
-msgstr "Accedi per continuare su <strong translate=\"no\">%(app)s</strong>."
-
-#: templates/account/login.html templates/account/signup.html
 msgid ""
-"It uses your Player's Council account, as GEMP, RedBook and the rest do."
+"Sign in to <strong translate=\"no\">%(app)s</strong> with your PC account."
 msgstr ""
-"Si usa il tuo account Player's Council, come per GEMP, RedBook e tutto il "
-"resto."
+"Accedi a <strong translate=\"no\">%(app)s</strong> con il tuo account PC."
 
 #: templates/account/login.html templates/account/signup.html
 msgid "One account for GEMP, RedBook and the rest of the Player's Council."
@@ -2260,6 +2255,13 @@ msgstr "Registrati"
 msgid "Register to carry on to <strong translate=\"no\">%(app)s</strong>."
 msgstr ""
 "Registrati per continuare su <strong translate=\"no\">%(app)s</strong>."
+
+#: templates/account/signup.html
+msgid ""
+"It uses your Player's Council account, as GEMP, RedBook and the rest do."
+msgstr ""
+"Si usa il tuo account Player's Council, come per GEMP, RedBook e tutto il "
+"resto."
 
 #: templates/account/snippets/already_logged_in.html
 #, python-format
@@ -2641,10 +2643,6 @@ msgstr "Continua"
 #: templates/idp/oidc/sign_in_as.html
 msgid "Use A Different Account"
 msgstr "Usa un altro account"
-
-#: templates/idp/oidc/sign_in_as.html
-msgid "Using a different account signs this one out in this browser."
-msgstr "Se usi un altro account, in questo browser uscirai da quello attuale."
 
 #: templates/links/pc_accounts.html
 msgid "These legacy PC accounts have been claimed by you."

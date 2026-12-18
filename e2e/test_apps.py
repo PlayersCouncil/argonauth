@@ -37,7 +37,7 @@ def test_app_login_from_signed_out_then_asked_whose_then_sign_out(page: Page, ba
     page.goto(reference_client + "/login")
     expect(page).to_have_url(re.compile(re.escape(base_url) + r"/identity/o/authorize\?"))
     expect(page.locator("h1")).to_have_text("Sign In")
-    expect(page.locator("#sign-in-as")).to_have_text("Sign in to Reference Client as Frodo Baggins (frodo)?")
+    expect(page.locator("#sign-in-as")).to_have_text("Sign in to Reference Client as Frodo Baggins?")
     expect(page.locator("main form button")).to_have_text(["Proceed", "Use A Different Account"])
     proceed(page)
     expect(page).to_have_url(re.compile(re.escape(reference_client) + r"/callback"))
@@ -65,9 +65,7 @@ def test_use_a_different_account_signs_that_one_out_and_the_next_to_sign_in_goes
     assert userinfo(page)["preferred_username"] == member.username
 
     page.goto(reference_client + "/login")
-    expect(page.locator("#sign-in-as")).to_have_text(
-        f"Sign in to Reference Client as {member.display_name} ({member.username})?"
-    )
+    expect(page.locator("#sign-in-as")).to_have_text(f"Sign in to Reference Client as {member.display_name}?")
     page.get_by_role("button", name="Use A Different Account").click()
     # Signed out of the PC account here, and at its sign-in page, still on the way to the app
     expect(page).to_have_url(re.compile(re.escape(base_url) + r"/accounts/login/\?next=%2Fidentity%2Fo%2Fauthorize"))

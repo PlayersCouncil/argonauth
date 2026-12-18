@@ -232,12 +232,13 @@ def test_the_sign_in_and_register_pages_name_the_app_that_sent_the_person():
     browser = Browser()
     to_sign_in, _ = authorize(browser)
     page = browser.get(to_sign_in["Location"]).content.decode()
-    assert re.search(r'Sign in to carry on to <strong translate="no">[^<]+</strong>\.', page)
+    assert re.search(r'<p class="lede">Sign in to <strong translate="no">[^<]+</strong> with your PC account\.</p>', page)
     register = re.search(r'href="(/accounts/signup/\?next=[^"]+)"', page).group(1).replace("&amp;", "&")
     assert re.search(r'Register to carry on to <strong translate="no">[^<]+</strong>\.', browser.get(register).content.decode())
     # Arriving for no app, or with a `next` that only looks like one, says nothing of the kind
     for plain in ("/accounts/login/", "/accounts/login/?next=/accounts/email/", "/accounts/login/?next=https://evil.example/identity/o/authorize?client_id=gemp"):
-        assert "carry on to" not in Browser().get(plain).content.decode()
+        said = Browser().get(plain).content.decode()
+        assert "carry on to" not in said and "with your PC account" not in said
 
 
 def test_signing_in_on_the_way_to_an_app_leaves_no_notice_to_turn_up_later():

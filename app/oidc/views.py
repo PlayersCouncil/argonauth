@@ -327,12 +327,10 @@ def _whose_sign_in(request, client, here, digest):
         return None  # allauth sends them to sign in, and back to this request
     if _pressed_proceed(request, digest, user) or _just_signed_in(request):
         return None
-    name = user.display_name
-    if name and name != user.username:
-        name = f"{name} ({user.username})"
+    # The account is named as the site's own top bar names it: by its display name
     return render(
         request, "idp/oidc/sign_in_as.html",
-        {"app": client.name, "name": name or user.username, "account": str(user.pk), "here": here},
+        {"app": client.name, "name": user.display_name or user.username, "account": str(user.pk), "here": here},
     )
 
 

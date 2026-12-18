@@ -2068,15 +2068,10 @@ msgstr ""
 
 #: templates/account/login.html
 #, python-format
-msgid "Sign in to carry on to <strong translate=\"no\">%(app)s</strong>."
-msgstr ""
-"Přihlaste se a pokračujte na web <strong translate=\"no\">%(app)s</strong>."
-
-#: templates/account/login.html templates/account/signup.html
 msgid ""
-"It uses your Player's Council account, as GEMP, RedBook and the rest do."
+"Sign in to <strong translate=\"no\">%(app)s</strong> with your PC account."
 msgstr ""
-"Používá váš účet Player's Council, stejně jako GEMP, RedBook a ostatní."
+"Přihlaste se na web <strong translate=\"no\">%(app)s</strong> svým účtem PC."
 
 #: templates/account/login.html templates/account/signup.html
 msgid "One account for GEMP, RedBook and the rest of the Player's Council."
@@ -2253,6 +2248,12 @@ msgid "Register to carry on to <strong translate=\"no\">%(app)s</strong>."
 msgstr ""
 "Zaregistrujte se a pokračujte na web <strong translate=\"no\">%(app)s</"
 "strong>."
+
+#: templates/account/signup.html
+msgid ""
+"It uses your Player's Council account, as GEMP, RedBook and the rest do."
+msgstr ""
+"Používá váš účet Player's Council, stejně jako GEMP, RedBook a ostatní."
 
 #: templates/account/snippets/already_logged_in.html
 #, python-format
@@ -2626,10 +2627,6 @@ msgstr "Pokračovat"
 #: templates/idp/oidc/sign_in_as.html
 msgid "Use A Different Account"
 msgstr "Použít jiný účet"
-
-#: templates/idp/oidc/sign_in_as.html
-msgid "Using a different account signs this one out in this browser."
-msgstr "Při použití jiného účtu se tento účet v tomto prohlížeči odhlásí."
 
 #: templates/links/pc_accounts.html
 msgid "These legacy PC accounts have been claimed by you."

@@ -1679,13 +1679,11 @@ msgstr ""
 "If not, sign in and you will be sent a new link.##"
 
 #, python-format
-msgid "Sign in to carry on to <strong translate=\"no\">%(app)s</strong>."
-msgstr "##Sign in to carry on to <strong translate=\"no\">%(app)s</strong>.##"
-
 msgid ""
-"It uses your Player's Council account, as GEMP, RedBook and the rest do."
+"Sign in to <strong translate=\"no\">%(app)s</strong> with your PC account."
 msgstr ""
-"##It uses your Player's Council account, as GEMP, RedBook and the rest do.##"
+"##Sign in to <strong translate=\"no\">%(app)s</strong> with your PC account."
+"##"
 
 msgid "One account for GEMP, RedBook and the rest of the Player's Council."
 msgstr ""
@@ -1831,6 +1829,11 @@ msgstr "##Register##"
 #, python-format
 msgid "Register to carry on to <strong translate=\"no\">%(app)s</strong>."
 msgstr "##Register to carry on to <strong translate=\"no\">%(app)s</strong>.##"
+
+msgid ""
+"It uses your Player's Council account, as GEMP, RedBook and the rest do."
+msgstr ""
+"##It uses your Player's Council account, as GEMP, RedBook and the rest do.##"
 
 #, python-format
 msgid "You're already signed in as %(name)s."
@@ -2136,9 +2139,6 @@ msgstr "##Proceed##"
 
 msgid "Use A Different Account"
 msgstr "##Use A Different Account##"
-
-msgid "Using a different account signs this one out in this browser."
-msgstr "##Using a different account signs this one out in this browser.##"
 
 msgid "These legacy PC accounts have been claimed by you."
 msgstr "##These legacy PC accounts have been claimed by you.##"
